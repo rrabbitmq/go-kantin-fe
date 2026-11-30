@@ -65,28 +65,61 @@ final class AdminController extends Controller {
         ]);
     }
 
-    public function dashboardPenjual(): void {
-        $this->requirePenjual();
+    
+public function dashboardPenjual(): void {
+    $this->requirePenjual();
 
-        $res = Penjual::dashboard();
-        if ($res['ok'] && is_array($res['data'])) {
-            $data = $res['data'];
-        } else {
-            $this->flash('error', $res['message'] ?? 'Data analitik produk tidak dapat dimuat');
-            $data = $this->emptyDashboard();
-        }
+    $res = Penjual::dashboard();
 
-        $this->renderAdmin('admin/dashboard', [
-            'pageTitle' => 'Analitik Produk Saya - Go Kantin',
-            'activeNav' => 'dashboard',
-            'stats' => $data['stats'],
-            'lowStock' => $data['lowStock'],
-            'categories' => $data['categories'],
-            'weeklyRevenue' => $data['weeklyRevenue'],
-            'bestsellers' => $data['bestsellers'],
-            'queueBadge' => 0,
-        ]);
+    if ($res['ok'] && is_array($res['data'])) {
+        $data = $res['data'];
+    } else {
+        $this->flash('error', $res['message'] ?? 'Data analitik produk tidak dapat dimuat');
+        $data = $this->emptyDashboard();
     }
+
+    // Buat notifikasi dari peringatan stok menipis
+    $notifications = [];
+
+    foreach ($data['lowStock'] ?? [] as $item) {
+        $notifications[] = [
+            'title' => 'Peringatan Stok Menipis',
+            'message' => ($item['nama'] ?? 'Menu')
+                . ' memiliki sisa stok '
+                . (int) ($item['stok'] ?? 0) . '.',
+            'href' => '/admin/menu.php',
+        ];
+    }
+
+    $firstNotification = $notifications[0] ?? null;
+
+    $showDashboardNotif = false;
+
+    if (
+        $firstNotification !== null
+        && empty($_SESSION['gk_dashboard_notif_shown_penjual'])
+    ) {
+        $showDashboardNotif = true;
+        $_SESSION['gk_dashboard_notif_shown_penjual'] = true;
+    }
+
+    $this->renderAdmin('admin/dashboard', [
+        'pageTitle' => 'Analitik Produk Saya - Go Kantin',
+        'activeNav' => 'dashboard',
+        'stats' => $data['stats'],
+        'lowStock' => $data['lowStock'],
+        'categories' => $data['categories'],
+        'weeklyRevenue' => $data['weeklyRevenue'],
+        'bestsellers' => $data['bestsellers'],
+        'queueBadge' => 0,
+
+        // Data popup notifikasi
+        'notifications' => $notifications,
+        'firstNotification' => $firstNotification,
+        'showDashboardNotif' => $showDashboardNotif,
+    ]);
+}
+
 
     public function antrian(): void {
         $this->requireAdminPenjual();

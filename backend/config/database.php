@@ -1,5 +1,8 @@
 <?php
 
+require_once dirname(__DIR__, 2) . '/env.php';
+load_dotenv(dirname(__DIR__, 2));
+
 function getConnection(): PDO
 {
     static $pdo = null;

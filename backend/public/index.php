@@ -1,5 +1,8 @@
 <?php
 // Router sederhana: /api/xxx -> routes/api/xxx.php
+require __DIR__ . '/../../env.php';
+load_dotenv(dirname(__DIR__, 2));
+
 require __DIR__ . '/../app/Core/Autoloader.php';
 App\Core\Autoloader::register(__DIR__ . '/../app');
  

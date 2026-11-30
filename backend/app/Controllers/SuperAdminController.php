@@ -11,51 +11,61 @@ final class SuperAdminController {
         AuthMiddleware::handle('super_admin');
 
         try {
-        $pdo = Database::connection();
+            $pdo = Database::connection();
 
-        $users = $pdo->query(
-            "SELECT u.id_user, u.username, COALESCE(u.email, '') AS email, u.status_akun, u.created_at,
-                    COALESCE(array_to_json(array_remove(array_agg(r.nama_role ORDER BY r.id_role), NULL)), '[]'::json) AS roles_json,
-                    COALESCE(array_to_json(array_remove(array_agg(r.id_role ORDER BY r.id_role), NULL)), '[]'::json) AS role_ids_json
-             FROM users u
-             LEFT JOIN user_roles ur ON ur.id_user = u.id_user
-             LEFT JOIN roles r ON r.id_role = ur.id_role
-             GROUP BY u.id_user, u.username, u.email, u.status_akun, u.created_at
-             ORDER BY u.id_user ASC"
-        )->fetchAll(\PDO::FETCH_ASSOC);
+            $rawUsers = $pdo->query('SELECT * FROM users ORDER BY id_user ASC')->fetchAll(\PDO::FETCH_ASSOC);
+            $roleRows = $pdo->query(
+                'SELECT ur.id_user, r.id_role, r.nama_role
+                 FROM user_roles ur
+                 JOIN roles r ON r.id_role = ur.id_role
+                 ORDER BY r.id_role ASC'
+            )->fetchAll(\PDO::FETCH_ASSOC);
 
-        foreach ($users as &$u) {
-            $u['id_user']  = (int) $u['id_user'];
-            $u['roles']    = json_decode((string) $u['roles_json'], true) ?: [];
-            $u['role_ids'] = array_map('intval', json_decode((string) $u['role_ids_json'], true) ?: []);
-            unset($u['roles_json'], $u['role_ids_json']);
-        }
-        unset($u);
+            $rolesByUser   = [];
+            $roleIdsByUser = [];
+            foreach ($roleRows as $rr) {
+                $uid = (int) $rr['id_user'];
+                $rolesByUser[$uid][]   = (string) $rr['nama_role'];
+                $roleIdsByUser[$uid][] = (int) $rr['id_role'];
+            }
 
-        $roles = $pdo->query(
-            "SELECT id_role, nama_role, COALESCE(deskripsi, '') AS deskripsi
-             FROM roles
-             ORDER BY id_role ASC"
-        )->fetchAll(\PDO::FETCH_ASSOC);
+            $users = [];
+            foreach ($rawUsers as $u) {
+                $uid = (int) $u['id_user'];
+                $users[] = [
+                    'id_user'     => $uid,
+                    'username'    => (string) ($u['username'] ?? ''),
+                    'email'       => (string) ($u['email'] ?? ''),
+                    'status_akun' => (string) ($u['status_akun'] ?? 'aktif'),
+                    'created_at'  => $u['created_at'] ?? $u['dibuat_pada'] ?? null,
+                    'roles'       => $rolesByUser[$uid] ?? [],
+                    'role_ids'    => $roleIdsByUser[$uid] ?? [],
+                ];
+            }
 
-        Response::json([
-            'ok'   => true,
-            'data' => [
-                'users' => $users,
-                'roles' => $roles,
-            ],
-        ], 200);
+            $roles = $pdo->query(
+                "SELECT id_role, nama_role, COALESCE(deskripsi, '') AS deskripsi
+                 FROM roles
+                 ORDER BY id_role ASC"
+            )->fetchAll(\PDO::FETCH_ASSOC);
+
+            Response::json([
+                'ok'   => true,
+                'data' => [
+                    'users' => $users,
+                    'roles' => $roles,
+                ],
+            ], 200);
         } catch (\Throwable $e) {
-           error_log('SuperAdmin indexUsers: ' . $e->getMessage());
+            error_log('SuperAdmin indexUsers: ' . $e->getMessage());
             Response::json([
                 'ok'      => false,
-                'message' => 'Error database: ' . $e->getMessage(),
-            ], 500); 
+                'message' => 'Gagal memuat pengguna: ' . $e->getMessage(),
+            ], 500);
         }
     }
 
-    public static function saveUser(array $in): void
-    {
+    public static function saveUser(array $in): void {
         AuthMiddleware::handle('super_admin');
         $current = AuthMiddleware::user();
         $pdo     = Database::connection();
@@ -176,8 +186,7 @@ final class SuperAdminController {
         }
     }
 
-    public static function deleteUser(int $idUser): void
-    {
+    public static function deleteUser(int $idUser): void {
         AuthMiddleware::handle('super_admin');
         $current = AuthMiddleware::user();
 

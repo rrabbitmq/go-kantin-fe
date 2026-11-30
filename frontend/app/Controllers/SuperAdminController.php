@@ -232,14 +232,7 @@ final class SuperAdminController extends Controller
 
     private function apiToken(): ?string
     {
-        if (method_exists(Auth::class, 'token')) {
-            $token = Auth::token();
-            if (is_string($token) && $token !== '') {
-                return $token;
-            }
-        }
-        $sessionToken = $_SESSION['gk_token'] ?? $_SESSION['api_token'] ?? $_SESSION['token'] ?? null;
-        return is_string($sessionToken) && $sessionToken !== '' ? $sessionToken : null;
+        return Auth::token();
     }
 
     protected function renderAdmin(string $view, array $data): void
@@ -258,16 +251,8 @@ final class SuperAdminController extends Controller
 
         if (!isset($data['notifications'])) {
             $notifications = [];
-            $token = $this->apiToken();
 
-            if ($token !== null) {
-                $notifRes = ApiClient::get('/notifikasi', $token);
-                if (!empty($notifRes['ok']) && is_array($notifRes['data'] ?? null)) {
-                    $notifications = $notifRes['data'];
-                }
-            }
-
-            if ($notifications === [] && is_array($this->cachedApiUsers)) {
+            if (is_array($this->cachedApiUsers)) {
                 $inactiveCount = count(array_filter(
                     $this->cachedApiUsers,
                     static fn (array $u): bool => ($u['status_akun'] ?? '') !== 'aktif'
@@ -284,6 +269,11 @@ final class SuperAdminController extends Controller
                     'message' => 'Total ' . count($this->cachedApiUsers) . ' pengguna terdaftar di sistem Go Kantin.',
                     'href'    => '/admin/pengguna.php',
                 ];
+            } elseif (Auth::token() !== null) {
+                $notifRes = ApiClient::get('/notifikasi', Auth::token());
+                if (!empty($notifRes['ok']) && is_array($notifRes['data'] ?? null)) {
+                    $notifications = $notifRes['data'];
+                }
             }
 
             $data['notifications'] = $notifications;

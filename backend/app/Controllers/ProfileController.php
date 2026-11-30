@@ -2,8 +2,9 @@
 
 namespace App\Controllers;
 
-use App\Core\Database;
+use App\Controllers\ProfileControllers;
 use App\Helpers\Response;
+use App\Core\Database;
 use App\Middleware\AuthMiddleware;
 
 final class ProfileController {
@@ -13,20 +14,23 @@ final class ProfileController {
         $userId = (int) ($auth['id'] ?? 0);
         $roles  = (array) ($auth['roles'] ?? []);
 
-        $pdo = Database::connection();
-        $stmt = $pdo->prepare(
-            "SELECT id_user, username, email, status_akun, created_at
-             FROM users
-             WHERE id_user = :d
-             LIMIT 1"
-        );
-        $stmt->execute([':d' => $userId]);
-        $account = $stmt->fetch(\PDO::FETCH_ASSOC);
+        $pdo  = Database::connection();
+        $stmt = $pdo->prepare('SELECT * FROM users WHERE id_user = :id LIMIT 1');
+        $stmt->execute([':id' => $userId]);
+        $row = $stmt->fetch(\PDO::FETCH_ASSOC);
 
-        if (!$account) {
-            Response::json(['ok' => false, 'message' => 'Pengguna tidak ditemukan'], 404);
+        if (!$row) {
+            Response::json(['ok' => false, 'message' => 'Pengguna tidak ditemukan.'], 404);
             exit;
         }
+
+        $account = [
+            'id_user'     => (int) $row['id_user'],
+            'username'    => (string) ($row['username'] ?? ''),
+            'email'       => $row['email'] ?? null,
+            'status_akun' => (string) ($row['status_akun'] ?? 'aktif'),
+            'created_at'  => $row['created_at'] ?? $row['dibuat_pada'] ?? null,
+        ];
 
         $systemStats = null;
         if (in_array('super_admin', $roles, true)) {
@@ -36,7 +40,7 @@ final class ProfileController {
             ];
         }
 
-        Response::json ([
+        Response::json([
             'ok'   => true,
             'data' => [
                 'account'     => $account,

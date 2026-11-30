@@ -1,26 +1,36 @@
 <?php
 
-use App\Core\Database;
-use App\Helpers\Response;
-use App\Middleware\AuthMiddleware;
+require_once __DIR__ . '/../../config/database.php';
+require_once __DIR__ . '/../../config/response.php';
+require_once __DIR__ . '/../../config/cors.php';
+require_once __DIR__ . '/../../config/auth.php';
 
-if (($_SERVER['REQUEST_METHOD'] ?? 'GET') !== 'GET') {
-    Response::json(['ok' => false, 'message' => 'Method tidak diizinkan'], 405);
-    exit;
+handleCors();
+
+if ($_SERVER['REQUEST_METHOD'] !== 'GET') {
+    jsonResponse(405, ['message' => 'Method tidak diizinkan']);
 }
 
-AuthMiddleware::handle();
-$auth   = AuthMiddleware::user();
-$userId = (int) ($auth['id'] ?? 0);
-$roles  = (array) ($auth['roles'] ?? []);
+$auth   = requireAuth();
+$userId = (int) ($auth['sub'] ?? 0);
 
 try {
-    $pdo = Database::connection();
+    $pdo = getConnection();
+
+    $roleStmt = $pdo->prepare(
+        'SELECT r.nama_role
+         FROM user_roles ur
+         JOIN roles r ON r.id_role = ur.id_role
+         WHERE ur.id_user = :id'
+    );
+    $roleStmt->execute([':id' => $userId]);
+    $roles = array_column($roleStmt->fetchAll(), 'nama_role');
+
     $notifications = [];
 
     if (in_array('super_admin', $roles, true)) {
         $nonaktif = (int) $pdo->query("SELECT COUNT(*) FROM users WHERE status_akun <> 'aktif'")->fetchColumn();
-        $total    = (int) $pdo->query("SELECT COUNT(*) FROM users")->fetchColumn();
+        $total    = (int) $pdo->query('SELECT COUNT(*) FROM users')->fetchColumn();
 
         if ($nonaktif > 0) {
             $notifications[] = [
@@ -45,7 +55,7 @@ try {
              ORDER BY stok ASC
              LIMIT 5"
         );
-        foreach ($stmt->fetchAll(\PDO::FETCH_ASSOC) as $row) {
+        foreach ($stmt->fetchAll() as $row) {
             $notifications[] = [
                 'title'   => 'Peringatan Stok Menipis',
                 'message' => $row['nama_produk'] . ' memiliki sisa stok ' . (int) $row['stok'] . '.',
@@ -64,7 +74,7 @@ try {
              LIMIT 5"
         );
         $stmt->execute([':u' => $userId]);
-        foreach ($stmt->fetchAll(\PDO::FETCH_ASSOC) as $row) {
+        foreach ($stmt->fetchAll() as $row) {
             $stok = (int) $row['stok'];
             $notifications[] = [
                 'title'   => $stok === 0 ? 'Stok Produk Habis' : 'Peringatan Stok Menipis',
@@ -90,12 +100,11 @@ try {
         }
     }
 
-    Response::json([
-        'ok'      => true,
+    jsonResponse(200, [
         'success' => true,
         'data'    => $notifications,
-    ], 200);
-} catch (\Throwable $e) {
+    ]);
+} catch (Throwable $e) {
     error_log($e->getMessage());
-    Response::json(['ok' => false, 'message' => 'Gagal memuat notifikasi'], 500);
+    jsonResponse(500, ['message' => 'Gagal memuat notifikasi']);
 }

@@ -25,7 +25,7 @@ final class AdminController extends Controller
         // Buat notifikasi dari peringatan stok menipis
         $notifications = [];
 
-        foreach ($data['lowStock'] as $item) {
+        foreach ($data['lowStock'] ?? [] as $item) {
             $notifications[] = [
                 'title' => 'Peringatan Stok Menipis',
                 'message' => ($item['nama'] ?? 'Menu') . ' memiliki sisa stok ' . (int) ($item['stok'] ?? 0) . '.',
@@ -457,6 +457,29 @@ final class AdminController extends Controller
         }
         $data['queueBadge'] = $data['queueBadge'] ?? (int) ($data['queueCount'] ?? 0);
 
+        // Ambil notifikasi jika controller belum menyediakannya
+        if (!isset($data['notifications'])) {
+            $res = Penjual::dashboard();
+            $lowStock = [];
+
+            if ($res['ok'] && is_array($res['data'])) {
+                $lowStock = $res['data']['lowStock'] ?? [];
+            }
+
+            $data['notifications'] = [];
+
+            foreach ($lowStock as $item) {
+                $data['notifications'][] = [
+                    'title' => 'Peringatan Stok Menipis',
+                    'message' => ($item['nama'] ?? 'Menu')
+                        . ' memiliki sisa stok '
+                        . (int) ($item['stok'] ?? 0) . '.',
+                    'href' => '/admin/menu.php',
+                ];
+            }
+        }
+
+        $data['notifCount'] = count($data['notifications']);
         parent::renderAdmin($view, $data);
     }
 }

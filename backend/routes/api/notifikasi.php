@@ -11,8 +11,8 @@ if ($_SERVER['REQUEST_METHOD'] !== 'GET') {
     jsonResponse(405, ['message' => 'Method tidak diizinkan']);
 }
 
-$auth   = requireAuth();
-$userId = (int) ($auth['sub'] ?? 0);
+$auth   = verifyToken();
+$userId = (int) $auth['sub'];
 
 try {
     $pdo = getConnection();
@@ -25,6 +25,9 @@ try {
     );
     $roleStmt->execute([':id' => $userId]);
     $roles = array_column($roleStmt->fetchAll(), 'nama_role');
+    if (!in_array($auth['role'], $roles, true)) {
+        $roles[] = (string) $auth['role'];
+    }
 
     $notifications = [];
 

@@ -8,8 +8,8 @@ require_once __DIR__ . '/../../config/auth.php';
 
 handleCors();
 
-$auth   = requireAuth();
-$userId = (int) ($auth['sub'] ?? 0);
+$auth   = verifyToken();
+$userId = (int) $auth['sub'];
 $method = $_SERVER['REQUEST_METHOD'] ?? 'GET';
 
 try {

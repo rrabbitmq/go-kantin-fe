@@ -8,24 +8,12 @@ require_once __DIR__ . '/../../config/auth.php';
 
 handleCors();
 
-$auth          = requireAuth();
-$currentUserId = (int) ($auth['sub'] ?? 0);
+$auth          = requireRole('super_admin');
+$currentUserId = (int) $auth['sub'];
 $method        = $_SERVER['REQUEST_METHOD'] ?? 'GET';
 
 try {
     $pdo = getConnection();
-
-    $cekRole = $pdo->prepare(
-        "SELECT 1
-         FROM user_roles ur
-         JOIN roles r ON r.id_role = ur.id_role
-         WHERE ur.id_user = :id AND r.nama_role = 'super_admin'
-         LIMIT 1"
-    );
-    $cekRole->execute([':id' => $currentUserId]);
-    if (!$cekRole->fetchColumn()) {
-        jsonResponse(403, ['message' => 'Akses ditolak. Khusus Super Admin.']);
-    }
 
     if ($method === 'GET') {
         $rawUsers = $pdo->query('SELECT * FROM users ORDER BY id_user ASC')->fetchAll();

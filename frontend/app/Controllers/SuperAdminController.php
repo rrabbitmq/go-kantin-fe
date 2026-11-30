@@ -271,4 +271,57 @@ final class SuperAdminController extends Controller
         $this->flash('error', $message);
         $this->redirect($path);
     }
+
+    protected function renderAdmin(string $view, array $data): void
+    {
+        $data['currentUser'] = $data['currentUser'] ?? $this->currentUserForLayout();
+        if (!isset($data['standMeta'])) {
+            $data['standMeta'] = [
+                'nama' => 'Sistem Go Kantin',
+                'lokasi' => 'Panel Super Admin',
+                'jam' => '08.00 - 15.00 WIB',
+                'status_buka' => true,
+                'role_label' => 'Super Admin',
+            ];
+        }
+        $data['queueBadge'] = (int) ($data['queueBadge'] ?? 0);
+
+        if (!isset($data['notifications'])) {
+            $notifications = [];
+            if (Database::available()) {
+                $allUsers = User::allWithRoles();
+                $inactiveCount = count(array_filter(
+                    $allUsers,
+                    static fn (array $u): bool => ($u['status_akun'] ?? '') !== 'aktif'
+                ));
+
+                if ($inactiveCount > 0) {
+                    $notifications[] = [
+                        'title' => 'Akun Pengguna Nonaktif',
+                        'message' => "Terdapat {$inactiveCount} akun berstatus nonaktif/menunggu peninjauan.",
+                        'href' => '/admin/pengguna.php',
+                    ];
+                }
+
+                $notifications[] = [
+                    'title' => 'Ringkasan Sistem & Pengguna',
+                    'message' => 'Total ' . count($allUsers) . ' pengguna terdaftar di sistem Go Kantin.',
+                    'href' => '/admin/pengguna.php',
+                ];
+            }
+
+            $data['notifications'] = $notifications;
+            $data['firstNotification'] = $notifications[0] ?? null;
+
+            $showPopup = false;
+            if ($data['firstNotification'] !== null && empty($_SESSION['gk_dashboard_notif_shown_superadmin'])) {
+                $showPopup = true;
+                $_SESSION['gk_dashboard_notif_shown_superadmin'] = true;
+            }
+            $data['showDashboardNotif'] = $showPopup;
+        }
+
+        $data['notifCount'] = count($data['notifications']);
+        parent::renderAdmin($view, $data);
+    }
 }

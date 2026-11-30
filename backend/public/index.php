@@ -33,6 +33,8 @@ $routes = [
     '/api/penjual/stand'    => 'penjual-stand.php',
     '/api/penjual/pos'      => 'penjual-pos.php',
     '/api/antrian/kepadatan' => 'antrian-kepadatan.php',
+    '/api/notifikasi'       => 'notifikasi.php',
+    '/api/superadmin/users' => 'superadmin-users.php',
 ];
  
 if (isset($routes[$path])) {

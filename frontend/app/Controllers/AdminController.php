@@ -24,16 +24,28 @@ final class AdminController extends Controller {
             $data = $this->emptyDashboard();
         }
 
-        // Buat notifikasi dari peringatan stok menipis
+        // Buat notifikasi dari peringatan stok menipis & ringkasan produk pemasok
         $notifications = [];
 
         foreach ($data['lowStock'] ?? [] as $item) {
+            $stok = (int) ($item['stok'] ?? 0);
             $notifications[] = [
-                'title' => 'Peringatan Stok Menipis',
-                'message' => ($item['nama'] ?? 'Menu') . ' memiliki sisa stok ' . (int) ($item['stok'] ?? 0) . '.',
+                'title' => $stok === 0 ? 'Stok Produk Habis' : 'Peringatan Stok Menipis',
+                'message' => ($item['nama'] ?? 'Menu') . ' memiliki sisa stok ' . $stok . '.',
                 'href' => '/admin/menu.php',
             ];
         }
+
+        if ($notifications === []) {
+        $menuAktif = (int) ($data['stats']['menu_aktif'] ?? 0);
+        $notifications[] = [
+            'title' => 'Ringkasan Produk Pemasok',
+            'message' => $menuAktif > 0
+                ? "Anda memiliki {$menuAktif} produk aktif dengan stok aman. Pantau mutasi stok secara berkala."
+                : 'Belum ada produk aktif. Tambahkan menu titipan Anda sekarang.',
+            'href' => '/admin/menu.php',
+        ];
+    }
 
         $firstNotification = $notifications[0] ?? null;
 
@@ -42,10 +54,10 @@ final class AdminController extends Controller {
 
         if (
             $firstNotification !== null
-            && empty($_SESSION['gk_dashboard_notif_shown'])
+            && empty($_SESSION['gk_dashboard_notif_shown_penjual'])
         ) {
             $showDashboardNotif = true;
-            $_SESSION['gk_dashboard_notif_shown'] = true;
+            $_SESSION['gk_dashboard_notif_shown_penjual'] = true;
         }
 
         $this->renderAdmin('admin/dashboard', [

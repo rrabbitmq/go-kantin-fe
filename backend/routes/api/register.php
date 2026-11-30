@@ -82,7 +82,7 @@ try {
     );
     $stmt->execute([
         ':username' => $username,
-        ':email'    => $email !== '' ? $emai : null,
+        ':email'    => $email !== '' ? $email : null,
         ':no_hp'    => $noHp !== '' ? $noHp : null,
         ':hash'     => password_hash($password, PASSWORD_DEFAULT),
         ':status'   => $cfg['status_akun'],

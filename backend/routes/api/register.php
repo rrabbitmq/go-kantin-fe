@@ -13,8 +13,9 @@ if ($_SERVER['REQUEST_METHOD'] !== 'POST'){
 
 $roleMap = [
     'pembeli' => ['status_akun' => 'aktif', 'pesan' => 'Registrasi berhasil. Silahkan Login'],
-    'penjual' => ['status_akun' => 'pending', 'pesan' => 'Pendaftaran berhasil. Akun menunggu persetujuan admin'],
-    'super_admin' => ['status_akun' => 'aktif','pesan' => 'Akun admin berhasil dibuat'],
+    'penjual' => ['status_akun' => 'pending', 'pesan' => 'Pendaftaran berhasil. Akun menunggu persetujuan Super Admin'],
+    'super_admin' => ['status_akun' => 'aktif','pesan' => 'Akun Super Admin berhasil dibuat'],
+    'admin_penjual' => ['status_akun' => 'aktif',   'pesan' => 'Akun admin kantin berhasil dibuat.'],
 ];
 
 $input = getInput();
@@ -26,8 +27,8 @@ if (!isset($roleMap[$role])) {
 }
 $cfg = $roleMap[$role];
 
-
-if ($role === 'super_admin') {
+// Hanya super_admin yang boleh membuat akun super_admin atau admin_penjual
+if (in_array($role, ['super_admin', 'admin_penjual'], true)) {
     requireRole('super_admin');
 }
 
@@ -81,8 +82,8 @@ try {
     );
     $stmt->execute([
         ':username' => $username,
-        ':email'    => $email,
-        ':no_hp'    => $role === 'pembeli' ? $noHp : null,
+        ':email'    => $email !== '' ? $emai : null,
+        ':no_hp'    => $noHp !== '' ? $noHp : null,
         ':hash'     => password_hash($password, PASSWORD_DEFAULT),
         ':status'   => $cfg['status_akun'],
     ]);

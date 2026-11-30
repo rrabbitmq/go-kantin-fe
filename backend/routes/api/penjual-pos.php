@@ -16,7 +16,7 @@ handleCors();
  * GET  /api/penjual/pos                 katalog aktif untuk POS
  * POST /api/penjual/pos                 aksi=jual|tiket|selesai
  */
-$auth   = requireRole('penjual');
+$auth   = requirePermission('pos.kelola');
 $userId = (int) $auth['sub'];
 $method = $_SERVER['REQUEST_METHOD'];
 

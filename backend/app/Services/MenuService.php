@@ -17,7 +17,7 @@ final class MenuService {
     /** Tambah menu (tanpa id) atau ubah menu (id diisi). $file = $_FILES['gambar'] atau null. */
     public static function simpan(int $profilId, int $userId, array $in, ?array $file): array {
         $id = (int) ($in['id'] ?? 0);
-        $data = self::validasi($profilId, $in, $id);
+        $data = self::validasi($profilId, $userId, $in, $id);
 
         $gambarBaru = $file !== null ? Media::simpan($file) : null;
 
@@ -43,13 +43,19 @@ final class MenuService {
     }
 
     /** "Hapus" menu = nonaktifkan, karena menu bisa sudah tercatat di transaksi lama. */
-    public static function nonaktifkan(int $profilId, int $idProduk): void {
-        $stmt = Database::connection()->prepare(
-            "UPDATE produk SET status_produk = 'nonaktif'
-             WHERE id_produk = :id AND id_profil_penjual = :p"
-        );
-        $stmt->execute([':id' => $idProduk, ':p' => $profilId]);
+    public static function nonaktifkan(int $profilId, int $idProduk, int $userId = 0): void {
+        if ($userId > 0) {
+            $sql = "UPDATE produk SET status_produk = 'nonaktif'
+                    WHERE id_produk = :id AND (id_penjual = :u OR id_profil_penjual = :p)";
+            $params = [':id' => $idProduk, ':u' => $userId, ':p' => $profilId];
+        } else {
+            $sql = "UPDATE produk SET status_produk = 'nonaktif'
+                    WHERE id_produk = :id AND id_profil_penjual = :p";
+            $params = [':id' => $idProduk, ':p' => $profilId];
+        }
 
+        $stmt = Database::connection()->prepare($sql);
+        $stmt->execute($params);
         if ($stmt->rowCount() === 0) {
             throw new HttpException(404, 'Menu tidak ditemukan.');
         }
@@ -77,10 +83,10 @@ final class MenuService {
                 'SELECT v.stok, p.id_produk, p.status_produk
                  FROM varian_produk v
                  JOIN produk p ON p.id_produk = v.id_produk
-                 WHERE v.id_varian_produk = :v AND p.id_profil_penjual = :p
+                 WHERE v.id_varian_produk = :v AND (p.id_penjual = :u OR p.id_profil_penjual = :p)
                  FOR UPDATE OF v'
             );
-            $stmt->execute([':v' => $idVarian, ':p' => $profilId]);
+            $stmt->execute([':v' => $idVarian, ':u' => $userId, ':p' => $profilId]);
             $row = $stmt->fetch();
             if (!$row) {
                 throw new HttpException(404, 'Varian menu tidak ditemukan.');
@@ -118,7 +124,7 @@ final class MenuService {
         }
     }
 
-    private static function validasi(int $profilId, array $in, int $id): array {
+    private static function validasi(int $profilId, int $userId, array $in, int $id): array {
         $err = [];
 
         $nama = trim((string) ($in['nama'] ?? ''));
@@ -143,7 +149,6 @@ final class MenuService {
 
         $variants = self::parseVariants($in);
         if ($variants === []) {
-            // Backward compatible: harga+stok tunggal → 1 varian Reguler
             $harga = filter_var($in['harga'] ?? null, FILTER_VALIDATE_INT, ['options' => ['min_range' => 0, 'max_range' => 10000000]]);
             $stok = filter_var($in['stok'] ?? null, FILTER_VALIDATE_INT, ['options' => ['min_range' => 0, 'max_range' => 100000]]);
             if ($harga === false || $harga === null || $stok === false || $stok === null) {
@@ -192,6 +197,19 @@ final class MenuService {
         if (!$err) {
             $pdo = Database::connection();
 
+            $katStmt = $pdo->prepare(
+                'SELECT kp.id_kategori_produk
+                 FROM profil_penjual pp
+                 JOIN kategori_penjual kp ON kp.id_kategori_penjual = pp.id_kategori_penjual
+                 WHERE pp.id_user = :u AND kp.id_kategori_produk IS NOT NULL
+                 LIMIT 1'
+            );
+            $katStmt->execute([':u' => $userId]);
+            $kategoriWajib = $katStmt->fetchColumn();
+            if ($kategoriWajib) {
+                $kategori = (int) $kategoriWajib;
+            }
+
             $stmt = $pdo->prepare('SELECT 1 FROM kategori_produk WHERE id_kategori_produk = :k AND status_aktif = TRUE');
             $stmt->execute([':k' => $kategori]);
             if (!$stmt->fetchColumn()) {
@@ -200,9 +218,11 @@ final class MenuService {
 
             $stmt = $pdo->prepare(
                 'SELECT 1 FROM produk
-                 WHERE id_profil_penjual = :p AND lower(nama_produk) = lower(:n) AND id_produk <> :id'
+                 WHERE (id_penjual = :u OR id_profil_penjual = :p)
+                   AND lower(nama_produk) = lower(:n)
+                   AND id_produk <> :id'
             );
-            $stmt->execute([':p' => $profilId, ':n' => $nama, ':id' => $id]);
+            $stmt->execute([':u' => $userId, ':p' => $profilId, ':n' => $nama, ':id' => $id]);
             if ($stmt->fetchColumn()) {
                 $err['nama'] = 'Nama menu sudah dipakai.';
             }
@@ -243,13 +263,24 @@ final class MenuService {
     private static function tambah(\PDO $pdo, int $profilId, int $userId, array $d, ?string $gambar): array {
         $status = ($d['stok_total'] === 0 && $d['status'] === 'aktif') ? 'habis' : $d['status'];
 
+        $standStmt = $pdo->query(
+            "SELECT pp.id_profil_penjual
+             FROM profil_penjual pp
+             JOIN user_roles ur ON ur.id_user = pp.id_user
+             JOIN roles r ON r.id_role = ur.id_role
+             WHERE r.nama_role = 'admin_penjual'
+             ORDER BY pp.id_profil_penjual ASC
+             LIMIT 1"
+        );
+        $idStandUtama = (int) ($standStmt->fetchColumn() ?: $profilId);
         $stmt = $pdo->prepare(
-            'INSERT INTO produk (id_profil_penjual, id_kategori_produk, nama_produk, deskripsi, gambar, status_produk)
-             VALUES (:p, :k, :n, :d, :g, :s)
+            'INSERT INTO produk (id_profil_penjual, id_penjual, id_kategori_produk, nama_produk, deskripsi, gambar, status_produk)
+             VALUES (:p, :u, :k, :n, :d, :g, :s)
              RETURNING id_produk'
         );
         $stmt->execute([
-            ':p' => $profilId,
+            ':p' => $idStandUtama,
+            ':u' => $userId,
             ':k' => $d['kategori'],
             ':n' => $d['nama'],
             ':d' => $d['deskripsi'] !== '' ? $d['deskripsi'] : null,
@@ -267,9 +298,12 @@ final class MenuService {
 
     private static function ubah(\PDO $pdo, int $profilId, int $userId, int $id, array $d, ?string $gambarBaru): array {
         $stmt = $pdo->prepare(
-            'SELECT gambar, status_produk FROM produk WHERE id_produk = :id AND id_profil_penjual = :p FOR UPDATE'
+            'SELECT gambar, status_produk
+             FROM produk
+             WHERE id_produk = :id AND (id_penjual = :u OR id_profil_penjual = :p)
+             FOR UPDATE'
         );
-        $stmt->execute([':id' => $id, ':p' => $profilId]);
+        $stmt->execute([':id' => $id, ':u' => $userId, ':p' => $profilId]);
         $produk = $stmt->fetch();
         if (!$produk) {
             throw new HttpException(404, 'Menu tidak ditemukan.');
@@ -352,7 +386,6 @@ final class MenuService {
 
     /** @param array{id?:int,nama:string,harga:int,stok:int} $variant */
     private static function insertVariant(\PDO $pdo, int $idProduk, int $userId, array $variant, bool $isNewProduct): int {
-        // Aktifkan ulang jika nama sama pernah dinonaktifkan
         $stmt = $pdo->prepare(
             'SELECT id_varian_produk, stok FROM varian_produk
              WHERE id_produk = :p AND lower(nama_varian) = lower(:n)

@@ -47,7 +47,7 @@ final class AuthController extends Controller {
         $roles = $res['data']['user']['roles'] ?? [];
 
 
-        if ($intent === 'penjual' && !Rbac::hasAnyRole($roles, ['penjual', 'super_admin'])) {
+        if ($intent === 'penjual' && !Rbac::hasAnyRole($roles, ['admin_penjual', 'penjual', 'super_admin'])) {
             $this->flash('error', 'Akun ini tidak memiliki akses penjual/admin.');
             $this->redirect('/auth/penjual/login.php');
         }
@@ -235,7 +235,7 @@ unset($_SESSION['gk_dashboard_notif_shown']);
     }
  
     public function pendingArea(): void {
-        $this->requireRole('penjual', 'super_admin');
+        $this->requireRole('admin_penjual', 'penjual', 'super_admin');
  
         $roles = Auth::roles();
         $primary = Rbac::primaryRole($roles);

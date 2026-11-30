@@ -14,9 +14,11 @@ if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
 }
  
 $auth    = requireRole('pembeli');
-$input   = getInput();
+$userId = (int) $auth['sub'];
+$in     = getInput();
 $catatan = is_string($input['catatan'] ?? null) ? trim($input['catatan']) : '';
 $metode  = is_string($input['metode_bayar'] ?? null) ? strtolower(trim($input['metode_bayar'])) : 'tunai';
+$slot    = is_string($input['slot'] ?? null) ? trim($input['slot']) : 'now';
  
 if (strlen($catatan) > 500) {
     jsonResponse(400, ['message' => 'Validasi gagal', 'errors' => ['catatan' => 'Catatan maksimal 500 karakter.']]);
@@ -26,12 +28,12 @@ if (!in_array($metode, ['tunai', 'qris'], true)) {
 }
  
 try {
-    $orders = CheckoutService::checkout((int) $auth['sub'], $catatan, $metode);
- 
+    $hasil = CheckoutService::checkout($userId, $catatan, $metode, $slot);
+
     jsonResponse(201, [
         'success' => true,
         'message' => 'Pesanan berhasil dibuat.',
-        'data'    => ['orders' => $orders],
+        'data'    => $hasil,
     ]);
 } catch (HttpException $e) {
     jsonResponse($e->status(), ['message' => $e->getMessage(), 'errors' => $e->errors()]);

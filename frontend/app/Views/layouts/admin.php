@@ -64,7 +64,7 @@ $jamOperasional = $standMeta['jam'] ?? '08.00 - 15.00 WIB';
   <script src="/js/go-kantin.js"></script>
   <script src="/js/admin-datatable.js"></script>
   <script src="/js/admin.js"></script>
-  <script src="/js/admin-menu.js"></script>
+  <script src="/js/admin-menu.js?v=2"></script>
 </body>
 
 </html>

@@ -15,7 +15,7 @@ final class QueueController extends Controller
 
         $slots = Antrian::slots();
         $currentSlot = Antrian::current();
-        $queueThreshold = 30;
+        $queueThreshold = (int) ($currentSlot['kapasitas'] ?? Antrian::KAPASITAS_SLOT);
         $currentCount = $currentSlot ? (int) $currentSlot['queue_count'] : 0;
 
         $this->render('pembeli/queue', [

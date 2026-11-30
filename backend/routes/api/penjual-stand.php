@@ -13,19 +13,35 @@ handleCors();
  * GET  /api/penjual/stand   profil usaha + jam operasional
  * PUT  /api/penjual/stand   simpan pengaturan stand
  */
-$auth   = requireRole('penjual');
+$auth   = requirePermission('stand.kelola', 'produk.kelola');
 $userId = (int) $auth['sub'];
 $method = $_SERVER['REQUEST_METHOD'];
 
 try {
     $profilId = Penjual::profilIdForUser($userId);
-    if (!$profilId) {
-        jsonResponse(403, ['message' => 'Profil penjual belum tersedia.']);
-    }
 
     if ($method === 'GET') {
+       if (!$profilId) {
+            $stmt = \App\Core\Database::connection()->query(
+                "SELECT pp.id_profil_penjual
+                 FROM profil_penjual pp
+                 LEFT JOIN user_roles ur ON ur.id_user = pp.id_user
+                 LEFT JOIN roles r ON r.id_role = ur.id_role
+                 ORDER BY (r.nama_role = 'admin_penjual') DESC, pp.id_profil_penjual ASC
+                 LIMIT 1"
+            );
+            $profilId = (int) $stmt->fetchColumn();
+        }
+        if (!$profilId) {
+            jsonResponse(404, ['message' => 'Profil stand utama belum tersedia.']);
+        }
         $profil = Penjual::profil($profilId);
         jsonResponse(200, ['success' => true, 'data' => $profil]);
+    }
+
+    requirePermission('stand.kelola');
+    if (!$profilId) {
+        jsonResponse(403, ['message' => 'Profil penjual belum tersedia.']);
     }
 
     if ($method === 'PUT' || $method === 'POST') {

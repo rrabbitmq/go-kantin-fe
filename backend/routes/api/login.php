@@ -89,7 +89,7 @@ try {
         $role = $roleDiminta;
     } else {
         $role = $roles[0];
-        foreach (['super_admin', 'penjual', 'pembeli'] as $r) {
+        foreach (['super_admin', 'admin_penjual', 'penjual', 'pembeli'] as $r) {
             if (in_array($r, $roles, true)) {
                 $role = $r;
                 break;

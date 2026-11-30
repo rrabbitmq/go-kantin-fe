@@ -7,11 +7,13 @@ use App\Core\Controller;
 use App\Models\KategoriProduk;
 use App\Models\Penjual;
 
-final class AdminController extends Controller
-{
-    public function dashboard(): void
-    {
-        $this->requirePenjual();
+final class AdminController extends Controller {
+    public function dashboard(): void {
+    if (Auth::hasRole('penjual') && !Auth::hasRole('admin_penjual')) {
+            $this->dashboardPenjual();
+            return;
+        }    
+    $this->requireAdminPenjual();
 
         $res = Penjual::dashboard();
 
@@ -63,9 +65,31 @@ final class AdminController extends Controller
         ]);
     }
 
-    public function antrian(): void
-    {
+    public function dashboardPenjual(): void {
         $this->requirePenjual();
+
+        $res = Penjual::dashboard();
+        if ($res['ok'] && is_array($res['data'])) {
+            $data = $res['data'];
+        } else {
+            $this->flash('error', $res['message'] ?? 'Data analitik produk tidak dapat dimuat');
+            $data = $this->emptyDashboard();
+        }
+
+        $this->renderAdmin('admin/dashboard', [
+            'pageTitle' => 'Analitik Produk Saya - Go Kantin',
+            'activeNav' => 'dashboard',
+            'stats' => $data['stats'],
+            'lowStock' => $data['lowStock'],
+            'categories' => $data['categories'],
+            'weeklyRevenue' => $data['weeklyRevenue'],
+            'bestsellers' => $data['bestsellers'],
+            'queueBadge' => 0,
+        ]);
+    }
+
+    public function antrian(): void {
+        $this->requireAdminPenjual();
 
         $res = Penjual::antrian();
         $orders = [];
@@ -84,9 +108,8 @@ final class AdminController extends Controller
     }
 
     /** POST untuk /admin/antrian.php: digunakan konfirmasi, proses, siap, selesai, atau batalkan pesanan. */
-    public function ubahStatus(): void
-    {
-        $this->requirePenjual();
+    public function ubahStatus(): void {
+        $this->requireAdminPenjual();
 
         $id = (int) ($_POST['id'] ?? 0);
         $aksi = (string) ($_POST['aksi'] ?? '');
@@ -129,9 +152,8 @@ final class AdminController extends Controller
         ];
     }
 
-    public function pos(): void
-    {
-        $this->requirePenjual();
+    public function pos(): void {
+        $this->requireAdminPenjual();
 
         $res = Penjual::pos();
         $products = [];
@@ -155,7 +177,7 @@ final class AdminController extends Controller
     /** POST /admin/pos.php — jual | tiket | selesai */
     public function aksiPos(): void
     {
-        $this->requirePenjual();
+        $this->requireAdminPenjual();
         header('Content-Type: application/json; charset=utf-8');
 
         $raw = file_get_contents('php://input');
@@ -176,9 +198,8 @@ final class AdminController extends Controller
         exit;
     }
 
-    public function menu(): void
-    {
-        $this->requirePenjual();
+    public function menu(): void {
+        $this->requireRole('admin_penjual', 'penjual');
 
         $res = Penjual::menu();
         $products = [];
@@ -199,7 +220,7 @@ final class AdminController extends Controller
     /** POST /admin/menu.php (aksi=simpan): tambah atau ubah menu, termasuk upload gambar. */
     public function simpanMenu(): void
     {
-        $this->requirePenjual();
+        $this->requireRole('admin_penjual', 'penjual');
 
         // Kalau ukuran request melebihi post_max_size, PHP mengosongkan $_POST dan $_FILES
         if (!$_POST && (int) ($_SERVER['CONTENT_LENGTH'] ?? 0) > 0) {
@@ -274,7 +295,7 @@ final class AdminController extends Controller
     /** POST /admin/menu.php (aksi=nonaktif). */
     public function nonaktifkanMenu(): void
     {
-        $this->requirePenjual();
+        $this->requireRole('admin_penjual', 'penjual');
 
         $id = (int) ($_POST['id'] ?? 0);
         if ($id < 1) {
@@ -291,7 +312,7 @@ final class AdminController extends Controller
     /** POST /admin/menu.php (aksi=stok): tambah, kurangi, atau atur stok. */
     public function ubahStok(): void
     {
-        $this->requirePenjual();
+        $this->requireRole('admin_penjual', 'penjual');
 
         $idVarian = (int) ($_POST['id_varian'] ?? 0);
         $jenis = (string) ($_POST['jenis'] ?? '');
@@ -318,7 +339,7 @@ final class AdminController extends Controller
 
     public function mutasiStok(): void
     {
-        $this->requirePenjual();
+        $this->requireRole('admin_penjual', 'penjual');
 
         $res = Penjual::stokLog();
         $logs = [];
@@ -337,7 +358,7 @@ final class AdminController extends Controller
 
     public function laporan(): void
     {
-        $this->requirePenjual();
+        $this->requireAdminPenjual();
 
         $res = Penjual::semuaPesanan();
         $orders = [];
@@ -371,7 +392,7 @@ final class AdminController extends Controller
 
     public function pengaturan(): void
     {
-        $this->requirePenjual();
+        $this->requireAdminPenjual();
 
         $stand = $this->standData();
         if ($stand === null) {
@@ -395,7 +416,7 @@ final class AdminController extends Controller
 
     public function simpanPengaturan(): void
     {
-        $this->requirePenjual();
+        $this->requireAdminPenjual();
 
         $fields = [
             'nama_usaha' => trim((string) ($_POST['nama_usaha'] ?? '')),
@@ -416,8 +437,11 @@ final class AdminController extends Controller
         $this->redirect('/admin/pengaturan.php');
     }
 
-    private function requirePenjual(): void
-    {
+    private function requireAdminPenjual(): void {
+        $this->requireRole('admin_penjual');
+    }
+
+    private function requirePenjual(): void {
         $this->requireRole('penjual');
     }
 
@@ -440,19 +464,20 @@ final class AdminController extends Controller
     {
         $data['currentUser'] = $data['currentUser'] ?? $this->currentUserForLayout();
         if (!isset($data['standMeta'])) {
+            $roleLabel = Auth::hasRole('admin_penjual') ? 'Admin Stand' : 'Penjual / Pemasok';
             $stand = $this->standData();
             $data['standMeta'] = $stand ? [
                 'nama' => $stand['nama_usaha'] ?? 'Stand',
                 'lokasi' => $stand['lokasi'] ?? '',
                 'jam' => $stand['jam'] ?? '08.00 - 15.00 WIB',
                 'status_buka' => !empty($stand['status_buka']),
-                'role_label' => 'Admin Stand',
+                'role_label' => $roleLabel,
             ] : [
                 'nama' => 'Stand',
                 'lokasi' => '',
                 'jam' => '08.00 - 15.00 WIB',
                 'status_buka' => true,
-                'role_label' => 'Admin Stand',
+                'role_label' => $roleLabel,
             ];
         }
         $data['queueBadge'] = $data['queueBadge'] ?? (int) ($data['queueCount'] ?? 0);

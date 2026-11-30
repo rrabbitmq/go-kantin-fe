@@ -37,13 +37,20 @@ abstract class Controller
 
     protected function renderAdmin(string $view, array $data): void
     {
+        $roleLabel = 'Admin Stand';
+        if (Auth::hasRole('super_admin')) {
+            $roleLabel = 'Super Admin';
+        } elseif (Auth::hasRole('penjual') && !Auth::hasRole('admin_penjual')) {
+            $roleLabel = 'Penjual / Pemasok';
+        }
+
         $data['currentUser'] = $data['currentUser'] ?? $this->currentUserForLayout();
         $data['standMeta'] = $data['standMeta'] ?? [
             'nama' => 'Stand Kantin JTI',
             'lokasi' => 'Kantin JTI • Lantai 8',
             'jam' => '08.00 - 15.00 WIB',
             'status_buka' => true,
-            'role_label' => Auth::hasRole('super_admin') ? 'Super Admin' : 'Admin Stand',
+            'role_label' => $roleLabel,
         ];
         $data['queueBadge'] = $data['queueBadge'] ?? (int) ($data['queueCount'] ?? 4);
         $data['flashSuccess'] = $data['flashSuccess'] ?? gk_flash('success');

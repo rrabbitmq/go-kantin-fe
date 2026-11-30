@@ -5,7 +5,11 @@ $standMeta = $standMeta ?? [];
 $queueBadge = (int) ($queueBadge ?? 0);
 $avatar = gk_avatar_letter($currentUser['name'] ?? 'T');
 $statusBuka = !empty($standMeta['status_buka']);
-$isSuper = \App\Core\Auth::hasRole('super_admin') && !\App\Core\Auth::hasRole('penjual');
+
+$isSuper = \App\Core\Auth::hasRole('super_admin')
+    && !\App\Core\Auth::hasRole('admin_penjual')
+    && !\App\Core\Auth::hasRole('penjual');
+$isAdminPenjual = \App\Core\Auth::hasRole('admin_penjual');
 $brandHref = $isSuper ? '/admin/pengguna.php' : '/admin/dashboard.php';
 ?>
     <aside class="gk-sidebar" aria-label="Menu admin stand">
@@ -34,7 +38,7 @@ $brandHref = $isSuper ? '/admin/pengguna.php' : '/admin/dashboard.php';
           <a href="/auth/logout.php"><i class="fas fa-sign-out-alt"></i><span>Logout</span></a>
         </li>
       </ul>
-<?php else: ?>
+<?php elseif ($isAdminPenjual): ?>
       <ul class="gk-sidebar-nav">
         <li>
           <a href="/admin/dashboard.php" class="<?= $activeNav === 'dashboard' ? 'gk-active' : '' ?>">
@@ -55,15 +59,15 @@ $brandHref = $isSuper ? '/admin/pengguna.php' : '/admin/dashboard.php';
           </a>
         </li>
         <li>
-          <a href="/admin/menu.php" class="<?= $activeNav === 'menu' ? 'gk-active' : '' ?>">
-            <i class="fas fa-utensils"></i><span>Manajemen Menu &amp; Stok</span>
-          </a>
-        </li>
-        <li>
-          <a href="/admin/mutasi-stok.php" class="<?= $activeNav === 'mutasi' ? 'gk-active' : '' ?>">
-            <i class="fas fa-exchange-alt"></i><span>Mutasi Stok</span>
-          </a>
-        </li>
+       <a href="/admin/menu.php" class="<?= $activeNav === 'menu' ? 'gk-active' : '' ?>">
+         <i class="fas fa-utensils"></i><span>Manajemen Menu &amp; Stok</span>
+       </a>
+     </li>
+     <li>
+       <a href="/admin/mutasi-stok.php" class="<?= $activeNav === 'mutasi' ? 'gk-active' : '' ?>">
+         <i class="fas fa-exchange-alt"></i><span>Mutasi Stok</span>
+       </a>
+     </li>
         <li>
           <a href="/admin/laporan.php" class="<?= $activeNav === 'laporan' ? 'gk-active' : '' ?>">
             <i class="fas fa-file-invoice-dollar"></i><span>Laporan Transaksi</span>
@@ -83,6 +87,32 @@ $brandHref = $isSuper ? '/admin/pengguna.php' : '/admin/dashboard.php';
           <a href="/auth/logout.php"><i class="fas fa-sign-out-alt"></i><span>Logout</span></a>
         </li>
       </ul>
+<?php else: ?>
+      <ul class="gk-sidebar-nav">
+        <li>
+          <a href="/admin/dashboard.php" class="<?= $activeNav === 'dashboard' ? 'gk-active' : '' ?>">
+            <i class="fas fa-chart-pie"></i><span>Analitik Produk Saya</span>
+          </a>
+        </li>
+        <li>
+          <a href="/admin/menu.php" class="<?= $activeNav === 'menu' ? 'gk-active' : '' ?>">
+            <i class="fas fa-utensils"></i><span>Manajemen Menu &amp; Stok</span>
+          </a>
+        </li>
+        <li>
+          <a href="/admin/mutasi-stok.php" class="<?= $activeNav === 'mutasi' ? 'gk-active' : '' ?>">
+            <i class="fas fa-exchange-alt"></i><span>Mutasi Stok</span>
+          </a>
+        </li>
+        <li>
+          <a href="/admin/profil.php" class="<?= $activeNav === 'profil' ? 'gk-active' : '' ?>">
+            <i class="fas fa-user-cog"></i><span>Profil Akun</span>
+          </a>
+        </li>
+        <li>
+          <a href="/auth/logout.php"><i class="fas fa-sign-out-alt"></i><span>Logout</span></a>
+        </li>
+      </ul>
 <?php endif; ?>
 
       <div class="gk-sidebar-footer">
@@ -90,7 +120,7 @@ $brandHref = $isSuper ? '/admin/pengguna.php' : '/admin/dashboard.php';
         <div class="gk-loc-card gk-admin-status <?= $statusBuka ? 'is-open' : 'is-closed' ?>">
           <i class="fas <?= $statusBuka ? 'fa-store' : 'fa-store-slash' ?>"></i>
           <div>
-            <strong>Status: <?= $statusBuka ? 'Buka' : 'Tutup' ?></strong>
+            <strong>Stand: <?= $statusBuka ? 'Buka' : 'Tutup' ?></strong>
             <span><?= gk_h($standMeta['jam'] ?? '08.00 - 15.00 WIB') ?></span>
           </div>
         </div>
@@ -99,7 +129,7 @@ $brandHref = $isSuper ? '/admin/pengguna.php' : '/admin/dashboard.php';
           <div class="gk-user-avatar"><?= gk_h($avatar) ?></div>
           <div class="gk-user-meta">
             <strong><?= gk_h($currentUser['name'] ?? 'Tamu') ?></strong>
-            <span><?= $isSuper ? 'Super Admin' : gk_h($standMeta['role_label'] ?? 'Admin Stand') ?></span>
+            <span><?= $isSuper ? 'Super Admin' : gk_h($standMeta['role_label'] ?? ($isAdminPenjual ? 'Admin Stand' : 'Penjual / Pemasok')) ?></span>
           </div>
           <i class="fas fa-chevron-right" style="color:#6F6F87;font-size:12px;"></i>
         </a>

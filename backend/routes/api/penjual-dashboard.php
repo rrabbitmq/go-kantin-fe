@@ -11,15 +11,23 @@ if ($_SERVER['REQUEST_METHOD'] !== 'GET') {
     jsonResponse(405, ['message' => 'Method tidak diizinkan']);
 }
 
-$auth = requireRole('penjual');
+$auth = requirePermission('analitik.toko', 'analitik.produk');
+$userId = (int) $auth['sub'];
+$isAdminStand = hasPermission($auth, 'analitik.toko');
 
 try {
-    $profilId = Penjual::profilIdForUser((int) $auth['sub']);
-    if (!$profilId) {
-        jsonResponse(403, ['message' => 'Profil penjual belum tersedia.']);
+    $profilId = null;
+    $penjualUserId = null;
+    if ($isAdminStand) {
+        $profilId = Penjual::profilIdForUser($userId);
+         if(!$profilId) {   
+        jsonResponse(403, ['message' => 'Profil Stand Utama belum tersedia.']);
+        }
+    }else {
+        $penjualUserId = $userId;
     }
 
-    jsonResponse(200, ['success' => true, 'data' => Penjual::dashboard($profilId)]);
+    jsonResponse(200, ['success' => true, 'data' => Penjual::dashboard($profilId, $penjualUserId)]);
 } catch (PDOException $e) {
     error_log($e->getMessage());
     jsonResponse(500, ['message' => 'Terjadi kesalahan pada server']);

@@ -16,11 +16,13 @@ use App\Models\Keranjang;
 final class CheckoutService {
     public const BIAYA_LAYANAN = 5000;
  
-    public static function checkout(int $userId, string $catatan = '', string $metode = 'tunai'): array {
+    public static function checkout(int $userId, string $catatan = '', string $metode = 'tunai', string $slot = 'now'): array {
         $metode = strtolower(trim($metode));
         if (!in_array($metode, ['tunai', 'qris'], true)) {
             throw new HttpException(400, 'Metode pembayaran harus tunai atau qris.');
         }
+
+        [$slotMulai, $slotSelesai] = SlotService::pilih($slot);
         
         $pdo = Database::connection();
         $pdo->beginTransaction();
@@ -55,13 +57,25 @@ final class CheckoutService {
                 throw new HttpException(400, 'Keranjang masih kosong.');
             }
  
-            $perPenjual = [];
+            $standStmt = $pdo->query(
+                "SELECT pp.id_profil_penjual
+                FROM profil_penjual pp
+                JOIN user_roles ur ON ur.id_user = pp.id_user
+                JOIN roles r ON r.id_role = ur.id_role
+                WHERE r.nama_role = 'admin_penjual'
+                ORDER BY pp.id_profil_penjual ASC
+                LIMIT 1"
+            );
+            $idStandUtama = (int) $standStmt->fetchColumn();
+            if ($idStandUtama < 1) {
+                throw new HttpException(500, 'Profil Admin Penjual (Stand Utama) belum dikonfigurasi.');
+            }
             foreach ($items as $item) {
                 if ((int) $item['tersedia'] !== 1) {
                     throw new HttpException(409, $item['nama_produk'] . ' sedang tidak tersedia. Hapus dari keranjang lalu coba lagi.');
                 }
-                $perPenjual[(int) $item['id_profil_penjual']][] = $item;
             }
+            $perPenjual = [$idStandUtama => $items];
  
             $hasil = [];
  
@@ -79,9 +93,9 @@ final class CheckoutService {
                 $stmt = $pdo->prepare(
                     'INSERT INTO transaksi
                         (kode_transaksi, id_pembeli, id_profil_penjual, total_produk,
-                         subtotal, biaya_layanan, total_harga, catatan_pembeli)
+                         subtotal, biaya_layanan, total_harga, catatan_pembeli, slot_mulai, slot_selesai)
                      VALUES (:kode, :pembeli, :penjual, :total_produk,
-                             :subtotal, :biaya, :total, :catatan)
+                             :subtotal, :biaya, :total, :catatan, :slot_mulai, :slot_selesai)
                      RETURNING id_transaksi'
                 );
                 $stmt->execute([
@@ -93,6 +107,8 @@ final class CheckoutService {
                     ':biaya'        => $biaya,
                     ':total'        => $total,
                     ':catatan'      => $catatan !== '' ? $catatan : null,
+                    ':slot_mulai'   => $slotMulai->format('Y-m-d H:i:sP'),
+                    ':slot_selesai' => $slotSelesai->format('Y-m-d H:i:sP')
                 ]);
                 $idTransaksi = (int) $stmt->fetchColumn();
  

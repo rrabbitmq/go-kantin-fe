@@ -17,18 +17,15 @@ function appSecret(): string
     return 'dev-only-secret-ganti-di-produksi';
 }
  
-function b64urlEncode(string $data): string
-{
+function b64urlEncode(string $data): string {
     return rtrim(strtr(base64_encode($data), '+/', '-_'), '=');
 }
  
-function b64urlDecode(string $data)
-{
+function b64urlDecode(string $data) {
     return base64_decode(strtr($data, '-_', '+/'));
 }
  
-function createToken(int $idUser, string $role): string
-{
+function createToken(int $idUser, string $role): string {
     $now = time();
     $payload = [
         'sub'  => $idUser,
@@ -44,8 +41,7 @@ function createToken(int $idUser, string $role): string
     return "$header.$body.$sig";
 }
  
-function getBearerToken(): ?string
-{
+function getBearerToken(): ?string {
     $h = $_SERVER['HTTP_AUTHORIZATION'] ?? $_SERVER['REDIRECT_HTTP_AUTHORIZATION'] ?? '';
     if ($h === '' && function_exists('getallheaders')) {
         foreach (getallheaders() as $k => $v) {
@@ -98,8 +94,7 @@ function verifyToken(): array
     return $payload;
 }
  
-function revokeToken(string $jti, int $exp): void
-{
+function revokeToken(string $jti, int $exp): void {
     $pdo = getConnection();
     $pdo->exec('DELETE FROM token_blacklist WHERE expired_at < CURRENT_TIMESTAMP');
     $stmt = $pdo->prepare(
@@ -110,11 +105,46 @@ function revokeToken(string $jti, int $exp): void
     $stmt->execute([':jti' => $jti, ':exp' => $exp]);
 }
  
-function requireRole(string ...$allowed): array
-{
+function requireRole(string ...$allowed): array {
     $payload = verifyToken();
     if (!in_array($payload['role'], $allowed, true)) {
         jsonResponse(403, ['message' => 'Anda tidak memiliki akses']);
     }
     return $payload;
+}
+
+/** Izin (permission) milik user dari SEMUA perannya. Disimpan sementara selama satu request. */
+function izinUser(int $idUser): array {
+    static $cache = [];
+
+    if (!isset($cache[$idUser])) {
+        $stmt = getConnection()->prepare(
+            'SELECT DISTINCT p.nama_permission
+             FROM user_roles ur
+             JOIN role_permissions rp ON rp.id_role = ur.id_role
+             JOIN permissions p ON p.id_permission = rp.id_permission
+             WHERE ur.id_user = :u'
+        );
+        $stmt->execute([':u' => $idUser]);
+        $cache[$idUser] = array_column($stmt->fetchAll(), 'nama_permission');
+    }
+
+    return $cache[$idUser];
+}
+
+function hasPermission(array $payload, string $izin): bool {
+    return in_array($izin, izinUser((int) $payload['sub']), true);
+}
+
+/** Lolos kalau user punya SALAH SATU izin yang disebutkan; selain itu 403. */
+function requirePermission(string ...$izin): array {
+    $payload = verifyToken();
+
+    foreach ($izin as $i) {
+        if (hasPermission($payload, $i)) {
+            return $payload;
+        }
+    }
+
+    jsonResponse(403, ['message' => 'Anda tidak memiliki akses untuk tindakan ini.']);
 }

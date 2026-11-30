@@ -27,7 +27,7 @@ final class Rbac
 
     public static function primaryRole(array $roles): ?string
     {
-        foreach (['super_admin', 'penjual', 'pembeli'] as $role) {
+        foreach (['super_admin', 'admin_penjual', 'penjual', 'pembeli'] as $role) {
             if (self::hasRole($roles, $role)) {
                 return $role;
             }

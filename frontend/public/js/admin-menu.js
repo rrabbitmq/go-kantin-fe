@@ -1,6 +1,5 @@
 /*
  * Go Kantin admin: modal menu multi-varian + stok per varian.
- * Dimuat SETELAH admin.js.
  */
 (function ($) {
   'use strict';
@@ -24,23 +23,38 @@
     }
   }
 
+  function escapeHtml(str) {
+    return String(str == null ? '' : str)
+      .replace(/&/g, '&amp;')
+      .replace(/</g, '&lt;')
+      .replace(/>/g, '&gt;')
+      .replace(/"/g, '&quot;');
+  }
+
   function variantRowHtml(variant, index) {
     variant = variant || {};
+    var hargaVal = (variant.harga !== undefined && variant.harga !== null && variant.harga !== '')
+      ? Math.round(Number(variant.harga))
+      : '';
+    var stokVal = (variant.stok !== undefined && variant.stok !== null && variant.stok !== '')
+      ? parseInt(variant.stok, 10)
+      : '';
+
     return (
-      '<div class="gk-admin-varian-row" data-index="' + index + '">' +
-        '<input type="hidden" class="js-varian-id" value="' + (variant.id || 0) + '">' +
+      '<div class="gk-admin-varian-row" data-index="' + index + '" style="display:grid;grid-template-columns:2fr 1.2fr 1fr auto;gap:8px;align-items:end;margin-bottom:8px;">' +
+        '<input type="hidden" class="js-varian-id" value="' + (parseInt(variant.id, 10) || 0) + '">' +
         '<div class="gk-admin-field">' +
           '<label>Nama varian</label>' +
           '<input type="text" class="gk-admin-input js-varian-nama" maxlength="100" required ' +
-            'value="' + $('<div>').text(variant.nama || '').html() + '" placeholder="Contoh: Reguler / Level 3">' +
+            'value="' + escapeHtml(variant.nama || '') + '" placeholder="Contoh: Reguler / Level 3">' +
         '</div>' +
         '<div class="gk-admin-field">' +
-          '<label>Harga</label>' +
-          '<input type="number" class="gk-admin-input js-varian-harga" min="0" required value="' + (variant.harga != null ? variant.harga : '') + '">' +
+          '<label>Harga (Rp)</label>' +
+          '<input type="number" class="gk-admin-input js-varian-harga" min="0" required value="' + hargaVal + '" placeholder="0">' +
         '</div>' +
         '<div class="gk-admin-field">' +
           '<label>Stok</label>' +
-          '<input type="number" class="gk-admin-input js-varian-stok" min="0" required value="' + (variant.stok != null ? variant.stok : '') + '">' +
+          '<input type="number" class="gk-admin-input js-varian-stok" min="0" required value="' + stokVal + '" placeholder="0">' +
         '</div>' +
         '<button type="button" class="gk-admin-btn gk-admin-btn-ghost gk-admin-btn-sm js-varian-remove" title="Hapus varian">' +
           '<i class="fas fa-trash"></i>' +
@@ -50,7 +64,9 @@
   }
 
   function renderVariants(variants) {
-    var list = variants && variants.length ? variants : [{ id: 0, nama: 'Reguler', harga: '', stok: '' }];
+    var list = (variants && variants.length)
+      ? variants
+      : [{ id: 0, nama: 'Reguler', harga: '', stok: '' }];
     var $wrap = $('#form-produk-varian-list').empty();
     list.forEach(function (v, i) {
       $wrap.append(variantRowHtml(v, i));
@@ -85,29 +101,60 @@
     });
   }
 
-  $(document).on('click', '#btn-tambah-produk', function () {
-    $('#form-produk-id').val('');
-    $('#form-produk-kategori').prop('selectedIndex', 0);
-    $('#form-produk-status').val('aktif');
-    $('#form-produk-deskripsi').val('');
-    $('#form-produk-gambar').val('');
-    setPreview('');
-    renderVariants([{ id: 0, nama: 'Reguler', harga: '', stok: '' }]);
-  });
-
-  $(document).on('click', '[data-edit-product]', function () {
-    var $b = $(this);
-    $('#form-produk-id').val($b.data('id'));
-    $('#form-produk-deskripsi').val($b.data('deskripsi') || '');
-    $('#form-produk-gambar').val('');
-    setPreview($b.data('gambar') || '');
-    var kategoriId = $b.attr('data-kategori-id');
-    if (kategoriId) {
-      $('#form-produk-kategori').val(String(kategoriId));
+  // Gunakan capture phase (true) agar tidak diblokir handler lama di admin.js
+  document.addEventListener('click', function (e) {
+    var btnTambah = e.target.closest('#btn-tambah-produk');
+    if (btnTambah) {
+      e.preventDefault();
+      e.stopImmediatePropagation();
+      $('#modal-produk-title').text('Tambah Menu');
+      $('#form-produk-id').val('');
+      $('#form-produk-nama').val('');
+      $('#form-produk-kategori').prop('selectedIndex', 0);
+      $('#form-produk-status').val('aktif');
+      $('#form-produk-deskripsi').val('');
+      $('#form-produk-gambar').val('');
+      setPreview('');
+      renderVariants([{ id: 0, nama: 'Reguler', harga: '', stok: '' }]);
+      $('#modal-produk').modal('show');
+      return;
     }
-    $('#form-produk-status').val($b.data('status') || 'aktif');
-    renderVariants(parseVariants($b.attr('data-variants')));
-  });
+
+    var btnEdit = e.target.closest('[data-edit-product]');
+    if (btnEdit) {
+      e.preventDefault();
+      e.stopImmediatePropagation();
+      var $b = $(btnEdit);
+      $('#modal-produk-title').text('Edit Menu');
+      $('#form-produk-id').val($b.attr('data-id') || '');
+      $('#form-produk-nama').val($b.attr('data-nama') || '');
+      $('#form-produk-deskripsi').val($b.attr('data-deskripsi') || '');
+      $('#form-produk-gambar').val('');
+      setPreview($b.attr('data-gambar') || '');
+      var kategoriId = $b.attr('data-kategori-id');
+      if (kategoriId) {
+        $('#form-produk-kategori').val(String(kategoriId));
+      }
+      $('#form-produk-status').val($b.attr('data-status') || 'aktif');
+      renderVariants(parseVariants($b.attr('data-variants')));
+      $('#modal-produk').modal('show');
+      return;
+    }
+
+    var btnStok = e.target.closest('[data-adjust-stock]');
+    if (btnStok) {
+      e.preventDefault();
+      e.stopImmediatePropagation();
+      var $s = $(btnStok);
+      var variants = parseVariants($s.attr('data-variants'));
+      $('#form-stok-nama').val($s.attr('data-nama') || '');
+      fillStockSelect(variants);
+      $('#form-stok-jumlah').val(1);
+      $('#form-stok-keterangan').val('');
+      $('#modal-stok').modal('show');
+      return;
+    }
+  }, true);
 
   $(document).on('click', '#btn-tambah-varian', function () {
     $('#form-produk-varian-list').append(variantRowHtml({ id: 0, nama: '', harga: '', stok: '' }, Date.now()));
@@ -136,12 +183,6 @@
       }
     }
     $('#form-produk-varian-json').val(JSON.stringify(variants));
-  });
-
-  $(document).on('click', '[data-adjust-stock]', function () {
-    var variants = parseVariants($(this).attr('data-variants'));
-    fillStockSelect(variants);
-    $('#form-stok-keterangan').val('');
   });
 
   $(document).on('change', '#form-produk-gambar', function () {

@@ -6,10 +6,8 @@ use App\Core\Database;
 use App\Core\HttpException;
 
 /** Transaksi walk-in kasir POS dan validasi tiket QR. */
-final class PosService
-{
-    public static function jual(int $profilId, int $penjualUserId, array $items, string $metode): array
-    {
+final class PosService {
+    public static function jual(int $profilId, int $penjualUserId, array $items, string $metode): array {
         $metode = strtolower(trim($metode));
         if (!in_array($metode, ['tunai', 'qris'], true)) {
             throw new HttpException(400, 'Metode pembayaran harus tunai atau qris.');
@@ -74,7 +72,7 @@ final class PosService
                 $subtotal += (float) $row['harga_satuan'] * $jumlah;
             }
 
-            $kode = 'POS-' . date('ymd') . '-' . strtoupper(bin2hex(random_bytes(3)));
+            $kode = CheckoutService::generateKodePesanan($pdo, 'POS');
             $ins = $pdo->prepare(
                 'INSERT INTO transaksi
                     (kode_transaksi, id_pembeli, id_profil_penjual, total_produk,

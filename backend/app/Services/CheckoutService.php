@@ -17,6 +17,8 @@ final class CheckoutService {
     public const BIAYA_LAYANAN = 5000;
  
     public static function checkout(int $userId, string $catatan = '', string $metode = 'tunai', string $slot = 'now'): array {
+        date_default_timezone_set('Asia/Jakarta');    
+
         $metode = strtolower(trim($metode));
         if (!in_array($metode, ['tunai', 'qris'], true)) {
             throw new HttpException(400, 'Metode pembayaran harus tunai atau qris.');
@@ -192,6 +194,24 @@ final class CheckoutService {
                 $pdo->rollBack();
             }
             throw $e;
+        }
+    }
+
+    public static function generateKodePesanan(\PDO $pdo, string $prefix = 'GK'): string {
+        date_default_timezone_set('Asia/Jakarta');
+        $timestamp = time();
+
+        $stmt = $pdo->prepare('SELECT 1 FROM transaksi WHERE kode_transaksi = :kode LIMIT 1');
+
+        while (true) {
+            $kode = $prefix . '-' . date('Ymd-His', $timestamp);
+            $stmt->execute([':kode' => $kode]);
+
+            if (!$stmt->fetchColumn()) {
+                return $kode;
+            }
+
+            $timestamp++;
         }
     }
 }

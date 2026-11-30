@@ -11,6 +11,7 @@ require_once __DIR__ . '/../../config/input.php';
 require_once __DIR__ . '/../../config/auth.php';
 
 handleCors();
+date_default_timezone_set('Asia/Jakarta');
 
 /*
  * GET  /api/penjual/pos                 katalog aktif untuk POS

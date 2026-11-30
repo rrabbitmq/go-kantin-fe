@@ -5542,9 +5542,9 @@ body,
   font-weight: 700;
 }
 
-.gk-topbar-notif {
-  position: relative;
-}
+  .gk-topbar-notif {
+    position: relative;
+  }
 
 .gk-topbar-icon {
   position: relative;

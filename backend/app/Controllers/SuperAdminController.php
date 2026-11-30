@@ -6,21 +6,21 @@ use App\Core\Database;
 use App\Helpers\Response;
 use App\Middleware\AuthMiddleware;
 
-final class SuperAdminController
-{
-    public static function indexUsers(): void
-    {
+final class SuperAdminController {
+    public static function indexUsers(): void {
         AuthMiddleware::handle('super_admin');
+
+        try {
         $pdo = Database::connection();
 
         $users = $pdo->query(
-            "SELECT u.id_user, u.username, COALESCE(u.email, '') AS email, u.status_akun,
+            "SELECT u.id_user, u.username, COALESCE(u.email, '') AS email, u.status_akun, u.created_at,
                     COALESCE(array_to_json(array_remove(array_agg(r.nama_role ORDER BY r.id_role), NULL)), '[]'::json) AS roles_json,
                     COALESCE(array_to_json(array_remove(array_agg(r.id_role ORDER BY r.id_role), NULL)), '[]'::json) AS role_ids_json
              FROM users u
              LEFT JOIN user_roles ur ON ur.id_user = u.id_user
              LEFT JOIN roles r ON r.id_role = ur.id_role
-             GROUP BY u.id_user, u.username, u.email, u.status_akun
+             GROUP BY u.id_user, u.username, u.email, u.status_akun, u.created_at
              ORDER BY u.id_user ASC"
         )->fetchAll(\PDO::FETCH_ASSOC);
 
@@ -45,6 +45,13 @@ final class SuperAdminController
                 'roles' => $roles,
             ],
         ], 200);
+        } catch (\Throwable $e) {
+           error_log('SuperAdmin indexUsers: ' . $e->getMessage());
+            Response::json([
+                'ok'      => false,
+                'message' => 'Error database: ' . $e->getMessage(),
+            ], 500); 
+        }
     }
 
     public static function saveUser(array $in): void

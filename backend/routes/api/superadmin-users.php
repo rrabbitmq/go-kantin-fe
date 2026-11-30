@@ -1,202 +1,30 @@
 <?php
 
-namespace App\Controllers;
-
-use App\Core\Database;
+use App\Controllers\SuperAdminController;
 use App\Helpers\Response;
-use App\Middleware\AuthMiddleware;
 
-final class SuperAdminController
-{
-    public static function indexUsers(): void
-    {
-        AuthMiddleware::handle('super_admin');
-        $pdo = Database::connection();
+$method = $_SERVER['REQUEST_METHOD'] ?? 'GET';
 
-        $users = $pdo->query(
-            "SELECT u.id_user, u.username, COALESCE(u.email, '') AS email, u.status_akun,
-                    COALESCE(array_to_json(array_remove(array_agg(r.nama_role ORDER BY r.id_role), NULL)), '[]'::json) AS roles_json,
-                    COALESCE(array_to_json(array_remove(array_agg(r.id_role ORDER BY r.id_role), NULL)), '[]'::json) AS role_ids_json
-             FROM users u
-             LEFT JOIN user_roles ur ON ur.id_user = u.id_user
-             LEFT JOIN roles r ON r.id_role = ur.id_role
-             GROUP BY u.id_user, u.username, u.email, u.status_akun
-             ORDER BY u.id_user ASC"
-        )->fetchAll(\PDO::FETCH_ASSOC);
-
-        foreach ($users as &$u) {
-            $u['id_user']  = (int) $u['id_user'];
-            $u['roles']    = json_decode((string) $u['roles_json'], true) ?: [];
-            $u['role_ids'] = array_map('intval', json_decode((string) $u['role_ids_json'], true) ?: []);
-            unset($u['roles_json'], $u['role_ids_json']);
-        }
-        unset($u);
-
-        $roles = $pdo->query(
-            "SELECT id_role, nama_role, COALESCE(deskripsi, '') AS deskripsi
-             FROM roles
-             ORDER BY id_role ASC"
-        )->fetchAll(\PDO::FETCH_ASSOC);
-
-        Response::json([
-            'ok'   => true,
-            'data' => [
-                'users' => $users,
-                'roles' => $roles,
-            ],
-        ], 200);
-    }
-
-    public static function saveUser(array $in): void
-    {
-        AuthMiddleware::handle('super_admin');
-        $current = AuthMiddleware::user();
-        $pdo     = Database::connection();
-
-        $idUser   = (int) ($in['id_user'] ?? 0);
-        $isEdit   = $idUser > 0;
-        $username = trim((string) ($in['username'] ?? ''));
-        $email    = trim((string) ($in['email'] ?? ''));
-        $password = (string) ($in['password'] ?? '');
-        $status   = (string) ($in['status_akun'] ?? 'aktif');
-        $roleIds  = array_values(array_unique(array_filter(array_map('intval', (array) ($in['roles'] ?? [])))));
-
-        if (!preg_match('/^[a-zA-Z0-9._-]{3,50}$/', $username)) {
-            Response::json(['ok' => false, 'message' => 'Username harus 3–50 karakter (huruf, angka, titik, underscore, strip).'], 422);
-            exit;
-        }
-        if ($email !== '' && !filter_var($email, FILTER_VALIDATE_EMAIL)) {
-            Response::json(['ok' => false, 'message' => 'Format email tidak valid.'], 422);
-            exit;
-        }
-        if ((!$isEdit || $password !== '') && strlen($password) < 8) {
-            Response::json(['ok' => false, 'message' => 'Password minimal 8 karakter.'], 422);
-            exit;
-        }
-        if (!in_array($status, ['aktif', 'nonaktif', 'pending'], true)) {
-            Response::json(['ok' => false, 'message' => 'Status akun tidak valid.'], 422);
-            exit;
-        }
-        if ($roleIds === []) {
-            Response::json(['ok' => false, 'message' => 'Pilih minimal satu role.'], 422);
-            exit;
-        }
-
-        $dupStmt = $pdo->prepare('SELECT 1 FROM users WHERE lower(username) = lower(:u) AND id_user <> :id');
-        $dupStmt->execute([':u' => $username, ':id' => $idUser]);
-        if ($dupStmt->fetchColumn()) {
-            Response::json(['ok' => false, 'message' => 'Username sudah digunakan.'], 409);
-            exit;
-        }
-
-        if ($email !== '') {
-            $mailStmt = $pdo->prepare('SELECT 1 FROM users WHERE lower(email) = lower(:e) AND id_user <> :id');
-            $mailStmt->execute([':e' => $email, ':id' => $idUser]);
-            if ($mailStmt->fetchColumn()) {
-                Response::json(['ok' => false, 'message' => 'Email sudah digunakan.'], 409);
-                exit;
-            }
-        }
-
-        $colStmt = $pdo->query(
-            "SELECT column_name FROM information_schema.columns
-             WHERE table_name = 'users' AND column_name IN ('password_hash', 'password')
-             LIMIT 1"
-        );
-        $passCol = (string) ($colStmt->fetchColumn() ?: 'password_hash');
-
-        $pdo->beginTransaction();
-        try {
-            if ($isEdit) {
-                if ($idUser === (int) ($current['id'] ?? 0) && $status !== 'aktif') {
-                    $pdo->rollBack();
-                    Response::json(['ok' => false, 'message' => 'Akun Anda sendiri harus tetap aktif.'], 422);
-                    exit;
-                }
-
-                if ($password !== '') {
-                    $sql = "UPDATE users SET username = :u, email = :e, {$passCol} = :p, status_akun = :s WHERE id_user = :id";
-                    $params = [
-                        ':u'  => $username,
-                        ':e'  => $email !== '' ? $email : null,
-                        ':p'  => password_hash($password, PASSWORD_BCRYPT),
-                        ':s'  => $status,
-                        ':id' => $idUser,
-                    ];
-                } else {
-                    $sql = "UPDATE users SET username = :u, email = :e, status_akun = :s WHERE id_user = :id";
-                    $params = [
-                        ':u'  => $username,
-                        ':e'  => $email !== '' ? $email : null,
-                        ':s'  => $status,
-                        ':id' => $idUser,
-                    ];
-                }
-                $pdo->prepare($sql)->execute($params);
-            } else {
-                $stmt = $pdo->prepare(
-                    "INSERT INTO users (username, email, {$passCol}, status_akun)
-                     VALUES (:u, :e, :p, :s)
-                     RETURNING id_user"
-                );
-                $stmt->execute([
-                    ':u' => $username,
-                    ':e' => $email !== '' ? $email : null,
-                    ':p' => password_hash($password, PASSWORD_BCRYPT),
-                    ':s' => $status,
-                ]);
-                $idUser = (int) $stmt->fetchColumn();
-            }
-
-            $pdo->prepare('DELETE FROM user_roles WHERE id_user = :id')->execute([':id' => $idUser]);
-            $insRole = $pdo->prepare('INSERT INTO user_roles (id_user, id_role) VALUES (:u, :r)');
-            foreach ($roleIds as $rid) {
-                $insRole->execute([':u' => $idUser, ':r' => $rid]);
-            }
-
-            $pdo->commit();
-            Response::json([
-                'ok'      => true,
-                'message' => $isEdit ? "Pengguna {$username} diperbarui." : "Pengguna {$username} ditambahkan.",
-                'data'    => ['id_user' => $idUser],
-            ], $isEdit ? 200 : 201);
-        } catch (\Throwable $e) {
-            if ($pdo->inTransaction()) {
-                $pdo->rollBack();
-            }
-            error_log($e->getMessage());
-            Response::json(['ok' => false, 'message' => 'Gagal menyimpan data pengguna.'], 500);
-        }
-    }
-
-    public static function deleteUser(int $idUser): void
-    {
-        AuthMiddleware::handle('super_admin');
-        $current = AuthMiddleware::user();
-
-        if ($idUser < 1) {
-            Response::json(['ok' => false, 'message' => 'ID pengguna tidak valid.'], 422);
-            exit;
-        }
-        if ($idUser === (int) ($current['id'] ?? 0)) {
-            Response::json(['ok' => false, 'message' => 'Anda tidak dapat menghapus akun sendiri.'], 422);
-            exit;
-        }
-
-        $pdo = Database::connection();
-        try {
-            $stmt = $pdo->prepare('DELETE FROM users WHERE id_user = :id');
-            $stmt->execute([':id' => $idUser]);
-            if ($stmt->rowCount() === 0) {
-                Response::json(['ok' => false, 'message' => 'Pengguna tidak ditemukan.'], 404);
-                exit;
-            }
-            Response::json(['ok' => true, 'message' => 'Pengguna berhasil dihapus.'], 200);
-        } catch (\PDOException $e) {
-            $msg = $e->getCode() === '23503'
-                ? 'Pengguna masih memiliki data transaksi/produk. Ubah status akun menjadi nonaktif.'
-                : 'Gagal menghapus pengguna.';
-            Response::json(['ok' => false, 'message' => $msg], 409);
-        }
-    }
+if ($method === 'GET') {
+    SuperAdminController::indexUsers();
+    exit;
 }
+
+$raw  = file_get_contents('php://input');
+$body = is_string($raw) && $raw !== '' ? (json_decode($raw, true) ?: $_POST) : $_POST;
+if (!is_array($body)) {
+    $body = [];
+}
+
+if ($method === 'POST') {
+    SuperAdminController::saveUser($body);
+    exit;
+}
+
+if ($method === 'DELETE') {
+    $id = (int) ($_GET['id'] ?? $body['id_user'] ?? 0);
+    SuperAdminController::deleteUser($id);
+    exit;
+}
+
+Response::json(['ok' => false, 'message' => 'Method tidak diizinkan'], 405);

@@ -1,6 +1,6 @@
 <?php
 
-use App\Controller\ProfileController;
+use App\Controller\ProfileControllers;
 use App\Helpers\Response;
 
 $method = $_SERVER['REQUEST_METHOD'] ?? 'GET';

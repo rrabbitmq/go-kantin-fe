@@ -299,6 +299,53 @@
     table.draw();
   });
 
+  function readDetail($btn, attr) {
+    try {
+      return JSON.parse($btn.attr(attr) || '{}');
+    } catch (e) {
+      return {};
+    }
+  }
+
+  $(document).on('click', '[data-laporan]', function () {
+    var row = readDetail($(this), 'data-laporan');
+    var lines = (row.items || []).map(function (item) {
+      return '<div>' + item.qty + 'x ' + $('<div>').text(item.nama).html()
+        + ' (' + $('<div>').text(item.harga).html() + ')</div>';
+    }).join('');
+    $('#laporan-detail-title').text('Detail ' + (row.kode || 'transaksi'));
+    $('#laporan-detail-meta').text(
+      [row.waktu, row.pembeli, row.kontak, row.slot, row.sumber, row.metode, row.pembayaran, row.status]
+        .filter(Boolean).join(' · ')
+    );
+    $('#laporan-detail-items').html(lines || '<div>Tidak ada item.</div>');
+    if (row.catatan) {
+      $('#laporan-detail-note').text('Catatan: ' + row.catatan).prop('hidden', false);
+    } else {
+      $('#laporan-detail-note').text('').prop('hidden', true);
+    }
+    $('#laporan-detail-total').text(row.total || '');
+  });
+
+  $(document).on('click', '[data-mutasi]', function () {
+    var row = readDetail($(this), 'data-mutasi');
+    var rows = [
+      ['Waktu', row.waktu],
+      ['Produk', row.produk],
+      ['Jenis', row.jenis],
+      ['Jumlah', row.jumlah],
+      ['Stok sebelum', row.sebelum],
+      ['Stok sesudah', row.sesudah],
+      ['Petugas', row.petugas],
+      ['Keterangan', row.keterangan || '-']
+    ];
+    $('#mutasi-detail-title').text('Detail mutasi');
+    $('#mutasi-detail-body').html(rows.map(function (pair) {
+      return '<div class="gk-summary-line"><span>' + pair[0] + '</span><strong>'
+        + $('<div>').text(pair[1] == null ? '' : String(pair[1])).html() + '</strong></div>';
+    }).join(''));
+  });
+
   $(document).on('change', '#filter-laporan-status, #filter-laporan-sumber', function () {
     var table = $('#dt-laporan').DataTable();
     var st = $('#filter-laporan-status').val();
@@ -361,10 +408,14 @@
       window.gkDataTable('#dt-produk', { order: [[1, 'asc']] });
     }
     if ($('#dt-mutasi').length) {
-      window.gkDataTable('#dt-mutasi');
+      window.gkDataTable('#dt-mutasi', {
+        columnDefs: [{ orderable: false, targets: -1 }]
+      });
     }
     if ($('#dt-laporan').length) {
-      window.gkDataTable('#dt-laporan');
+      window.gkDataTable('#dt-laporan', {
+        columnDefs: [{ orderable: false, targets: -1 }]
+      });
     }
     if ($('#dt-pengguna').length) {
       window.gkDataTable('#dt-pengguna', {

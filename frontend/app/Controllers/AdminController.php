@@ -307,11 +307,15 @@ final class AdminController extends Controller {
             'kode' => $o['kode_raw'],
             'waktu' => $o['tanggal'],
             'pembeli' => $o['pembeli'],
+            'kontak' => $o['nim'] ?? '',
             'slot' => $o['slot'],
             'sumber' => 'online',
             'metode' => $o['metode'] === 'qris' ? 'QRIS' : 'Tunai',
+            'pembayaran' => $o['pembayar'] ?? '',
             'total' => $o['total'],
             'status' => $o['status'],
+            'catatan' => $o['catatan'] ?? '',
+            'items' => $o['items'] ?? [],
         ], $orders);
 
         $this->renderAdmin('admin/laporan', [

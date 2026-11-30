@@ -14,45 +14,93 @@ final class HomeController extends Controller
 {
     private const CATEGORY_ORDER = ['makanan', 'minuman', 'snack'];
 
-    public function index(): void
-    {
-        $this->requireRole('pembeli');
+    
+public function index(): void
+{
+    $this->requireRole('pembeli');
 
-        $userId = (int) Auth::id();
-        $query = trim((string) ($_GET['q'] ?? ''));
-        $categories = KategoriProduk::all();
+    $userId = (int) Auth::id();
+    $query = trim((string) ($_GET['q'] ?? ''));
+    $categories = KategoriProduk::all();
 
-        $cartItems = Keranjang::itemsForUser($userId);
-        $cartTotal = 0.0;
-        foreach ($cartItems as $item) {
-            $cartTotal += (float) $item['line_total'];
-        }
+    $cartItems = Keranjang::itemsForUser($userId);
+    $cartCount = Keranjang::countForUser($userId);
 
-        $orders = Transaksi::forUser($userId);
-        $activeOrder = null;
-        foreach ($orders as $order) {
-            $status = gk_normalize_order_status((string) ($order['status'] ?? ''));
-            if ($status !== 'done') {
-                $activeOrder = $order;
-                break;
-            }
-        }
-
-        $this->render('pembeli/beranda', [
-            'pageTitle' => 'Beranda - Go Kantin',
-            'activeNav' => 'beranda',
-            'currentUser' => $this->currentUserForLayout(),
-            'cartCount' => Keranjang::countForUser($userId),
-            'categories' => $categories,
-            'query' => $query,
-            'cartItems' => array_slice($cartItems, 0, 3),
-            'cartTotal' => $cartTotal,
-            'activeOrder' => $activeOrder,
-            'menuCount' => count(Produk::all()),
-            'queueDensity' => Antrian::kepadatan(),
-            'carousels' => $this->buildCarousels($categories, $query),
-        ]);
+    $cartTotal = 0.0;
+    foreach ($cartItems as $item) {
+        $cartTotal += (float) $item['line_total'];
     }
+
+    $orders = Transaksi::forUser($userId);
+    $activeOrder = null;
+    $readyOrders = [];
+
+    foreach ($orders as $order) {
+        $status = gk_normalize_order_status((string) ($order['status'] ?? ''));
+
+        if ($status !== 'done' && $activeOrder === null) {
+            $activeOrder = $order;
+        }
+
+        if ($status === 'ready') {
+            $readyOrders[] = $order;
+        }
+    }
+
+    // =====================================
+    // DATA NOTIFIKASI
+    // =====================================
+
+    $notifications = [];
+
+    foreach ($readyOrders as $order) {
+        $notifications[] = [
+            'title' => 'Pesanan siap diambil',
+            'message' => '#' . ($order['order_code'] ?? $order['id'])
+                . ' · ' . gk_format_rupiah($order['total_amount'] ?? 0),
+            'href' => '/user/status-pesanan.php?id=' . (int) $order['id'],
+        ];
+    }
+
+    if ($cartCount > 0) {
+        $notifications[] = [
+            'title' => 'Keranjang belum di-checkout',
+            'message' => $cartCount . ' item masih ada di keranjang.',
+            'href' => '/user/cart.php',
+        ];
+    }
+    $firstNotification = $notifications[0] ?? null;
+
+    $showDashboardNotif = false;
+
+    if (
+        $firstNotification !== null
+        && empty($_SESSION['gk_dashboard_notif_shown'])
+    ) {
+        $showDashboardNotif = true;
+        $_SESSION['gk_dashboard_notif_shown'] = true;
+    }
+
+    $this->render('pembeli/beranda', [
+        'pageTitle' => 'Beranda - Go Kantin',
+        'activeNav' => 'beranda',
+        'currentUser' => $this->currentUserForLayout(),
+        'cartCount' => $cartCount,
+        'readyOrders' => $readyOrders,
+        'notifications' => $notifications,
+        'firstNotification' => $firstNotification,
+        'showDashboardNotif' => $showDashboardNotif,
+        'categories' => $categories,
+        'query' => $query,
+        'cartItems' => array_slice($cartItems, 0, 3),
+        'cartTotal' => $cartTotal,
+        'activeOrder' => $activeOrder,
+        'menuCount' => count(Produk::all()),
+        'queueDensity' => Antrian::kepadatan(),
+        'carousels' => $this->buildCarousels($categories, $query),
+    ]);
+}
+
 
     /** @param array<int, array> $categories */
     private function buildCarousels(array $categories, string $query): array

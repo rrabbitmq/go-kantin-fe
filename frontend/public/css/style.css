@@ -9155,3 +9155,75 @@ a.gk-account-meta {
     grid-template-columns: 1fr;
   }
 }
+
+
+.gk-notif-modal {
+  position: fixed;
+  inset: 0;
+  z-index: 9999;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 20px;
+  background: rgba(0, 0, 0, 0.5);
+  opacity: 0;
+  visibility: hidden;
+  transition: 0.25s ease;
+}
+
+.gk-notif-modal.is-visible {
+  opacity: 1;
+  visibility: visible;
+}
+
+.gk-notif-modal-content {
+  position: relative;
+  width: 100%;
+  max-width: 420px;
+  padding: 32px;
+  background: #fff;
+  border-radius: 16px;
+  text-align: center;
+  transform: translateY(15px);
+  transition: 0.25s ease;
+}
+
+.gk-notif-modal.is-visible .gk-notif-modal-content {
+  transform: translateY(0);
+}
+
+.gk-notif-modal-close {
+  position: absolute;
+  top: 12px;
+  right: 16px;
+  border: none;
+  background: none;
+  font-size: 26px;
+  cursor: pointer;
+}
+
+.gk-notif-modal-icon {
+  font-size: 32px;
+  color: #f59e0b;
+  margin-bottom: 12px;
+}
+
+.gk-notif-modal-content h2 {
+  margin-bottom: 16px;
+}
+
+.gk-notif-modal-content h3 {
+  font-size: 18px;
+  margin-bottom: 8px;
+}
+
+.gk-notif-modal-content p {
+  color: #6b7280;
+  margin-bottom: 24px;
+}
+
+.gk-notif-modal-actions {
+  display: flex;
+  justify-content: center;
+  gap: 12px;
+}

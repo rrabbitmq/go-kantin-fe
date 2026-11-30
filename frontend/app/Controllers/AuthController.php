@@ -53,6 +53,8 @@ final class AuthController extends Controller {
         }
 
         $this->startSession($res['data']);
+        // Reset status popup setiap kali login berhasil
+unset($_SESSION['gk_dashboard_notif_shown']);
         $this->redirect(Auth::redirectPathForRoles($roles));
     }
 
@@ -128,7 +130,9 @@ final class AuthController extends Controller {
         // Daftar berhasil -> langsung login supaya pengguna tidak perlu mengetik ulang
         $loginRes = ApiClient::post('/login', ['login' => $username, 'password' => $password]);
         if ($loginRes['ok']) {
-            $this->startSession($loginRes['data']);
+            $this->startSession($loginRes['data']);// Reset status popup setiap kali login berhasil
+            unset($_SESSION['gk_dashboard_notif_shown']);
+
             $this->flash('success', 'Registrasi berhasil. Selamat datang!');
             $this->redirect('/user/beranda.php');
         }

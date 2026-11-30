@@ -35,6 +35,7 @@ $routes = [
     '/api/antrian/kepadatan' => 'antrian-kepadatan.php',
     '/api/notifikasi'       => 'notifikasi.php',
     '/api/superadmin/users' => 'superadmin-users.php',
+    '/api/profile'          => 'profile.php',
 ];
  
 if (isset($routes[$path])) {

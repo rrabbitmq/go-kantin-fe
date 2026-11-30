@@ -7,16 +7,43 @@ use App\Core\Controller;
 use App\Models\KategoriProduk;
 use App\Models\Penjual;
 
-final class AdminController extends Controller {
-    public function dashboard(): void {
+final class AdminController extends Controller
+{
+    public function dashboard(): void
+    {
         $this->requirePenjual();
 
         $res = Penjual::dashboard();
+
         if ($res['ok'] && is_array($res['data'])) {
             $data = $res['data'];
-        }else {
+        } else {
             $this->flash('error', $res['message'] ?? 'Data dashboard tidak dapat dimuat');
             $data = $this->emptyDashboard();
+        }
+
+        // Buat notifikasi dari peringatan stok menipis
+        $notifications = [];
+
+        foreach ($data['lowStock'] as $item) {
+            $notifications[] = [
+                'title' => 'Peringatan Stok Menipis',
+                'message' => ($item['nama'] ?? 'Menu') . ' memiliki sisa stok ' . (int) ($item['stok'] ?? 0) . '.',
+                'href' => '/admin/menu.php',
+            ];
+        }
+
+        $firstNotification = $notifications[0] ?? null;
+
+        // Popup hanya muncul sekali selama satu sesi login
+        $showDashboardNotif = false;
+
+        if (
+            $firstNotification !== null
+            && empty($_SESSION['gk_dashboard_notif_shown'])
+        ) {
+            $showDashboardNotif = true;
+            $_SESSION['gk_dashboard_notif_shown'] = true;
         }
 
         $this->renderAdmin('admin/dashboard', [
@@ -28,10 +55,16 @@ final class AdminController extends Controller {
             'weeklyRevenue' => $data['weeklyRevenue'],
             'bestsellers' => $data['bestsellers'],
             'queueBadge' => (int) ($data['antiran_aktif'] ?? 0),
+
+            // Data popup notifikasi
+            'notifications' => $notifications,
+            'firstNotification' => $firstNotification,
+            'showDashboardNotif' => $showDashboardNotif,
         ]);
     }
 
-    public function antrian(): void {
+    public function antrian(): void
+    {
         $this->requirePenjual();
 
         $res = Penjual::antrian();
@@ -51,7 +84,8 @@ final class AdminController extends Controller {
     }
 
     /** POST untuk /admin/antrian.php: digunakan konfirmasi, proses, siap, selesai, atau batalkan pesanan. */
-    public function ubahStatus(): void {
+    public function ubahStatus(): void
+    {
         $this->requirePenjual();
 
         $id = (int) ($_POST['id'] ?? 0);
@@ -73,11 +107,19 @@ final class AdminController extends Controller {
         $this->redirect('/admin/antrian.php');
     }
 
-    private function emptyDashboard(): array {
-        return[
+    private function emptyDashboard(): array
+    {
+        return [
             'stats' => [
-                'pendapatan' => 0, 'transaksi' => 0, 'qris' => 0, 'tunai' => 0,
-                'menu_aktif' => 0, 'makanan' => 0, 'minuman' => 0, 'snack' => 0, 'stok_menipis' => 0,
+                'pendapatan' => 0,
+                'transaksi' => 0,
+                'qris' => 0,
+                'tunai' => 0,
+                'menu_aktif' => 0,
+                'makanan' => 0,
+                'minuman' => 0,
+                'snack' => 0,
+                'stok_menipis' => 0,
             ],
             'lowStock' => [],
             'categories' => [],
@@ -87,7 +129,8 @@ final class AdminController extends Controller {
         ];
     }
 
-    public function pos(): void {
+    public function pos(): void
+    {
         $this->requirePenjual();
 
         $res = Penjual::pos();
@@ -133,7 +176,8 @@ final class AdminController extends Controller {
         exit;
     }
 
-    public function menu(): void {
+    public function menu(): void
+    {
         $this->requirePenjual();
 
         $res = Penjual::menu();
@@ -152,7 +196,7 @@ final class AdminController extends Controller {
         ]);
     }
 
-   /** POST /admin/menu.php (aksi=simpan): tambah atau ubah menu, termasuk upload gambar. */
+    /** POST /admin/menu.php (aksi=simpan): tambah atau ubah menu, termasuk upload gambar. */
     public function simpanMenu(): void
     {
         $this->requirePenjual();
@@ -303,7 +347,7 @@ final class AdminController extends Controller {
             $this->flash('error', $res['message'] ?? 'Laporan transaksi tidak dapat dimuat');
         }
 
-        $rows = array_map(static fn (array $o): array => [
+        $rows = array_map(static fn(array $o): array => [
             'kode' => $o['kode_raw'],
             'waktu' => $o['tanggal'],
             'pembeli' => $o['pembeli'],
@@ -372,7 +416,8 @@ final class AdminController extends Controller {
         $this->redirect('/admin/pengaturan.php');
     }
 
-    private function requirePenjual(): void {
+    private function requirePenjual(): void
+    {
         $this->requireRole('penjual');
     }
 

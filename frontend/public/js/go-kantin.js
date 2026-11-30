@@ -77,6 +77,41 @@
     $('#gk-notif-toggle').attr('aria-expanded', 'false');
   }
 
+
+  function initDashboardNotif() {
+    var $modal = $('#gk-notif-modal');
+
+    if (!$modal.length) return;
+
+    requestAnimationFrame(function () {
+      $modal.addClass('is-visible');
+    });
+
+    function closeModal() {
+      $modal.removeClass('is-visible');
+    }
+
+    // Tombol silang
+    $(document)
+      .off('click.gkNotifModal', '#gk-notif-modal-close')
+      .on('click.gkNotifModal', '#gk-notif-modal-close', closeModal);
+
+    // Tombol nanti saja
+    $(document)
+      .off('click.gkNotifModal', '#gk-notif-modal-dismiss')
+      .on('click.gkNotifModal', '#gk-notif-modal-dismiss', closeModal);
+
+    // Klik area luar popup
+    $modal
+      .off('click.gkNotifModal')
+      .on('click.gkNotifModal', function (e) {
+        if (e.target === this) {
+          closeModal();
+        }
+      });
+  }
+
+
   $(document).on('click', '.gk-menu-toggle', function (e) {
     e.preventDefault();
     if (isDesktop()) {
@@ -226,6 +261,7 @@
     updateToggleIcon();
     initCheckoutTiming();
     initMenuCarousels();
+    initDashboardNotif();
   });
 
   document.addEventListener('swup:contentReplaced', function () {
@@ -234,5 +270,6 @@
     initCheckoutTiming();
     initMenuCarousels();
     closeNotifPanel();
+    initDashboardNotif();
   });
 })(jQuery);

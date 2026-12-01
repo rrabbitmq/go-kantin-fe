@@ -15,7 +15,7 @@ if ($_SERVER['REQUEST_METHOD'] !== 'GET') {
  * GET /api/transaksi        riwayat pesanan milik pembeli yang login
  * GET /api/transaksi?id=ID  detail satu pesanan (hanya milik sendiri)
  */
-$auth   = requireRole('pembeli');
+$auth   = requirePermission('pesanan.lihat_milik');
 $userId = (int) $auth['sub'];
 $id     = filter_var($_GET['id'] ?? null, FILTER_VALIDATE_INT, ['options' => ['min_range' => 1]]);
  

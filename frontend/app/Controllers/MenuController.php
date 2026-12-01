@@ -15,7 +15,7 @@ final class MenuController extends Controller
 
     public function index(): void
     {
-        $this->requireRole('pembeli');
+        $this->requirePermission('katalog.lihat');
 
         $query = trim((string) ($_GET['q'] ?? ''));
         $categoryId = isset($_GET['kategori']) ? (int) $_GET['kategori'] : 0;

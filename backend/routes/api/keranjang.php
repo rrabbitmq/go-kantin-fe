@@ -11,7 +11,7 @@ require_once __DIR__ . '/../../config/auth.php';
 handleCors();
  
 
-$auth   = requireRole('pembeli');
+$auth   = requirePermission('keranjang.kelola');
 $userId = (int) $auth['sub'];
 $method = $_SERVER['REQUEST_METHOD'];
  

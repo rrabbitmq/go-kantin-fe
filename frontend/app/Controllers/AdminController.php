@@ -9,11 +9,14 @@ use App\Models\Penjual;
 
 final class AdminController extends Controller {
     public function dashboard(): void {
-    if (Auth::hasRole('penjual') && !Auth::hasRole('admin_penjual')) {
+        $this->requireAuth();
+
+        if (!Auth::can('analitik.toko') && Auth::can('analitik.produk')) {
             $this->dashboardPenjual();
             return;
-        }    
-    $this->requireAdminPenjual();
+        }
+
+        $this->requirePermission('analitik.toko');
 
         $res = Penjual::dashboard();
 
@@ -68,7 +71,7 @@ final class AdminController extends Controller {
 
     
 public function dashboardPenjual(): void {
-    $this->requirePenjual();
+    $this->requirePermission('analitik.produk');
 
     $res = Penjual::dashboard();
 
@@ -123,7 +126,7 @@ public function dashboardPenjual(): void {
 
 
     public function antrian(): void {
-        $this->requireAdminPenjual();
+        $this->requirePermission('pesanan.kelola_toko');
 
         $res = Penjual::antrian();
         $orders = [];
@@ -143,7 +146,7 @@ public function dashboardPenjual(): void {
 
     /** POST untuk /admin/antrian.php: digunakan konfirmasi, proses, siap, selesai, atau batalkan pesanan. */
     public function ubahStatus(): void {
-        $this->requireAdminPenjual();
+        $this->requirePermission('pesanan.kelola_toko');
 
         $id = (int) ($_POST['id'] ?? 0);
         $aksi = (string) ($_POST['aksi'] ?? '');
@@ -187,7 +190,7 @@ public function dashboardPenjual(): void {
     }
 
     public function pos(): void {
-        $this->requireAdminPenjual();
+        $this->requirePermission('pos.kelola');
 
         $res = Penjual::pos();
         $products = [];
@@ -211,7 +214,7 @@ public function dashboardPenjual(): void {
     /** POST /admin/pos.php — jual | tiket | selesai */
     public function aksiPos(): void
     {
-        $this->requireAdminPenjual();
+        $this->requirePermission('pos.kelola');
         header('Content-Type: application/json; charset=utf-8');
 
         $raw = file_get_contents('php://input');
@@ -233,7 +236,7 @@ public function dashboardPenjual(): void {
     }
 
     public function menu(): void {
-        $this->requireRole('admin_penjual', 'penjual');
+        $this->requirePermission('produk.kelola', 'analitik.toko');
 
         $res = Penjual::menu();
         $products = [];
@@ -248,13 +251,14 @@ public function dashboardPenjual(): void {
             'activeNav' => 'menu',
             'products' => $products,
             'categories' => KategoriProduk::all(),
+            'canManageMenu' => Auth::can('produk.kelola'),
         ]);
     }
 
     /** POST /admin/menu.php (aksi=simpan): tambah atau ubah menu, termasuk upload gambar. */
     public function simpanMenu(): void
     {
-        $this->requireRole('admin_penjual', 'penjual');
+        $this->requirePermission('produk.kelola');
 
         // Kalau ukuran request melebihi post_max_size, PHP mengosongkan $_POST dan $_FILES
         if (!$_POST && (int) ($_SERVER['CONTENT_LENGTH'] ?? 0) > 0) {
@@ -329,7 +333,7 @@ public function dashboardPenjual(): void {
     /** POST /admin/menu.php (aksi=nonaktif). */
     public function nonaktifkanMenu(): void
     {
-        $this->requireRole('admin_penjual', 'penjual');
+        $this->requirePermission('produk.kelola');
 
         $id = (int) ($_POST['id'] ?? 0);
         if ($id < 1) {
@@ -346,7 +350,7 @@ public function dashboardPenjual(): void {
     /** POST /admin/menu.php (aksi=stok): tambah, kurangi, atau atur stok. */
     public function ubahStok(): void
     {
-        $this->requireRole('admin_penjual', 'penjual');
+        $this->requirePermission('produk.kelola');
 
         $idVarian = (int) ($_POST['id_varian'] ?? 0);
         $jenis = (string) ($_POST['jenis'] ?? '');
@@ -373,7 +377,7 @@ public function dashboardPenjual(): void {
 
     public function mutasiStok(): void
     {
-        $this->requireRole('admin_penjual', 'penjual');
+        $this->requirePermission('produk.kelola', 'analitik.toko');
 
         $res = Penjual::stokLog();
         $logs = [];
@@ -392,7 +396,7 @@ public function dashboardPenjual(): void {
 
     public function laporan(): void
     {
-        $this->requireAdminPenjual();
+        $this->requirePermission('pesanan.kelola_toko', 'analitik.toko');
 
         $res = Penjual::semuaPesanan();
         $orders = [];
@@ -426,7 +430,7 @@ public function dashboardPenjual(): void {
 
     public function pengaturan(): void
     {
-        $this->requireAdminPenjual();
+        $this->requirePermission('stand.kelola');
 
         $stand = $this->standData();
         if ($stand === null) {
@@ -450,7 +454,7 @@ public function dashboardPenjual(): void {
 
     public function simpanPengaturan(): void
     {
-        $this->requireAdminPenjual();
+        $this->requirePermission('stand.kelola');
 
         $fields = [
             'nama_usaha' => trim((string) ($_POST['nama_usaha'] ?? '')),
@@ -469,14 +473,6 @@ public function dashboardPenjual(): void {
             $this->flash('error', $messages ? implode(' ', $messages) : ($res['message'] ?? 'Pengaturan gagal disimpan.'));
         }
         $this->redirect('/admin/pengaturan.php');
-    }
-
-    private function requireAdminPenjual(): void {
-        $this->requireRole('admin_penjual');
-    }
-
-    private function requirePenjual(): void {
-        $this->requireRole('penjual');
     }
 
     private function standData(): ?array
@@ -498,7 +494,14 @@ public function dashboardPenjual(): void {
     {
         $data['currentUser'] = $data['currentUser'] ?? $this->currentUserForLayout();
         if (!isset($data['standMeta'])) {
-            $roleLabel = Auth::hasRole('admin_penjual') ? 'Admin Stand' : 'Penjual / Pemasok';
+            $roleLabel = 'Staff';
+            if (Auth::hasRole('super_admin')) {
+                $roleLabel = 'Super Admin';
+            } elseif (Auth::hasRole('admin_penjual') || Auth::can('analitik.toko') || Auth::can('stand.kelola')) {
+                $roleLabel = 'Admin Stand';
+            } elseif (Auth::hasRole('penjual') || Auth::can('produk.kelola') || Auth::can('analitik.produk')) {
+                $roleLabel = 'Penjual / Pemasok';
+            }
             $stand = $this->standData();
             $data['standMeta'] = $stand ? [
                 'nama' => $stand['nama_usaha'] ?? 'Stand',

@@ -53,7 +53,7 @@ final class AuthController extends Controller {
         }
 
         $this->startSession($res['data']);
-        $this->redirect(Auth::redirectPathForRoles($roles));
+        $this->redirect(Auth::redirectPathForRoles());
     }
 
     public function showRegister(): void {
@@ -237,7 +237,7 @@ final class AuthController extends Controller {
     }
  
     public function pendingArea(): void {
-        $this->requireRole('admin_penjual', 'penjual', 'super_admin');
+        $this->requireAuth();
  
         $roles = Auth::roles();
         $primary = Rbac::primaryRole($roles);

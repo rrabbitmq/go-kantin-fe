@@ -12,13 +12,11 @@ use App\Models\User;
 
 final class ProfileController extends Controller
 {
-    private const ADMIN_ROLES = ['penjual', 'super_admin'];
-
     private string $path = '/user/profil.php';
 
     public function show(): void
     {
-        $this->requireRole('pembeli');
+        $this->requirePermission(...\App\Core\Rbac::pembeliPermissions());
 
         $userId = (int) Auth::id();
         $profileData = $this->fetchProfileFromApi($userId);
@@ -38,16 +36,16 @@ final class ProfileController extends Controller
 
     public function handle(): void
     {
-        $this->requireRole('pembeli');
+        $this->requirePermission(...\App\Core\Rbac::pembeliPermissions());
         $this->processForm();
     }
 
     public function showAdmin(): void
     {
-        $this->requireRole(...self::ADMIN_ROLES);
+        $this->requirePermission(...\App\Core\Rbac::staffPermissions());
 
         $userId = (int) Auth::id();
-        $isSuperAdmin = Auth::hasRole('super_admin');
+        $isSuperAdmin = Auth::can('user.kelola');
         $profileData = $this->fetchProfileFromApi($userId);
 
         $systemStats = $profileData['systemStats'];
@@ -71,7 +69,7 @@ final class ProfileController extends Controller
 
     public function handleAdmin(): void
     {
-        $this->requireRole(...self::ADMIN_ROLES);
+        $this->requirePermission(...\App\Core\Rbac::staffPermissions());
         $this->path = '/admin/profil.php';
         $this->processForm();
     }
@@ -197,13 +195,21 @@ final class ProfileController extends Controller
     {
         $data['currentUser'] = $data['currentUser'] ?? $this->currentUserForLayout();
         if (!isset($data['standMeta'])) {
-            $isSuperAdmin = Auth::hasRole('super_admin');
+            $isSuperAdmin = Auth::can('user.kelola');
+            $roleLabel = 'Staff';
+            if ($isSuperAdmin) {
+                $roleLabel = 'Super Admin';
+            } elseif (Auth::can('analitik.toko') || Auth::can('stand.kelola')) {
+                $roleLabel = 'Admin Stand';
+            } elseif (Auth::can('produk.kelola') || Auth::can('analitik.produk')) {
+                $roleLabel = 'Penjual / Pemasok';
+            }
             $data['standMeta'] = [
                 'nama' => $isSuperAdmin ? 'Sistem Go Kantin' : 'Stand Kantin JTI',
                 'lokasi' => $isSuperAdmin ? 'Panel Super Admin' : 'Kantin JTI • Lantai 8',
                 'jam' => '08.00 - 15.00 WIB',
                 'status_buka' => true,
-                'role_label' => $isSuperAdmin ? 'Super Admin' : 'Penjual / Pemasok',
+                'role_label' => $roleLabel,
             ];
         }
         $data['queueBadge'] = (int) ($data['queueBadge'] ?? 0);

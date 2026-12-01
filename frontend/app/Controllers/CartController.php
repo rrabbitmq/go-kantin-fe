@@ -8,7 +8,7 @@ use App\Models\Keranjang;
  
 final class CartController extends Controller {
     public function index(): void {
-        $this->requireRole('pembeli');
+        $this->requirePermission('keranjang.kelola');
 
         $summary = Keranjang::summary();
 
@@ -32,7 +32,7 @@ final class CartController extends Controller {
     /** Form "Tambahkan" di halaman detail produk (POST /user/cart.php, tanpa JavaScript). */
     public function addFromForm(): void
     {
-        $this->requireRole('pembeli');
+        $this->requirePermission('keranjang.kelola');
 
         $id = (int) ($_POST['id'] ?? 0);
         $variantId = (int) ($_POST['id_varian_produk'] ?? $_POST['id_varian'] ?? 0);
@@ -67,7 +67,7 @@ final class CartController extends Controller {
     public function action(): void {
         header('Content-Type: application/json; charset=utf-8');
  
-        if (!Auth::check() || !Auth::hasRole('pembeli')) {
+        if (!Auth::check() || !Auth::can('keranjang.kelola')) {
             http_response_code(401);
             echo json_encode(['ok' => false, 'message' => 'Silakan login sebagai pembeli.']);
             return;

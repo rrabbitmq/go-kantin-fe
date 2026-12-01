@@ -9,7 +9,7 @@ use App\Models\Transaksi;
  
 final class CheckoutController extends Controller {
     public function index(): void {
-        $this->requireRole('pembeli');
+        $this->requirePermission('pesanan.buat');
 
         $summary = Keranjang::summary();
         $cartItems = $summary['items'];
@@ -46,7 +46,7 @@ final class CheckoutController extends Controller {
  
     /** Membuat pesanan dari keranjang (POST /user/checkout.php, field opsional: catatan). */
     public function store(): void {
-        $this->requireRole('pembeli');
+        $this->requirePermission('pesanan.buat');
  
         // Textarea di form bernama "note"
         $note = trim((string) ($_POST['note'] ?? ($_POST['catatan'] ?? '')));

@@ -8,7 +8,7 @@ require_once __DIR__ . '/../../config/auth.php';
 
 handleCors();
 
-$auth          = requireRole('super_admin');
+$auth          = requirePermission('user.kelola');
 $currentUserId = (int) $auth['sub'];
 $method        = $_SERVER['REQUEST_METHOD'] ?? 'GET';
 

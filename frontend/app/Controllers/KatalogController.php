@@ -12,7 +12,7 @@ final class KatalogController extends Controller
 {
     public function index(): void
     {
-        $this->requireRole('pembeli');
+        $this->requirePermission('katalog.lihat');
 
         $this->render('pembeli/katalog', [
             'pageTitle' => 'Katalog - Go Kantin',

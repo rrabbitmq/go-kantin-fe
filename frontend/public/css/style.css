@@ -9227,3 +9227,182 @@ a.gk-account-meta {
   justify-content: center;
   gap: 12px;
 }
+
+/* ---------- Admin: role tags & checklist ---------- */
+.gk-admin-role-tags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.gk-admin-role-tag {
+  display: inline-flex;
+  align-items: center;
+  border-radius: 999px;
+  padding: 4px 10px;
+  font-size: 12px;
+  font-weight: 600;
+  background: var(--gk-accent-soft);
+  color: #8a6a00;
+}
+
+.gk-admin-checklist {
+  display: grid;
+  gap: 8px;
+}
+
+.gk-admin-checklist label {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  margin: 0;
+  padding: 10px 12px;
+  border: 1px solid var(--gk-border);
+  border-radius: 12px;
+  background: #fff;
+  cursor: pointer;
+}
+
+.gk-admin-checklist label input {
+  margin-top: 3px;
+}
+
+.gk-admin-checklist label span {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  font-weight: 600;
+  color: var(--gk-text);
+}
+
+.gk-admin-checklist label small {
+  font-weight: 400;
+  color: var(--gk-muted);
+}
+
+/* ---------- Admin: hak akses ---------- */
+.gk-access-stats {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  margin-bottom: 20px;
+}
+
+.gk-access-role-list {
+  display: grid;
+  gap: 16px;
+}
+
+.gk-access-role-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 16px;
+  margin-bottom: 16px;
+  flex-wrap: wrap;
+}
+
+.gk-access-role-title {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-bottom: 6px;
+}
+
+.gk-access-role-title h2 {
+  margin: 0;
+  font-size: 18px;
+}
+
+.gk-access-role-desc {
+  margin: 0 0 8px;
+  color: var(--gk-muted);
+}
+
+.gk-access-role-meta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px 18px;
+  font-size: 13px;
+  color: var(--gk-muted);
+}
+
+.gk-access-role-meta i {
+  margin-right: 4px;
+}
+
+.gk-access-progress {
+  margin-bottom: 14px;
+}
+
+.gk-access-progress-info {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 8px;
+  font-size: 13px;
+  color: var(--gk-muted);
+}
+
+.gk-access-progress-info strong {
+  color: var(--gk-text);
+}
+
+.gk-access-progress-track {
+  height: 8px;
+  border-radius: 999px;
+  background: #f1f1f5;
+  overflow: hidden;
+}
+
+.gk-access-progress-bar {
+  height: 100%;
+  border-radius: inherit;
+  background: var(--gk-accent);
+  transition: width 0.2s ease;
+}
+
+.gk-access-permission-grid {
+  grid-template-columns: repeat(auto-fill, minmax(240px, 1fr));
+  margin-bottom: 14px;
+}
+
+.gk-access-permission.is-active {
+  border-color: var(--gk-accent-mid);
+  background: var(--gk-accent-soft);
+}
+
+.gk-access-empty {
+  margin: 0 0 14px;
+  color: var(--gk-muted);
+  font-size: 14px;
+}
+
+.gk-access-form-footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+  padding-top: 4px;
+}
+
+@media (max-width: 900px) {
+  .gk-access-stats {
+    grid-template-columns: 1fr;
+  }
+}
+
+@media (max-width: 640px) {
+  .gk-access-permission-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .gk-access-form-footer {
+    align-items: stretch;
+  }
+
+  .gk-access-form-footer .gk-admin-btn {
+    width: 100%;
+  }
+}

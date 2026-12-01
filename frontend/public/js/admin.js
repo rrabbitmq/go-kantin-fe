@@ -520,6 +520,67 @@
     },
   );
 
+  /* ---------- Hak akses ---------- */
+  function updateAccessCounter($role) {
+    var $checks = $role.find('.gk-access-permission-grid input[type="checkbox"]');
+    var total = $checks.length;
+    var selected = $checks.filter(":checked").length;
+    $role.find(".gk-access-counter").text(selected + "/" + total);
+    $role
+      .find(".gk-access-progress-bar")
+      .css("width", total ? (selected / total) * 100 + "%" : "0%");
+  }
+
+  function syncAccessPermissionState($label) {
+    $label.toggleClass("is-active", $label.find("input").prop("checked"));
+  }
+
+  $(document).on("input", ".gk-access-search", function () {
+    var $role = $(this).closest(".gk-access-role");
+    var q = String($(this).val() || "")
+      .toLowerCase()
+      .trim();
+    var visible = 0;
+
+    $role.find(".gk-access-permission").each(function () {
+      var name = String($(this).data("permission") || "");
+      var show = !q || name.indexOf(q) !== -1;
+      $(this).toggle(show);
+      if (show) visible += 1;
+    });
+
+    $role.find(".gk-access-empty").prop("hidden", visible > 0);
+  });
+
+  $(document).on("click", ".gk-access-select-all", function () {
+    var $role = $(this).closest(".gk-access-role");
+    $role.find(".gk-access-permission:visible input").prop("checked", true);
+    $role.find(".gk-access-permission:visible").each(function () {
+      syncAccessPermissionState($(this));
+    });
+    updateAccessCounter($role);
+  });
+
+  $(document).on("click", ".gk-access-clear-all", function () {
+    var $role = $(this).closest(".gk-access-role");
+    $role.find(".gk-access-permission:visible input").prop("checked", false);
+    $role.find(".gk-access-permission:visible").each(function () {
+      syncAccessPermissionState($(this));
+    });
+    updateAccessCounter($role);
+  });
+
+  $(document).on(
+    "change",
+    '.gk-access-permission-grid input[type="checkbox"]',
+    function () {
+      var $label = $(this).closest(".gk-access-permission");
+      var $role = $(this).closest(".gk-access-role");
+      syncAccessPermissionState($label);
+      updateAccessCounter($role);
+    },
+  );
+
   /* ---------- Notifikasi ---------- */
   function closeNotif() {
     $("#gk-notif-panel").prop("hidden", true);

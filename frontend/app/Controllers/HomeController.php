@@ -17,7 +17,7 @@ final class HomeController extends Controller
     
 public function index(): void
 {
-    $this->requireRole('pembeli');
+    $this->requirePermission(...\App\Core\Rbac::pembeliPermissions());
 
     $userId = (int) Auth::id();
     $query = trim((string) ($_GET['q'] ?? ''));

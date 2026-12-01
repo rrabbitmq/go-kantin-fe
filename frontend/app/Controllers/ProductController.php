@@ -11,7 +11,7 @@ final class ProductController extends Controller
 {
     public function show(): void
     {
-        $this->requireRole('pembeli');
+        $this->requirePermission('katalog.lihat');
 
         $productId = isset($_GET['id']) ? (int) $_GET['id'] : 0;
         $product = $productId > 0 ? Produk::find($productId) : null;

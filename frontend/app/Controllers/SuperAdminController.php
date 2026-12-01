@@ -288,7 +288,7 @@ final class SuperAdminController extends Controller
 
     private function requireSuperAdmin(): void
     {
-        $this->requireRole('super_admin');
+        $this->requirePermission('user.kelola');
     }
 
     private function guardPost(string $back): void

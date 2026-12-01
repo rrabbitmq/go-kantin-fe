@@ -264,11 +264,6 @@ final class SuperAdminController extends Controller
                         'href'    => '/admin/pengguna.php',
                     ];
                 }
-                $notifications[] = [
-                    'title'   => 'Ringkasan Sistem & Pengguna',
-                    'message' => 'Total ' . count($this->cachedApiUsers) . ' pengguna terdaftar di sistem Go Kantin.',
-                    'href'    => '/admin/pengguna.php',
-                ];
             } elseif (Auth::token() !== null) {
                 $notifRes = ApiClient::get('/notifikasi', Auth::token());
                 if (!empty($notifRes['ok']) && is_array($notifRes['data'] ?? null)) {

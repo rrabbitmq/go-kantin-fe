@@ -24,7 +24,7 @@ final class AdminController extends Controller {
             $data = $this->emptyDashboard();
         }
 
-        // Buat notifikasi dari peringatan stok menipis & ringkasan produk pemasok
+        // Popup hanya dari peringatan stok. Tanpa stok menipis, tidak ada notifikasi.
         $notifications = [];
 
         foreach ($data['lowStock'] ?? [] as $item) {
@@ -35,17 +35,6 @@ final class AdminController extends Controller {
                 'href' => '/admin/menu.php',
             ];
         }
-
-        if ($notifications === []) {
-        $menuAktif = (int) ($data['stats']['menu_aktif'] ?? 0);
-        $notifications[] = [
-            'title' => 'Ringkasan Produk Pemasok',
-            'message' => $menuAktif > 0
-                ? "Anda memiliki {$menuAktif} produk aktif dengan stok aman. Pantau mutasi stok secara berkala."
-                : 'Belum ada produk aktif. Tambahkan menu titipan Anda sekarang.',
-            'href' => '/admin/menu.php',
-        ];
-    }
 
         $firstNotification = $notifications[0] ?? null;
 

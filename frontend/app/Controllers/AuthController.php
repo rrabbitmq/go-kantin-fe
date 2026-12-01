@@ -53,8 +53,6 @@ final class AuthController extends Controller {
         }
 
         $this->startSession($res['data']);
-        // Reset status popup setiap kali login berhasil
-unset($_SESSION['gk_dashboard_notif_shown']);
         $this->redirect(Auth::redirectPathForRoles($roles));
     }
 
@@ -130,8 +128,7 @@ unset($_SESSION['gk_dashboard_notif_shown']);
         // Daftar berhasil -> langsung login supaya pengguna tidak perlu mengetik ulang
         $loginRes = ApiClient::post('/login', ['login' => $username, 'password' => $password]);
         if ($loginRes['ok']) {
-            $this->startSession($loginRes['data']);// Reset status popup setiap kali login berhasil
-            unset($_SESSION['gk_dashboard_notif_shown']);
+            $this->startSession($loginRes['data']);
 
             $this->flash('success', 'Registrasi berhasil. Selamat datang!');
             $this->redirect('/user/beranda.php');
@@ -229,6 +226,11 @@ unset($_SESSION['gk_dashboard_notif_shown']);
             ApiClient::post('/logout', [], $token); // cabut token di backend
         }
  
+        unset(
+            $_SESSION['gk_dashboard_notif_shown'],
+            $_SESSION['gk_dashboard_notif_shown_penjual'],
+            $_SESSION['gk_dashboard_notif_shown_superadmin']
+        );
         Auth::logout();
         $this->flash('success', 'Anda sudah logout.');
         $this->redirect('/auth/login.php');
@@ -258,6 +260,12 @@ unset($_SESSION['gk_dashboard_notif_shown']);
             $user['permissions'] ?? [],
             $data['token'] ?? null,
             (int) ($data['expires_in'] ?? 7200)
+        );
+
+        unset(
+            $_SESSION['gk_dashboard_notif_shown'],
+            $_SESSION['gk_dashboard_notif_shown_penjual'],
+            $_SESSION['gk_dashboard_notif_shown_superadmin']
         );
     }
 }

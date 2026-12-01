@@ -14,8 +14,6 @@ use App\Models\Keranjang;
  * Semua langkah berjalan dalam satu transaksi database (gagal satu = batal semua).
  */
 final class CheckoutService {
-    public const BIAYA_LAYANAN = 5000;
- 
     public static function checkout(int $userId, string $catatan = '', string $metode = 'tunai', string $slot = 'now'): array {
         date_default_timezone_set('Asia/Jakarta');    
 
@@ -88,8 +86,8 @@ final class CheckoutService {
                     $totalProduk += (int) $r['jumlah'];
                     $subtotal += (float) $r['harga_satuan'] * (int) $r['jumlah'];
                 }
-                $biaya = (float) self::BIAYA_LAYANAN;
-                $total = $subtotal + $biaya;
+                $biaya = 0.0;
+                $total = $subtotal;
                 $kode  = 'GK-' . date('ymd') . '-' . strtoupper(bin2hex(random_bytes(3)));
  
                 $stmt = $pdo->prepare(

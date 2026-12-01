@@ -14,8 +14,6 @@ final class CartController extends Controller {
 
         $cartItems = $summary['items'] ?? [];
         $subtotal  = (float) ($summary['subtotal'] ?? 0.0);
-        $shipping  = (float) ($summary['biaya_layanan'] ?? 0.0);
-        $total     = $subtotal + $shipping;
 
         $this->render('pembeli/cart', [
             'pageTitle'   => 'Keranjang - Go Kantin',
@@ -24,8 +22,7 @@ final class CartController extends Controller {
             'cartCount'   => (int) ($summary['jumlah'] ?? 0),
             'cartItems'   => $cartItems,
             'subtotal'    => $subtotal,
-            'shipping'    => $shipping,
-            'total'       => $total,
+            'total'       => $subtotal,
         ]);
     }
 

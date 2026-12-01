@@ -25,8 +25,6 @@ final class CheckoutController extends Controller {
         $currentQueue = $currentSlot ? (int) $currentSlot['queue_count'] : 0;
  
         $subtotal = $summary['subtotal'];
-        $shipping = $summary['biaya_layanan'];
-        $total = $subtotal + $shipping;
  
         $this->render('pembeli/checkout', [
             'pageTitle' => 'Checkout - Go Kantin',
@@ -39,8 +37,7 @@ final class CheckoutController extends Controller {
             'queueThreshold' => $queueThreshold,
             'currentQueue' => $currentQueue,
             'subtotal' => $subtotal,
-            'shipping' => $shipping,
-            'total' => $total,
+            'total' => $subtotal,
         ]);
     }
  

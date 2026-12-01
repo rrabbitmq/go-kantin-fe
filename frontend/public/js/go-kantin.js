@@ -248,6 +248,77 @@
     });
   }
 
+  function initHeroSlider() {
+    if (typeof window.Swiper === 'undefined') {
+      return;
+    }
+
+    $('.gk-hero-slider').each(function () {
+      var el = this;
+      if (el.swiper) {
+        return;
+      }
+
+      var $root = $(el).closest('.gk-hero');
+      new window.Swiper(el, {
+        slidesPerView: 1,
+        effect: 'fade',
+        fadeEffect: { crossFade: true },
+        speed: 700,
+        loop: true,
+        autoplay: {
+          delay: 4500,
+          disableOnInteraction: false,
+          pauseOnMouseEnter: true,
+        },
+        pagination: {
+          el: $root.find('.gk-hero-pagination')[0],
+          clickable: true,
+        },
+        navigation: {
+          prevEl: $root.find('.gk-hero-prev')[0],
+          nextEl: $root.find('.gk-hero-next')[0],
+        },
+      });
+    });
+  }
+
+  function closeGuestNavPanel() {
+    var $panel = $('#gk-guest-nav-panel');
+    var $toggle = $('.gk-guest-nav-toggle');
+    if (!$panel.length) {
+      return;
+    }
+    $panel.prop('hidden', true);
+    $toggle.attr('aria-expanded', 'false');
+    $('.gk-guest').removeClass('gk-guest-nav-open');
+  }
+
+  function initGuestNav() {
+    $(document)
+      .off('click.gkGuestNav', '.gk-guest-nav-toggle')
+      .on('click.gkGuestNav', '.gk-guest-nav-toggle', function (e) {
+        e.preventDefault();
+        e.stopPropagation();
+        var $panel = $('#gk-guest-nav-panel');
+        if (!$panel.length) {
+          return;
+        }
+        var willOpen = $panel.prop('hidden');
+        $panel.prop('hidden', !willOpen);
+        $(this).attr('aria-expanded', willOpen ? 'true' : 'false');
+        $('.gk-guest').toggleClass('gk-guest-nav-open', willOpen);
+      });
+
+    $(document)
+      .off('click.gkGuestNavOutside')
+      .on('click.gkGuestNavOutside', function (e) {
+        if (!$(e.target).closest('.gk-guest-topbar, #gk-guest-nav-panel').length) {
+          closeGuestNavPanel();
+        }
+      });
+  }
+
   $(function () {
     var saved = false;
     try {
@@ -261,6 +332,8 @@
     updateToggleIcon();
     initCheckoutTiming();
     initMenuCarousels();
+    initHeroSlider();
+    initGuestNav();
     initDashboardNotif();
   });
 
@@ -269,6 +342,8 @@
     updateToggleIcon();
     initCheckoutTiming();
     initMenuCarousels();
+    initHeroSlider();
+    closeGuestNavPanel();
     closeNotifPanel();
     initDashboardNotif();
   });

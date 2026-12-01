@@ -3,11 +3,11 @@
 require __DIR__ . '/../app/bootstrap.php';
 
 use App\Core\Auth;
+use App\Controllers\LandingController;
 
 if (Auth::check()) {
     header('Location: ' . Auth::redirectPathForRoles());
     exit;
 }
 
-header('Location: /auth/login.php');
-exit;
+(new LandingController())->index();

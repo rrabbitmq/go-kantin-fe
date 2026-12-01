@@ -30,11 +30,6 @@ $brandHref = $isSuper ? '/admin/pengguna.php' : '/admin/dashboard.php';
           </a>
         </li>
         <li>
-          <a href="/admin/profil.php" class="<?= $activeNav === 'profil' ? 'gk-active' : '' ?>">
-            <i class="fas fa-user-cog"></i><span>Profil Admin</span>
-          </a>
-        </li>
-        <li>
           <a href="/auth/logout.php"><i class="fas fa-sign-out-alt"></i><span>Logout</span></a>
         </li>
       </ul>
@@ -79,11 +74,6 @@ $brandHref = $isSuper ? '/admin/pengguna.php' : '/admin/dashboard.php';
           </a>
         </li>
         <li>
-          <a href="/admin/profil.php" class="<?= $activeNav === 'profil' ? 'gk-active' : '' ?>">
-            <i class="fas fa-user-cog"></i><span>Profil Akun</span>
-          </a>
-        </li>
-        <li>
           <a href="/auth/logout.php"><i class="fas fa-sign-out-alt"></i><span>Logout</span></a>
         </li>
       </ul>
@@ -102,11 +92,6 @@ $brandHref = $isSuper ? '/admin/pengguna.php' : '/admin/dashboard.php';
         <li>
           <a href="/admin/mutasi-stok.php" class="<?= $activeNav === 'mutasi' ? 'gk-active' : '' ?>">
             <i class="fas fa-exchange-alt"></i><span>Mutasi Stok</span>
-          </a>
-        </li>
-        <li>
-          <a href="/admin/profil.php" class="<?= $activeNav === 'profil' ? 'gk-active' : '' ?>">
-            <i class="fas fa-user-cog"></i><span>Profil Akun</span>
           </a>
         </li>
         <li>

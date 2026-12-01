@@ -3,7 +3,6 @@
 namespace App\Controllers;
 
 use App\Core\Controller;
-use App\Models\Antrian;
 use App\Models\KategoriProduk;
 use App\Models\Produk;
 
@@ -22,8 +21,6 @@ final class LandingController extends Controller
         $this->render('landing/beranda', [
             'pageTitle' => 'Beranda - Go Kantin',
             'activeNav' => 'beranda',
-            'menuCount' => count(Produk::all()),
-            'queueDensity' => Antrian::kepadatan(),
             'carousels' => $this->buildCarousels($categories, $query),
         ], 'layouts/guest');
     }

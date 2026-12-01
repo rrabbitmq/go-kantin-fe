@@ -1,22 +1,11 @@
 <?php
 
 /**
- * @var int         $menuCount
- * @var array       $queueDensity
- * @var array       $carousels
+ * @var array $carousels
  */
 use App\Core\View;
 
-$queueDensity = $queueDensity ?? [
-    'aktif' => 0,
-    'kapasitas' => 20,
-    'persen' => 0,
-    'label' => 'Sepi',
-    'slot_label' => '-',
-];
 $carousels = $carousels ?? [];
-$queueTone = gk_queue_density_tone((string) $queueDensity['label']);
-$queueBusy = in_array($queueTone, ['ramai', 'penuh'], true);
 
 $heroSlides = [
     [
@@ -49,10 +38,6 @@ $heroSlides = [
                 <p class="gk-hero-eyebrow">Go Kantin</p>
                 <h1><?= gk_h($slide['title']) ?></h1>
                 <p><?= gk_h($slide['text']) ?></p>
-                <div class="gk-hero-actions">
-                  <a href="/katalog.php" class="gk-btn-primary">Lihat katalog</a>
-                  <a href="/auth/login.php" class="gk-btn-ghost" data-no-swup>Login untuk pesan</a>
-                </div>
               </div>
             </div>
           </div>
@@ -67,7 +52,6 @@ $heroSlides = [
         <i class="fas fa-arrow-right"></i>
       </button>
     </div>
-    <div class="swiper-pagination gk-hero-pagination"></div>
   </div>
 </section>
 

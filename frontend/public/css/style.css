@@ -9508,8 +9508,29 @@ a.gk-account-meta {
 }
 
 /* Landing guest (no sidebar) */
+.gk-guest {
+  --gk-content-pad-x: 16px;
+  --gk-content-pad-y: 32px;
+}
+
 .gk-guest .gk-main {
   margin-left: 0;
+}
+
+.gk-guest .gk-content {
+  max-width: 1320px;
+  margin-inline: auto;
+  width: 100%;
+}
+
+.gk-guest .gk-topbar {
+  padding-left: max(var(--gk-content-pad-x), calc((100% - 1320px) / 2 + var(--gk-content-pad-x)));
+  padding-right: max(var(--gk-content-pad-x), calc((100% - 1320px) / 2 + var(--gk-content-pad-x)));
+}
+
+.gk-guest .gk-guest-nav-panel {
+  padding-left: max(var(--gk-content-pad-x), calc((100% - 1320px) / 2 + var(--gk-content-pad-x)));
+  padding-right: max(var(--gk-content-pad-x), calc((100% - 1320px) / 2 + var(--gk-content-pad-x)));
 }
 
 .gk-guest-topbar {
@@ -9735,7 +9756,17 @@ a.gk-account-meta {
   border-radius: 999px;
 }
 
+@media (max-width: 1100px) {
+  .gk-guest {
+    --gk-content-pad-x: 40px;
+  }
+}
+
 @media (max-width: 900px) {
+  .gk-guest {
+    --gk-content-pad-x: 28px;
+  }
+
   .gk-guest-nav {
     display: none;
   }
@@ -9754,6 +9785,11 @@ a.gk-account-meta {
 }
 
 @media (max-width: 640px) {
+  .gk-guest {
+    --gk-content-pad-x: 20px;
+    --gk-content-pad-y: 24px;
+  }
+
   .gk-hero {
     margin-bottom: 18px;
     border-radius: var(--gk-radius);

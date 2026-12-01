@@ -54,6 +54,8 @@ $lastOrder = !empty($summary['pesanan_terakhir']) ? gk_format_order_datetime($su
           </div>
         </section>
 
+        <?php \App\Core\View::partial('pembeli/partials/user-guide'); ?>
+
         <div class="gk-account-forms">
           <section class="gk-panel">
             <div class="gk-panel-head">

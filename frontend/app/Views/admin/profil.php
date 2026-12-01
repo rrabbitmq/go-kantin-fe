@@ -71,6 +71,11 @@ $joinedAt = !empty($account['created_at']) ? gk_format_date($account['created_at
           <?php endif; ?>
         </div>
 
+        <?php \App\Core\View::partial('admin/partials/user-guide', [
+            'roles' => $roles ?? [],
+            'isSuperAdmin' => (bool) ($isSuperAdmin ?? false),
+        ]); ?>
+
         <div class="gk-account-forms">
           <section class="gk-admin-card">
             <h2>Data Akun</h2>

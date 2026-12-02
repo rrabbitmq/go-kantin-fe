@@ -319,6 +319,50 @@
       });
   }
 
+  function openMidtransPopup(snapToken, onDoneUrl) {
+    if (!snapToken) return;
+    if (typeof window.snap === 'undefined') {
+      window.alert('Layanan pembayaran Midtrans belum siap. Muat ulang halaman.');
+      return;
+    }
+
+    window.snap.pay(snapToken, {
+      onSuccess: function () {
+        window.location.href = onDoneUrl || '/user/status-pesanan.php';
+      },
+      onPending: function () {
+        window.location.href = onDoneUrl || '/user/status-pesanan.php';
+      },
+      onError: function () {
+        window.alert('Pembayaran gagal. Silakan klik tombol Bayar Sekarang untuk mencoba lagi.');
+      },
+      onClose: function () {
+        // Tetap di halaman status/riwayat pesanan agar user bisa klik Bayar Sekarang kapan saja
+      }
+    });
+  }
+
+  function initMidtransSnap() {
+    // 1. Auto-buka popup tepat setelah redirect dari checkout QRIS
+    var $auto = $('[data-auto-snap-token]').first();
+    if ($auto.length) {
+      var token = $auto.attr('data-auto-snap-token');
+      var redirectUrl = $auto.attr('data-snap-redirect') || '/user/status-pesanan.php';
+      $auto.removeAttr('data-auto-snap-token');
+      openMidtransPopup(token, redirectUrl);
+    }
+
+    // 2. Klik tombol "Bayar Sekarang" pada kartu pesanan
+    $(document)
+      .off('click.gkMidtrans', '.btn-bayar-snap')
+      .on('click.gkMidtrans', '.btn-bayar-snap', function (e) {
+        e.preventDefault();
+        var token = $(this).attr('data-snap-token');
+        var redirectUrl = $(this).attr('data-snap-redirect') || window.location.pathname;
+        openMidtransPopup(token, redirectUrl);
+      });
+  }
+
   $(function () {
     var saved = false;
     try {
@@ -335,6 +379,7 @@
     initHeroSlider();
     initGuestNav();
     initDashboardNotif();
+    initMidtransSnap();
   });
 
   document.addEventListener('swup:contentReplaced', function () {
@@ -346,5 +391,6 @@
     closeGuestNavPanel();
     closeNotifPanel();
     initDashboardNotif();
+    initMidtransSnap();
   });
 })(jQuery);

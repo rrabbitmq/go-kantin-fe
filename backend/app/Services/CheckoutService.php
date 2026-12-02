@@ -159,26 +159,68 @@ final class CheckoutService {
                     ]);
                 }
 
-                // Satu pesanan = satu catatan pembayaran (status awal: pending)
-                $pdo->prepare(
-                    "INSERT INTO pembayaran
-                        (id_transaksi, id_metode_pembayaran, provider, referensi_provider, jumlah_bayar, status_pembayaran)
-                    VALUES (:t, :m, 'manual', :ref, :jumlah, 'pending')"
-                )->execute([
-                    ':t'        => $idTransaksi,
-                    ':m'        => (int) $idMetode,
-                    ':ref'      => $kode,
-                    ':jumlah'   => $total,
-                ]);
- 
-                $hasil[] = [
-                    'id'           => $idTransaksi,
-                    'order_code'   => $kode,
-                    'status'       => 'menunggu_pembayaran',
-                    'metode'       => $metode,
-                    'item_count'   => $totalProduk,
-                    'total_amount' => $total,
-                ];
+                $provider    = 'manual';
+$snapToken   = null;
+$redirectUrl = null;
+
+if ($metode === 'qris') {
+    $userStmt = $pdo->prepare('SELECT username, email, no_hp FROM users WHERE id_user = :u');
+    $userStmt->execute([':u' => $userId]);
+    $pembeli = $userStmt->fetch(\PDO::FETCH_ASSOC) ?: [];
+
+    $itemDetails = [];
+    foreach ($rows as $r) {
+        $itemDetails[] = [
+            'id'       => 'VAR-' . $r['id_varian_produk'],
+            'price'    => (int) round((float) $r['harga_satuan']),
+            'quantity' => (int) $r['jumlah'],
+            'name'     => mb_substr($r['nama_produk'] . ' (' . $r['nama_varian'] . ')', 0, 50),
+        ];
+    }
+
+    $snap = MidtransService::createSnapToken([
+        'transaction_details' => [
+            'order_id'     => $kode,
+            'gross_amount' => (int) round($total),
+        ],
+        'item_details'     => $itemDetails,
+        'customer_details' => [
+            'first_name' => $pembeli['username'] ?? ('User-' . $userId),
+            'email'      => !empty($pembeli['email']) ? $pembeli['email'] : 'pembeli@gokantin.local',
+            'phone'      => $pembeli['no_hp'] ?? '',
+        ],
+        'enabled_payments' => ['qris'],
+    ]);
+
+    $provider    = 'midtrans';
+    $snapToken   = $snap['token'];
+    $redirectUrl = $snap['redirect_url'];
+}
+
+        // Satu pesanan = satu catatan pembayaran (status awal: pending)
+        $pdo->prepare(
+            "INSERT INTO pembayaran
+            (id_transaksi, id_metode_pembayaran, provider, referensi_provider, snap_token, jumlah_bayar, status_pembayaran)
+            VALUES (:t, :m, :provider, :ref, :snap, :jumlah, 'pending')"
+            )->execute([
+            ':t'        => $idTransaksi,
+            ':m'        => (int) $idMetode,
+            ':provider' => $provider,
+            ':ref'      => $kode,
+            ':snap'     => $snapToken,
+            ':jumlah'   => $total,
+        ]);
+
+            $hasil[] = [
+                'id'           => $idTransaksi,
+                'order_code'   => $kode,
+                'status'       => 'menunggu_pembayaran',
+                'metode'       => $metode,
+                'item_count'   => $totalProduk,
+                'total_amount' => $total,
+                'snap_token'   => $snapToken,
+                'redirect_url' => $redirectUrl,
+            ];
             }
  
             $pdo->prepare('DELETE FROM detail_keranjang WHERE id_keranjang = :k')

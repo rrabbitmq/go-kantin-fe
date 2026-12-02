@@ -34,13 +34,29 @@
               <img src="<?= gk_h($thumb) ?>" alt="">
               <?php endforeach; ?>
             </div>
-            <div class="gk-history-card-foot">
-              <div>
-                <span class="gk-label">Total Pembayaran</span>
-                <strong class="gk-history-total"><?= gk_h(gk_format_rupiah($order['total_amount'])) ?></strong>
-              </div>
-              <a href="/user/status-pesanan.php?id=<?= (int) $order['id'] ?>" class="<?= $btnClass ?> gk-btn-inline"><?= gk_h($btnLabel) ?></a>
+            <?php
+            $isUnpaidQris = !empty($order['snap_token'])
+                && (($order['payment_method'] ?? '') === 'qris')
+                && (($order['payment_status'] ?? 'pending') === 'pending')
+                && !in_array($status, ['done', 'selesai', 'dibatalkan', 'cancelled'], true);
+          ?>
+          <div class="gk-history-card-foot">
+            <div>
+              <span class="gk-label">Total Pembayaran</span>
+              <strong class="gk-history-total"><?= gk_h(gk_format_rupiah($order['total_amount'])) ?></strong>
             </div>
+            <div style="display: flex; gap: 8px; flex-wrap: wrap;">
+              <?php if ($isUnpaidQris): ?>
+                <button type="button"
+                        class="gk-btn-primary gk-btn-inline btn-bayar-snap"
+                        data-snap-token="<?= gk_h($order['snap_token']) ?>"
+                        data-snap-redirect="/user/status-pesanan.php?id=<?= (int) $order['id'] ?>">
+                  Bayar Sekarang
+                </button>
+              <?php endif; ?>
+              <a href="/user/status-pesanan.php?id=<?= (int) $order['id'] ?>" class="<?= $isUnpaidQris ? 'gk-btn-ghost' : $btnClass ?> gk-btn-inline"><?= gk_h($btnLabel) ?></a>
+            </div>
+          </div>
           </article>
           <?php endforeach; ?>
         </div>

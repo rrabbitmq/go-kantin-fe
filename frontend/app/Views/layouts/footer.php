@@ -16,7 +16,10 @@
   <script src="/js/plugins/mapbox.min.js"></script>
   <script src="/js/plugins/fancybox.min.js"></script>
   <script src="/js/main.js"></script>
+  <script src="https://app.sandbox.midtrans.com/snap/snap.js"
+        data-client-key="Mid-client-XhAjZ-c5DqfgReI1"></script>
   <script src="/js/go-kantin.js"></script>
   <script src="/js/cart-action.js"></script>
+</body>
 </body>
 </html>

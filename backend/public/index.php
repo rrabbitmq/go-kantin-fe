@@ -24,6 +24,7 @@ $routes = [
     '/api/keranjang'        => 'keranjang.php',
     '/api/keranjang/jumlah' => 'keranjangJumlah.php',
     '/api/checkout'         => 'checkout.php',
+    '/api/midtrans/notification' => 'midtrans-notification.php',
     '/api/transaksi'        => 'transaksi.php',
     '/api/antrian'          => 'antrian.php',
     '/api/penjual/dashboard' => 'penjual-dashboard.php',

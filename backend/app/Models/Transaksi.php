@@ -75,7 +75,8 @@ final class Transaksi {
                        t.nama_usaha AS store_name,
                        t.tgl_transaksi AS created_at,
                        COALESCE(t.kode_metode, 'tunai') AS payment_method,
-                       COALESCE(t.status_pembayaran, 'pending') AS payment_status
+                       COALESCE(t.status_pembayaran, 'pending') AS payment_status,
+                       COALESCE(t.snap_token, '') AS snap_token
                 FROM v_ringkasan_transaksi t";
     }
  

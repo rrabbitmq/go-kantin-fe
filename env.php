@@ -1,54 +1,83 @@
 <?php
 
 /**
- * Muat go-kantin/.env ke environment proses.
- * Nilai yang sudah ada di environment sistem tidak ditimpa.
+ * Membaca file .env dan memasukkan variabel
+ * ke environment PHP agar bisa diakses dengan getenv().
  */
-function load_dotenv(string $root): void
+function load_dotenv(string $directory): void
 {
-    static $loaded = false;
-    if ($loaded) {
-        return;
-    }
-    $loaded = true;
+    $envPath = rtrim($directory, DIRECTORY_SEPARATOR)
+        . DIRECTORY_SEPARATOR . '.env';
 
-    $file = rtrim($root, "/\\") . DIRECTORY_SEPARATOR . '.env';
-    if (!is_file($file)) {
-        return;
+    if (!is_file($envPath)) {
+        throw new RuntimeException(
+            "File .env tidak ditemukan: {$envPath}"
+        );
     }
 
-    $lines = file($file, FILE_IGNORE_NEW_LINES);
+    $lines = file($envPath, FILE_IGNORE_NEW_LINES);
+
     if ($lines === false) {
-        return;
+        throw new RuntimeException(
+            "Gagal membaca file .env"
+        );
     }
 
     foreach ($lines as $line) {
         $line = trim($line);
+
+        // Lewati baris kosong dan komentar
         if ($line === '' || str_starts_with($line, '#')) {
             continue;
         }
+
+        // Mendukung format export KEY=value
+        if (str_starts_with($line, 'export ')) {
+            $line = substr($line, 7);
+        }
+
         if (!str_contains($line, '=')) {
             continue;
         }
 
-        [$key, $value] = explode('=', $line, 2);
-        $key = trim($key);
+        [$name, $value] = explode('=', $line, 2);
+
+        $name = trim($name);
         $value = trim($value);
-        if ($key === '') {
-            continue;
-        }
-        if (
-            strlen($value) >= 2
-            && (($value[0] === '"' && str_ends_with($value, '"'))
-                || ($value[0] === "'" && str_ends_with($value, "'")))
-        ) {
-            $value = substr($value, 1, -1);
-        }
-        if (getenv($key) !== false) {
+
+        // Validasi nama variabel
+        if (!preg_match('/^[A-Za-z_][A-Za-z0-9_]*$/', $name)) {
             continue;
         }
 
-        putenv($key . '=' . $value);
-        $_ENV[$key] = $value;
+        // Hilangkan tanda kutip pembungkus
+        if (
+            strlen($value) >= 2 &&
+            (
+                ($value[0] === '"' && substr($value, -1) === '"') ||
+                ($value[0] === "'" && substr($value, -1) === "'")
+            )
+        ) {
+            $quote = $value[0];
+            $value = substr($value, 1, -1);
+
+            if ($quote === '"') {
+                $value = stripcslashes($value);
+            }
+        } else {
+            // Hilangkan komentar di akhir baris
+            $value = preg_replace('/\s+#.*$/', '', $value) ?? $value;
+            $value = trim($value);
+        }
+
+        // Pertahankan environment variable dari server
+        if (getenv($name) !== false) {
+            continue;
+        }
+
+        putenv("{$name}={$value}");
+
+        $_ENV[$name] = $value;
+        $_SERVER[$name] = $value;
     }
 }

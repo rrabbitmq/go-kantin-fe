@@ -13,35 +13,30 @@ final class SuperAdminController {
         try {
             $pdo = Database::connection();
 
-            $rawUsers = $pdo->query('SELECT * FROM users ORDER BY id_user ASC')->fetchAll(\PDO::FETCH_ASSOC);
-            $roleRows = $pdo->query(
-                'SELECT ur.id_user, r.id_role, r.nama_role
-                 FROM user_roles ur
-                 JOIN roles r ON r.id_role = ur.id_role
-                 ORDER BY r.id_role ASC'
+            $rows = $pdo->query(
+                'SELECT id_user, username, email, status_akun, created_at, id_role, nama_role
+                 FROM v_user_role
+                 ORDER BY id_user ASC, id_role ASC'
             )->fetchAll(\PDO::FETCH_ASSOC);
 
-            $rolesByUser   = [];
-            $roleIdsByUser = [];
-            foreach ($roleRows as $rr) {
-                $uid = (int) $rr['id_user'];
-                $rolesByUser[$uid][]   = (string) $rr['nama_role'];
-                $roleIdsByUser[$uid][] = (int) $rr['id_role'];
+            $grouped = [];
+            foreach ($rows as $r) {
+                $uid = (int) $r['id_user'];
+                if (!isset($grouped[$uid])) {
+                    $grouped[$uid] = [
+                        'id_user'     => $uid,
+                        'username'    => (string) ($r['username'] ?? ''),
+                        'email'       => (string) ($r['email'] ?? ''),
+                        'status_akun' => (string) ($r['status_akun'] ?? 'aktif'),
+                        'created_at'  => $r['created_at'] ?? null,
+                        'roles'       => [],
+                        'role_ids'    => [],
+                    ];
+                }
+                $grouped[$uid]['roles'][]    = (string) $r['nama_role'];
+                $grouped[$uid]['role_ids'][] = (int) $r['id_role'];
             }
-
-            $users = [];
-            foreach ($rawUsers as $u) {
-                $uid = (int) $u['id_user'];
-                $users[] = [
-                    'id_user'     => $uid,
-                    'username'    => (string) ($u['username'] ?? ''),
-                    'email'       => (string) ($u['email'] ?? ''),
-                    'status_akun' => (string) ($u['status_akun'] ?? 'aktif'),
-                    'created_at'  => $u['created_at'] ?? $u['dibuat_pada'] ?? null,
-                    'roles'       => $rolesByUser[$uid] ?? [],
-                    'role_ids'    => $roleIdsByUser[$uid] ?? [],
-                ];
-            }
+            $users = array_values($grouped);
 
             $roles = $pdo->query(
                 "SELECT id_role, nama_role, COALESCE(deskripsi, '') AS deskripsi

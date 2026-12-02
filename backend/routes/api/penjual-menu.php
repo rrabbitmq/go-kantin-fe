@@ -14,28 +14,42 @@ handleCors();
 /*
  * GET    /api/penjual/menu            daftar menu milik penjual
  * POST   /api/penjual/menu            tambah menu (tanpa "id") atau ubah menu (dengan "id")
- *                                     multipart/form-data: nama, id_kategori, status, deskripsi, gambar,
- *                                     varian_json=[{id?,nama,harga,stok},...] (atau harga+stok legacy → Reguler)
  * DELETE /api/penjual/menu?id=ID      nonaktifkan menu
  */
 $auth   = requirePermission('produk.kelola', 'analitik.toko');
 $userId = (int) $auth['sub'];
 $method = $_SERVER['REQUEST_METHOD'];
 $bisaKelola = hasPermission($auth, 'produk.kelola');
+$isSystemViewer = hasPermission($auth, 'user.kelola');
 $isAdminStand = hasPermission($auth, 'analitik.toko') || hasPermission($auth, 'stand.kelola');
 
 try {
     $profilId = Penjual::profilIdForUser($userId);
-    if (!$profilId) {
-        jsonResponse(403, ['message' => 'Profil penjual belum tersedia.']);
-    }
 
     if ($method === 'GET') {
-        // Jika penjual: filter berdasarkan id_penjual ($userId). Jika admin_penjual: filter berdasarkan stand ($profilId)
-        $data = $isAdminStand
-            ? Menu::untukPenjual($profilId, null)
-            : Menu::untukPenjual(null, $userId);
-        jsonResponse(200, ['success' => true, 'data' => $data]);
+        if ($isSystemViewer) {
+            $data = Menu::untukPenjual(null, null);
+        } elseif ($profilId) {
+            $data = $isAdminStand
+                ? Menu::untukPenjual($profilId, null)
+                : Menu::untukPenjual(null, $userId);
+        } else {
+            jsonResponse(403, ['message' => 'Profil penjual belum tersedia.']);
+        }
+
+        jsonResponse(200, [
+            'success' => true,
+            'data' => $data,
+            'meta' => ['read_only' => $isSystemViewer || !$bisaKelola],
+        ]);
+    }
+
+    if ($isSystemViewer) {
+        jsonResponse(403, ['message' => 'Super Admin hanya dapat melihat data menu. Aksi ubah dilakukan oleh penjual/admin stand.']);
+    }
+
+    if (!$profilId) {
+        jsonResponse(403, ['message' => 'Profil penjual belum tersedia.']);
     }
 
     if (!$bisaKelola) {

@@ -141,12 +141,19 @@ public function dashboardPenjual(): void {
             'activeNav' => 'antrian',
             'orders' => $orders,
             'queueCount' => count($orders),
+            'canManageOrders' => !Auth::can('user.kelola'),
         ]);
     }
 
     /** POST untuk /admin/antrian.php: digunakan konfirmasi, proses, siap, selesai, atau batalkan pesanan. */
     public function ubahStatus(): void {
         $this->requirePermission('pesanan.kelola_toko');
+
+        if (Auth::can('user.kelola')) {
+            $this->flash('error', 'Super Admin hanya dapat melihat antrian.');
+            $this->redirect('/admin/antrian.php');
+            return;
+        }
 
         $id = (int) ($_POST['id'] ?? 0);
         $aksi = (string) ($_POST['aksi'] ?? '');
@@ -208,6 +215,7 @@ public function dashboardPenjual(): void {
             'activeNav' => 'pos',
             'products' => $products,
             'receiptNo' => $receiptNo,
+            'canOperatePos' => !Auth::can('user.kelola'),
         ]);
     }
 
@@ -251,7 +259,7 @@ public function dashboardPenjual(): void {
             'activeNav' => 'menu',
             'products' => $products,
             'categories' => KategoriProduk::all(),
-            'canManageMenu' => Auth::can('produk.kelola'),
+            'canManageMenu' => Auth::can('produk.kelola') && !Auth::can('user.kelola'),
         ]);
     }
 
@@ -259,6 +267,12 @@ public function dashboardPenjual(): void {
     public function simpanMenu(): void
     {
         $this->requirePermission('produk.kelola');
+
+        if (Auth::can('user.kelola')) {
+            $this->flash('error', 'Super Admin hanya dapat melihat menu.');
+            $this->redirect('/admin/menu.php');
+            return;
+        }
 
         // Kalau ukuran request melebihi post_max_size, PHP mengosongkan $_POST dan $_FILES
         if (!$_POST && (int) ($_SERVER['CONTENT_LENGTH'] ?? 0) > 0) {
@@ -335,6 +349,12 @@ public function dashboardPenjual(): void {
     {
         $this->requirePermission('produk.kelola');
 
+        if (Auth::can('user.kelola')) {
+            $this->flash('error', 'Super Admin hanya dapat melihat menu.');
+            $this->redirect('/admin/menu.php');
+            return;
+        }
+
         $id = (int) ($_POST['id'] ?? 0);
         if ($id < 1) {
             $this->flash('error', 'Menu tidak valid.');
@@ -351,6 +371,12 @@ public function dashboardPenjual(): void {
     public function ubahStok(): void
     {
         $this->requirePermission('produk.kelola');
+
+        if (Auth::can('user.kelola')) {
+            $this->flash('error', 'Super Admin hanya dapat melihat stok.');
+            $this->redirect('/admin/menu.php');
+            return;
+        }
 
         $idVarian = (int) ($_POST['id_varian'] ?? 0);
         $jenis = (string) ($_POST['jenis'] ?? '');

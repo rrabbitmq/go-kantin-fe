@@ -42,7 +42,8 @@ if ($isSuperAdmin) {
                 'title' => 'Pengawasan transaksi & stok',
                 'items' => [
                     'Pantau metrik operasional dari Dashboard Super Admin dan laporan transaksi.',
-                    'Kelola atau pantau menu dan stok bila dibutuhkan melalui halaman admin terkait.',
+                    'Buka Antrian, Menu & Stok, Mutasi, dan katalog POS untuk melihat data seluruh kantin (mode lihat saja).',
+                    'Ubah status pesanan, transaksi POS, serta tambah/hapus menu dilakukan oleh Admin Penjual atau Penjual.',
                     'Tidak ada modul persetujuan titipan barang terpisah; produk milik penjual langsung dikelola lewat menu/stok.',
                 ],
             ],

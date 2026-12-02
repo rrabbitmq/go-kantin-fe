@@ -24,10 +24,6 @@ $maxRevenue = max(1, max(array_column($weeklyRevenue, 'value') ?: [1]));
     <h1>Dashboard Super Admin</h1>
     <p>Ringkasan akun, verifikasi pengguna, dan operasional kantin secara keseluruhan.</p>
   </div>
-  <div class="gk-admin-head-actions">
-    <a href="/admin/pengguna.php" class="gk-admin-btn"><i class="fas fa-user-check"></i> Kelola pengguna</a>
-    <a href="/admin/hak-akses.php" class="gk-admin-btn gk-admin-btn-outline"><i class="fas fa-user-shield"></i> Hak akses</a>
-  </div>
 </div>
 
 <div class="gk-admin-quicklinks">

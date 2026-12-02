@@ -3,28 +3,7 @@ $intent = $intent ?? 'pembeli';
 $isPenjual = $intent === 'penjual';
 $old = $old ?? [];
 ?>
-<div class="gk-auth-card" style="position: relative;">
-  <!-- Tombol Lonceng Notifikasi di Pojok Kanan Atas -->
-  <button type="button" id="btn-notif-login" title="Notifikasi" style="
-    position: absolute;
-    top: 32px;
-    right: 28px;
-    width: 42px;
-    height: 42px;
-    border-radius: 50%;
-    border: 1px solid #e4dfd3;
-    background: #fff;
-    color: #1f1f2e;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    cursor: pointer;
-    box-shadow: 0 4px 12px rgba(40, 30, 10, 0.05);
-    transition: background-color 0.2s ease;
-  ">
-    <i class="fas fa-bell" style="font-size: 16px;"></i>
-  </button>
-
+<div class="gk-auth-card">
   <a href="/index.php" class="gk-auth-brand">
     <img src="/img/ui/logo.svg" alt="Go Kantin">
     <strong>Go Kantin</strong>

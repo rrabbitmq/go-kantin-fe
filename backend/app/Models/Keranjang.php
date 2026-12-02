@@ -7,11 +7,9 @@ use App\Core\Media;
 use App\Core\HttpException;
 use PDO;
  
-final class Keranjang
-{
+final class Keranjang {
     /** Ambil id keranjang milik user; dibuat otomatis kalau belum ada. */
-    public static function idForUser(PDO $pdo, int $userId): int
-    {
+    public static function idForUser(PDO $pdo, int $userId): int {
         $stmt = $pdo->prepare(
             'INSERT INTO keranjang (id_user) VALUES (:id)
              ON CONFLICT (id_user) DO UPDATE SET updated_at = CURRENT_TIMESTAMP
@@ -24,26 +22,23 @@ final class Keranjang
  
     public static function itemsForUser(int $userId): array{
         $stmt = Database::connection()->prepare(
-            "SELECT dk.id_detail_keranjang AS id,
-                    k.id_user AS user_id,
-                    p.id_produk AS product_id,
-                    dk.id_varian_produk AS variant_id,
-                    p.id_profil_penjual AS seller_id,
-                    dk.jumlah AS quantity,
+            "SELECT id_detail_keranjang AS id,
+                    id_user AS user_id,
+                    id_produk AS product_id,
+                    id_varian_produk AS variant_id,
+                    id_profil_penjual AS seller_id,
+                    jumlah AS quantity,
                     '' AS note,
-                    p.nama_produk AS name,
-                    v.nama_varian AS variant_name,
-                    v.harga_satuan AS price,
-                    v.stok AS stock,
-                    COALESCE(p.gambar, '/img/menu/1.jpg') AS image_path,
-                    COALESCE(p.deskripsi, '') AS description,
-                    (v.harga_satuan * dk.jumlah) AS line_total
-             FROM keranjang k
-             JOIN detail_keranjang dk ON dk.id_keranjang = k.id_keranjang
-             JOIN varian_produk v ON v.id_varian_produk = dk.id_varian_produk
-             JOIN produk p ON p.id_produk = v.id_produk
-             WHERE k.id_user = :id
-             ORDER BY dk.id_detail_keranjang"
+                    nama_produk AS name,
+                    nama_varian AS variant_name,
+                    harga_satuan AS price,
+                    stok AS stock,
+                    gambar AS image_path,
+                    deskripsi AS description,
+                    subtotal AS line_total
+             FROM v_detail_keranjang
+             WHERE id_user = :id
+             ORDER BY id_detail_keranjang"
         );
         $stmt->execute([':id' => $userId]);
         $rows = $stmt->fetchAll();

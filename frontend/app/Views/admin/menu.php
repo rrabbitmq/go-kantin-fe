@@ -1,15 +1,21 @@
 <?php
 /** @var array $products */
 /** @var array $categories */
+/** @var bool $canManageMenu */
+$canManageMenu = (bool) ($canManageMenu ?? false);
 ?>
         <div class="gk-admin-page-head">
           <div>
             <h1>Manajemen Menu &amp; Stok</h1>
-            <p>Kelola katalog produk, varian, harga, stok, dan status tampil di POS / pembeli.</p>
+            <p><?= $canManageMenu
+              ? 'Kelola katalog produk, varian, harga, stok, dan status tampil di POS / pembeli.'
+              : 'Lihat katalog produk stand. Anda tidak memiliki izin mengubah menu.' ?></p>
           </div>
+          <?php if ($canManageMenu): ?>
           <button type="button" class="gk-admin-btn" id="btn-tambah-produk">
             <i class="fas fa-plus"></i> Tambah Menu
           </button>
+          <?php endif; ?>
         </div>
 
         <div class="gk-admin-toolbar">
@@ -62,6 +68,7 @@
                   </span>
                 </td>
                 <td>
+                  <?php if ($canManageMenu): ?>
                   <div class="gk-admin-actions">
                     <button
                       type="button"
@@ -95,6 +102,9 @@
                     </form>
                     <?php endif; ?>
                   </div>
+                  <?php else: ?>
+                  <span class="text-muted">Hanya lihat</span>
+                  <?php endif; ?>
                 </td>
               </tr>
               <?php endforeach; ?>

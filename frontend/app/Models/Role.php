@@ -6,7 +6,7 @@ use App\Core\Database;
 
 final class Role
 {
-    public const BUILT_IN = ['pembeli', 'penjual', 'super_admin'];
+    public const BUILT_IN = ['pembeli', 'penjual', 'admin_penjual', 'super_admin'];
 
     public static function all(): array
     {

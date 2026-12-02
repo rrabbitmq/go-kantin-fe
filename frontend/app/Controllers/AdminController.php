@@ -9,18 +9,47 @@ use App\Models\Penjual;
 
 final class AdminController extends Controller {
     public function dashboard(): void {
-    if (Auth::hasRole('penjual') && !Auth::hasRole('admin_penjual')) {
+        $this->requireAuth();
+
+        if (!Auth::can('analitik.toko') && Auth::can('analitik.produk')) {
             $this->dashboardPenjual();
             return;
-        }    
-    $this->requireAdminPenjual();
+        }
+
+        $this->requirePermission('analitik.toko');
 
         $res = Penjual::dashboard();
+
         if ($res['ok'] && is_array($res['data'])) {
             $data = $res['data'];
-        }else {
+        } else {
             $this->flash('error', $res['message'] ?? 'Data dashboard tidak dapat dimuat');
             $data = $this->emptyDashboard();
+        }
+
+        // Popup hanya dari peringatan stok. Tanpa stok menipis, tidak ada notifikasi.
+        $notifications = [];
+
+        foreach ($data['lowStock'] ?? [] as $item) {
+            $stok = (int) ($item['stok'] ?? 0);
+            $notifications[] = [
+                'title' => $stok === 0 ? 'Stok Produk Habis' : 'Peringatan Stok Menipis',
+                'message' => ($item['nama'] ?? 'Menu') . ' memiliki sisa stok ' . $stok . '.',
+                'href' => '/admin/menu.php',
+            ];
+        }
+
+        $firstNotification = $notifications[0] ?? null;
+
+        // Popup hanya muncul sekali selama satu sesi login
+        $showDashboardNotif = false;
+
+        if (
+            $firstNotification !== null
+            && empty($_SESSION['gk_dashboard_notif_shown_penjual'])
+        ) {
+            $showDashboardNotif = true;
+            $_SESSION['gk_dashboard_notif_shown_penjual'] = true;
         }
 
         $this->renderAdmin('admin/dashboard', [
@@ -32,34 +61,72 @@ final class AdminController extends Controller {
             'weeklyRevenue' => $data['weeklyRevenue'],
             'bestsellers' => $data['bestsellers'],
             'queueBadge' => (int) ($data['antiran_aktif'] ?? 0),
+
+            // Data popup notifikasi
+            'notifications' => $notifications,
+            'firstNotification' => $firstNotification,
+            'showDashboardNotif' => $showDashboardNotif,
         ]);
     }
 
-    public function dashboardPenjual(): void {
-        $this->requirePenjual();
+    
+public function dashboardPenjual(): void {
+    $this->requirePermission('analitik.produk');
 
-        $res = Penjual::dashboard();
-        if ($res['ok'] && is_array($res['data'])) {
-            $data = $res['data'];
-        } else {
-            $this->flash('error', $res['message'] ?? 'Data analitik produk tidak dapat dimuat');
-            $data = $this->emptyDashboard();
-        }
+    $res = Penjual::dashboard();
 
-        $this->renderAdmin('admin/dashboard', [
-            'pageTitle' => 'Analitik Produk Saya - Go Kantin',
-            'activeNav' => 'dashboard',
-            'stats' => $data['stats'],
-            'lowStock' => $data['lowStock'],
-            'categories' => $data['categories'],
-            'weeklyRevenue' => $data['weeklyRevenue'],
-            'bestsellers' => $data['bestsellers'],
-            'queueBadge' => 0,
-        ]);
+    if ($res['ok'] && is_array($res['data'])) {
+        $data = $res['data'];
+    } else {
+        $this->flash('error', $res['message'] ?? 'Data analitik produk tidak dapat dimuat');
+        $data = $this->emptyDashboard();
     }
+
+    // Buat notifikasi dari peringatan stok menipis
+    $notifications = [];
+
+    foreach ($data['lowStock'] ?? [] as $item) {
+        $notifications[] = [
+            'title' => 'Peringatan Stok Menipis',
+            'message' => ($item['nama'] ?? 'Menu')
+                . ' memiliki sisa stok '
+                . (int) ($item['stok'] ?? 0) . '.',
+            'href' => '/admin/menu.php',
+        ];
+    }
+
+    $firstNotification = $notifications[0] ?? null;
+
+    $showDashboardNotif = false;
+
+    if (
+        $firstNotification !== null
+        && empty($_SESSION['gk_dashboard_notif_shown_penjual'])
+    ) {
+        $showDashboardNotif = true;
+        $_SESSION['gk_dashboard_notif_shown_penjual'] = true;
+    }
+
+    $this->renderAdmin('admin/dashboard', [
+        'pageTitle' => 'Analitik Produk Saya - Go Kantin',
+        'activeNav' => 'dashboard',
+        'stats' => $data['stats'],
+        'lowStock' => $data['lowStock'],
+        'categories' => $data['categories'],
+        'weeklyRevenue' => $data['weeklyRevenue'],
+        'bestsellers' => $data['bestsellers'],
+        'queueBadge' => 0,
+
+        // Data popup notifikasi
+        'notifications' => $notifications,
+        'firstNotification' => $firstNotification,
+        'showDashboardNotif' => $showDashboardNotif,
+    ]);
+}
+
 
     public function antrian(): void {
-        $this->requireAdminPenjual();
+        $this->requirePermission('pesanan.kelola_toko');
 
         $res = Penjual::antrian();
         $orders = [];
@@ -74,12 +141,19 @@ final class AdminController extends Controller {
             'activeNav' => 'antrian',
             'orders' => $orders,
             'queueCount' => count($orders),
+            'canManageOrders' => !Auth::can('user.kelola'),
         ]);
     }
 
     /** POST untuk /admin/antrian.php: digunakan konfirmasi, proses, siap, selesai, atau batalkan pesanan. */
     public function ubahStatus(): void {
-        $this->requireAdminPenjual();
+        $this->requirePermission('pesanan.kelola_toko');
+
+        if (Auth::can('user.kelola')) {
+            $this->flash('error', 'Super Admin hanya dapat melihat antrian.');
+            $this->redirect('/admin/antrian.php');
+            return;
+        }
 
         $id = (int) ($_POST['id'] ?? 0);
         $aksi = (string) ($_POST['aksi'] ?? '');
@@ -100,11 +174,19 @@ final class AdminController extends Controller {
         $this->redirect('/admin/antrian.php');
     }
 
-    private function emptyDashboard(): array {
-        return[
+    private function emptyDashboard(): array
+    {
+        return [
             'stats' => [
-                'pendapatan' => 0, 'transaksi' => 0, 'qris' => 0, 'tunai' => 0,
-                'menu_aktif' => 0, 'makanan' => 0, 'minuman' => 0, 'snack' => 0, 'stok_menipis' => 0,
+                'pendapatan' => 0,
+                'transaksi' => 0,
+                'qris' => 0,
+                'tunai' => 0,
+                'menu_aktif' => 0,
+                'makanan' => 0,
+                'minuman' => 0,
+                'snack' => 0,
+                'stok_menipis' => 0,
             ],
             'lowStock' => [],
             'categories' => [],
@@ -115,7 +197,7 @@ final class AdminController extends Controller {
     }
 
     public function pos(): void {
-        $this->requireAdminPenjual();
+        $this->requirePermission('pos.kelola');
 
         $res = Penjual::pos();
         $products = [];
@@ -133,13 +215,14 @@ final class AdminController extends Controller {
             'activeNav' => 'pos',
             'products' => $products,
             'receiptNo' => $receiptNo,
+            'canOperatePos' => !Auth::can('user.kelola'),
         ]);
     }
 
     /** POST /admin/pos.php — jual | tiket | selesai */
     public function aksiPos(): void
     {
-        $this->requireAdminPenjual();
+        $this->requirePermission('pos.kelola');
         header('Content-Type: application/json; charset=utf-8');
 
         $raw = file_get_contents('php://input');
@@ -161,7 +244,7 @@ final class AdminController extends Controller {
     }
 
     public function menu(): void {
-        $this->requireRole('admin_penjual', 'penjual');
+        $this->requirePermission('produk.kelola', 'analitik.toko');
 
         $res = Penjual::menu();
         $products = [];
@@ -176,13 +259,20 @@ final class AdminController extends Controller {
             'activeNav' => 'menu',
             'products' => $products,
             'categories' => KategoriProduk::all(),
+            'canManageMenu' => Auth::can('produk.kelola') && !Auth::can('user.kelola'),
         ]);
     }
 
-   /** POST /admin/menu.php (aksi=simpan): tambah atau ubah menu, termasuk upload gambar. */
+    /** POST /admin/menu.php (aksi=simpan): tambah atau ubah menu, termasuk upload gambar. */
     public function simpanMenu(): void
     {
-        $this->requireRole('admin_penjual', 'penjual');
+        $this->requirePermission('produk.kelola');
+
+        if (Auth::can('user.kelola')) {
+            $this->flash('error', 'Super Admin hanya dapat melihat menu.');
+            $this->redirect('/admin/menu.php');
+            return;
+        }
 
         // Kalau ukuran request melebihi post_max_size, PHP mengosongkan $_POST dan $_FILES
         if (!$_POST && (int) ($_SERVER['CONTENT_LENGTH'] ?? 0) > 0) {
@@ -257,7 +347,13 @@ final class AdminController extends Controller {
     /** POST /admin/menu.php (aksi=nonaktif). */
     public function nonaktifkanMenu(): void
     {
-        $this->requireRole('admin_penjual', 'penjual');
+        $this->requirePermission('produk.kelola');
+
+        if (Auth::can('user.kelola')) {
+            $this->flash('error', 'Super Admin hanya dapat melihat menu.');
+            $this->redirect('/admin/menu.php');
+            return;
+        }
 
         $id = (int) ($_POST['id'] ?? 0);
         if ($id < 1) {
@@ -274,7 +370,13 @@ final class AdminController extends Controller {
     /** POST /admin/menu.php (aksi=stok): tambah, kurangi, atau atur stok. */
     public function ubahStok(): void
     {
-        $this->requireRole('admin_penjual', 'penjual');
+        $this->requirePermission('produk.kelola');
+
+        if (Auth::can('user.kelola')) {
+            $this->flash('error', 'Super Admin hanya dapat melihat stok.');
+            $this->redirect('/admin/menu.php');
+            return;
+        }
 
         $idVarian = (int) ($_POST['id_varian'] ?? 0);
         $jenis = (string) ($_POST['jenis'] ?? '');
@@ -301,7 +403,7 @@ final class AdminController extends Controller {
 
     public function mutasiStok(): void
     {
-        $this->requireRole('admin_penjual', 'penjual');
+        $this->requirePermission('produk.kelola', 'analitik.toko');
 
         $res = Penjual::stokLog();
         $logs = [];
@@ -320,7 +422,7 @@ final class AdminController extends Controller {
 
     public function laporan(): void
     {
-        $this->requireAdminPenjual();
+        $this->requirePermission('pesanan.kelola_toko', 'analitik.toko');
 
         $res = Penjual::semuaPesanan();
         $orders = [];
@@ -330,15 +432,19 @@ final class AdminController extends Controller {
             $this->flash('error', $res['message'] ?? 'Laporan transaksi tidak dapat dimuat');
         }
 
-        $rows = array_map(static fn (array $o): array => [
+        $rows = array_map(static fn(array $o): array => [
             'kode' => $o['kode_raw'],
             'waktu' => $o['tanggal'],
             'pembeli' => $o['pembeli'],
+            'kontak' => $o['nim'] ?? '',
             'slot' => $o['slot'],
             'sumber' => 'online',
             'metode' => $o['metode'] === 'qris' ? 'QRIS' : 'Tunai',
+            'pembayaran' => $o['pembayar'] ?? '',
             'total' => $o['total'],
             'status' => $o['status'],
+            'catatan' => $o['catatan'] ?? '',
+            'items' => $o['items'] ?? [],
         ], $orders);
 
         $this->renderAdmin('admin/laporan', [
@@ -350,7 +456,7 @@ final class AdminController extends Controller {
 
     public function pengaturan(): void
     {
-        $this->requireAdminPenjual();
+        $this->requirePermission('stand.kelola');
 
         $stand = $this->standData();
         if ($stand === null) {
@@ -374,7 +480,7 @@ final class AdminController extends Controller {
 
     public function simpanPengaturan(): void
     {
-        $this->requireAdminPenjual();
+        $this->requirePermission('stand.kelola');
 
         $fields = [
             'nama_usaha' => trim((string) ($_POST['nama_usaha'] ?? '')),
@@ -393,14 +499,6 @@ final class AdminController extends Controller {
             $this->flash('error', $messages ? implode(' ', $messages) : ($res['message'] ?? 'Pengaturan gagal disimpan.'));
         }
         $this->redirect('/admin/pengaturan.php');
-    }
-
-    private function requireAdminPenjual(): void {
-        $this->requireRole('admin_penjual');
-    }
-
-    private function requirePenjual(): void {
-        $this->requireRole('penjual');
     }
 
     private function standData(): ?array
@@ -422,7 +520,14 @@ final class AdminController extends Controller {
     {
         $data['currentUser'] = $data['currentUser'] ?? $this->currentUserForLayout();
         if (!isset($data['standMeta'])) {
-            $roleLabel = Auth::hasRole('admin_penjual') ? 'Admin Stand' : 'Penjual / Pemasok';
+            $roleLabel = 'Staff';
+            if (Auth::hasRole('super_admin')) {
+                $roleLabel = 'Super Admin';
+            } elseif (Auth::hasRole('admin_penjual') || Auth::can('analitik.toko') || Auth::can('stand.kelola')) {
+                $roleLabel = 'Admin Stand';
+            } elseif (Auth::hasRole('penjual') || Auth::can('produk.kelola') || Auth::can('analitik.produk')) {
+                $roleLabel = 'Penjual / Pemasok';
+            }
             $stand = $this->standData();
             $data['standMeta'] = $stand ? [
                 'nama' => $stand['nama_usaha'] ?? 'Stand',
@@ -440,6 +545,29 @@ final class AdminController extends Controller {
         }
         $data['queueBadge'] = $data['queueBadge'] ?? (int) ($data['queueCount'] ?? 0);
 
+        // Ambil notifikasi jika controller belum menyediakannya
+        if (!isset($data['notifications'])) {
+            $res = Penjual::dashboard();
+            $lowStock = [];
+
+            if ($res['ok'] && is_array($res['data'])) {
+                $lowStock = $res['data']['lowStock'] ?? [];
+            }
+
+            $data['notifications'] = [];
+
+            foreach ($lowStock as $item) {
+                $data['notifications'][] = [
+                    'title' => 'Peringatan Stok Menipis',
+                    'message' => ($item['nama'] ?? 'Menu')
+                        . ' memiliki sisa stok '
+                        . (int) ($item['stok'] ?? 0) . '.',
+                    'href' => '/admin/menu.php',
+                ];
+            }
+        }
+
+        $data['notifCount'] = count($data['notifications']);
         parent::renderAdmin($view, $data);
     }
 }

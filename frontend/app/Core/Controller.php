@@ -35,12 +35,19 @@ abstract class Controller
         Auth::requireRole(...$roles);
     }
 
+    protected function requirePermission(string ...$permissions): void
+    {
+        Auth::requirePermission(...$permissions);
+    }
+
     protected function renderAdmin(string $view, array $data): void
     {
-        $roleLabel = 'Admin Stand';
-        if (Auth::hasRole('super_admin')) {
+        $roleLabel = 'Staff';
+        if (Auth::can('user.kelola') || Auth::hasRole('super_admin')) {
             $roleLabel = 'Super Admin';
-        } elseif (Auth::hasRole('penjual') && !Auth::hasRole('admin_penjual')) {
+        } elseif (Auth::can('analitik.toko') || Auth::can('stand.kelola') || Auth::hasRole('admin_penjual')) {
+            $roleLabel = 'Admin Stand';
+        } elseif (Auth::can('produk.kelola') || Auth::can('analitik.produk') || Auth::hasRole('penjual')) {
             $roleLabel = 'Penjual / Pemasok';
         }
 

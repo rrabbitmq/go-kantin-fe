@@ -11,7 +11,7 @@ final class QueueController extends Controller
 {
     public function index(): void
     {
-        $this->requireRole('pembeli');
+        $this->requirePermission('katalog.lihat', 'pesanan.lihat_milik');
 
         $slots = Antrian::slots();
         $currentSlot = Antrian::current();

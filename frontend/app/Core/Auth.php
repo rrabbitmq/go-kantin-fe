@@ -2,6 +2,8 @@
 
 namespace App\Core;
 
+use App\Models\User;
+
 final class Auth
 {
     private const SESSION_KEY = 'auth';
@@ -17,7 +19,7 @@ final class Auth
             unset($_SESSION[self::SESSION_KEY]);
             return false;
         }
- 
+
         return true;
     }
 
@@ -62,6 +64,27 @@ final class Auth
         return Rbac::can(self::permissions(), $permission);
     }
 
+    public static function canAny(string ...$permissions): bool
+    {
+        return Rbac::canAny(self::permissions(), $permissions);
+    }
+
+    /** Segarkan roles & permissions dari DB agar perubahan hak akses langsung berlaku. */
+    public static function refreshRbac(): void
+    {
+        if (!self::check()) {
+            return;
+        }
+
+        $id = self::id();
+        if ($id === null || !Database::available()) {
+            return;
+        }
+
+        $_SESSION[self::SESSION_KEY]['roles'] = User::rolesForUser($id);
+        $_SESSION[self::SESSION_KEY]['permissions'] = User::permissionsForUser($id);
+    }
+
     public static function login(
         array $user,
         array $roles,
@@ -91,14 +114,17 @@ final class Auth
 
     public static function redirectPathForRoles(?array $roles = null): string
     {
-        $roles = $roles ?? self::roles();
-        $primary = Rbac::primaryRole($roles);
+        if ($roles !== null) {
+            // Dipakai saat login: roles dari API, permissions masih di session baru.
+            $primary = Rbac::primaryRole($roles);
+            return match ($primary) {
+                'admin_penjual', 'penjual' => '/admin/dashboard.php',
+                'super_admin' => '/admin/dashboard-super.php',
+                default => '/user/beranda.php',
+            };
+        }
 
-        return match ($primary) {
-            'admin_penjual', 'penjual' => '/admin/dashboard.php',
-            'super_admin' => '/admin/pengguna.php',
-            default => '/user/beranda.php',
-        };
+        return Rbac::homePathForPermissions(self::permissions());
     }
 
     public static function requireAuth(): void
@@ -108,6 +134,8 @@ final class Auth
             header('Location: /auth/login.php');
             exit;
         }
+
+        self::refreshRbac();
     }
 
     public static function requireGuest(): void
@@ -123,6 +151,17 @@ final class Auth
         self::requireAuth();
 
         if (!Rbac::hasAnyRole(self::roles(), $roles)) {
+            gk_flash_set('error', 'Anda tidak memiliki akses ke halaman tersebut.');
+            header('Location: ' . self::redirectPathForRoles());
+            exit;
+        }
+    }
+
+    public static function requirePermission(string ...$permissions): void
+    {
+        self::requireAuth();
+
+        if (!Rbac::canAny(self::permissions(), $permissions)) {
             gk_flash_set('error', 'Anda tidak memiliki akses ke halaman tersebut.');
             header('Location: ' . self::redirectPathForRoles());
             exit;

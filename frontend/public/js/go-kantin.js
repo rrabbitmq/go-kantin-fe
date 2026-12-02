@@ -77,6 +77,41 @@
     $('#gk-notif-toggle').attr('aria-expanded', 'false');
   }
 
+
+  function initDashboardNotif() {
+    var $modal = $('#gk-notif-modal');
+
+    if (!$modal.length) return;
+
+    requestAnimationFrame(function () {
+      $modal.addClass('is-visible');
+    });
+
+    function closeModal() {
+      $modal.removeClass('is-visible');
+    }
+
+    // Tombol silang
+    $(document)
+      .off('click.gkNotifModal', '#gk-notif-modal-close')
+      .on('click.gkNotifModal', '#gk-notif-modal-close', closeModal);
+
+    // Tombol nanti saja
+    $(document)
+      .off('click.gkNotifModal', '#gk-notif-modal-dismiss')
+      .on('click.gkNotifModal', '#gk-notif-modal-dismiss', closeModal);
+
+    // Klik area luar popup
+    $modal
+      .off('click.gkNotifModal')
+      .on('click.gkNotifModal', function (e) {
+        if (e.target === this) {
+          closeModal();
+        }
+      });
+  }
+
+
   $(document).on('click', '.gk-menu-toggle', function (e) {
     e.preventDefault();
     if (isDesktop()) {
@@ -213,6 +248,121 @@
     });
   }
 
+  function initHeroSlider() {
+    if (typeof window.Swiper === 'undefined') {
+      return;
+    }
+
+    $('.gk-hero-slider').each(function () {
+      var el = this;
+      if (el.swiper) {
+        return;
+      }
+
+      var $root = $(el).closest('.gk-hero');
+      new window.Swiper(el, {
+        slidesPerView: 1,
+        effect: 'fade',
+        fadeEffect: { crossFade: true },
+        speed: 700,
+        loop: true,
+        autoplay: {
+          delay: 4500,
+          disableOnInteraction: false,
+          pauseOnMouseEnter: true,
+        },
+        pagination: {
+          el: $root.find('.gk-hero-pagination')[0],
+          clickable: true,
+        },
+        navigation: {
+          prevEl: $root.find('.gk-hero-prev')[0],
+          nextEl: $root.find('.gk-hero-next')[0],
+        },
+      });
+    });
+  }
+
+  function closeGuestNavPanel() {
+    var $panel = $('#gk-guest-nav-panel');
+    var $toggle = $('.gk-guest-nav-toggle');
+    if (!$panel.length) {
+      return;
+    }
+    $panel.prop('hidden', true);
+    $toggle.attr('aria-expanded', 'false');
+    $('.gk-guest').removeClass('gk-guest-nav-open');
+  }
+
+  function initGuestNav() {
+    $(document)
+      .off('click.gkGuestNav', '.gk-guest-nav-toggle')
+      .on('click.gkGuestNav', '.gk-guest-nav-toggle', function (e) {
+        e.preventDefault();
+        e.stopPropagation();
+        var $panel = $('#gk-guest-nav-panel');
+        if (!$panel.length) {
+          return;
+        }
+        var willOpen = $panel.prop('hidden');
+        $panel.prop('hidden', !willOpen);
+        $(this).attr('aria-expanded', willOpen ? 'true' : 'false');
+        $('.gk-guest').toggleClass('gk-guest-nav-open', willOpen);
+      });
+
+    $(document)
+      .off('click.gkGuestNavOutside')
+      .on('click.gkGuestNavOutside', function (e) {
+        if (!$(e.target).closest('.gk-guest-topbar, #gk-guest-nav-panel').length) {
+          closeGuestNavPanel();
+        }
+      });
+  }
+
+  function openMidtransPopup(snapToken, onDoneUrl) {
+    if (!snapToken) return;
+    if (typeof window.snap === 'undefined') {
+      window.alert('Layanan pembayaran Midtrans belum siap. Muat ulang halaman.');
+      return;
+    }
+
+    window.snap.pay(snapToken, {
+      onSuccess: function () {
+        window.location.href = onDoneUrl || '/user/status-pesanan.php';
+      },
+      onPending: function () {
+        window.location.href = onDoneUrl || '/user/status-pesanan.php';
+      },
+      onError: function () {
+        window.alert('Pembayaran gagal. Silakan klik tombol Bayar Sekarang untuk mencoba lagi.');
+      },
+      onClose: function () {
+        // Tetap di halaman status/riwayat pesanan agar user bisa klik Bayar Sekarang kapan saja
+      }
+    });
+  }
+
+  function initMidtransSnap() {
+    // 1. Auto-buka popup tepat setelah redirect dari checkout QRIS
+    var $auto = $('[data-auto-snap-token]').first();
+    if ($auto.length) {
+      var token = $auto.attr('data-auto-snap-token');
+      var redirectUrl = $auto.attr('data-snap-redirect') || '/user/status-pesanan.php';
+      $auto.removeAttr('data-auto-snap-token');
+      openMidtransPopup(token, redirectUrl);
+    }
+
+    // 2. Klik tombol "Bayar Sekarang" pada kartu pesanan
+    $(document)
+      .off('click.gkMidtrans', '.btn-bayar-snap')
+      .on('click.gkMidtrans', '.btn-bayar-snap', function (e) {
+        e.preventDefault();
+        var token = $(this).attr('data-snap-token');
+        var redirectUrl = $(this).attr('data-snap-redirect') || window.location.pathname;
+        openMidtransPopup(token, redirectUrl);
+      });
+  }
+
   $(function () {
     var saved = false;
     try {
@@ -226,6 +376,10 @@
     updateToggleIcon();
     initCheckoutTiming();
     initMenuCarousels();
+    initHeroSlider();
+    initGuestNav();
+    initDashboardNotif();
+    initMidtransSnap();
   });
 
   document.addEventListener('swup:contentReplaced', function () {
@@ -233,6 +387,10 @@
     updateToggleIcon();
     initCheckoutTiming();
     initMenuCarousels();
+    initHeroSlider();
+    closeGuestNavPanel();
     closeNotifPanel();
+    initDashboardNotif();
+    initMidtransSnap();
   });
 })(jQuery);

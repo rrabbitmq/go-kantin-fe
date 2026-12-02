@@ -1,5 +1,7 @@
 <?php
 /** @var array $orders */
+/** @var bool $canManageOrders */
+$canManageOrders = (bool) ($canManageOrders ?? true);
 $statusLabels = [
     'dibayar' => 'Diterima',
     'diproses' => 'Dibuat',
@@ -19,7 +21,9 @@ $slots = array_values(array_unique(array_map(static fn ($o) => $o['slot'], $orde
         <div class="gk-admin-page-head">
           <div>
             <h1>Manajemen Antrean Digital &amp; Pesanan Masuk</h1>
-            <p>Kelola pesanan mahasiswa, verifikasi QRIS, dan maju status sampai siap diambil.</p>
+            <p><?= $canManageOrders
+              ? 'Kelola pesanan mahasiswa, verifikasi QRIS, dan maju status sampai siap diambil.'
+              : 'Mode lihat saja: pantau seluruh antrian kantin tanpa mengubah status.' ?></p>
           </div>
         </div>
 
@@ -86,14 +90,14 @@ $slots = array_values(array_unique(array_map(static fn ($o) => $o['slot'], $orde
             </div>
             <div class="gk-admin-order-actions">
               <div class="gk-admin-order-total"><?= gk_h(gk_format_rupiah($order['total'])) ?></div>
-              <?php if ($action): ?>
+              <?php if ($canManageOrders && $action): ?>
               <form method="post" action="/admin/antrian.php">
                 <input type="hidden" name="id" value="<?= (int) ($order['id'] ?? 0) ?>">
                 <input type="hidden" name="aksi" value="<?= gk_h($action['aksi']) ?>">
                 <button type="submit" class="gk-admin-btn"><?= gk_h($action['label']) ?></button>
               </form>
               <?php endif; ?>
-              <?php if (in_array($status, ['menunggu_pembayaran', 'dibayar', 'diproses'], true)): ?>
+              <?php if ($canManageOrders && in_array($status, ['menunggu_pembayaran', 'dibayar', 'diproses'], true)): ?>
               <form method="post" action="/admin/antrian.php" onsubmit="return confirm('Batalkan pesanan ini? Stok akan dikembalikan.');">
                 <input type="hidden" name="id" value="<?= (int) ($order['id'] ?? 0) ?>">
                 <input type="hidden" name="aksi" value="batal">

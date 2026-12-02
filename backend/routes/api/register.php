@@ -27,9 +27,9 @@ if (!isset($roleMap[$role])) {
 }
 $cfg = $roleMap[$role];
 
-// Hanya super_admin yang boleh membuat akun super_admin atau admin_penjual
+// Hanya akun dengan user.kelola yang boleh membuat akun super_admin atau admin_penjual
 if (in_array($role, ['super_admin', 'admin_penjual'], true)) {
-    requireRole('super_admin');
+    requirePermission('user.kelola');
 }
 
 $username = $str('username');
@@ -82,7 +82,7 @@ try {
     );
     $stmt->execute([
         ':username' => $username,
-        ':email'    => $email !== '' ? $emai : null,
+        ':email'    => $email !== '' ? $email : null,
         ':no_hp'    => $noHp !== '' ? $noHp : null,
         ':hash'     => password_hash($password, PASSWORD_DEFAULT),
         ':status'   => $cfg['status_akun'],

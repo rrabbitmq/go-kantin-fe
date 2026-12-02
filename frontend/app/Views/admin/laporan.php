@@ -12,7 +12,7 @@ $statusLabels = [
         <div class="gk-admin-page-head">
           <div>
             <h1>Laporan Transaksi</h1>
-            <p>Riwayat pesanan online dan walk-in POS. Data preview untuk desain frontend.</p>
+            <p>Riwayat pesanan online dan walk-in POS.</p>
           </div>
         </div>
 
@@ -61,7 +61,27 @@ $statusLabels = [
                   </span>
                 </td>
                 <td>
-                  <button type="button" class="gk-admin-btn gk-admin-btn-ghost gk-admin-btn-sm" data-preview-save="Preview: detail <?= gk_h($row['kode']) ?>">
+                  <?php
+                    $detail = [
+                        'kode' => $row['kode'],
+                        'waktu' => $row['waktu'],
+                        'pembeli' => $row['pembeli'],
+                        'kontak' => $row['kontak'],
+                        'slot' => $row['slot'],
+                        'sumber' => $row['sumber'],
+                        'metode' => $row['metode'],
+                        'pembayaran' => $row['pembayaran'],
+                        'total' => gk_format_rupiah($row['total']),
+                        'status' => $statusLabels[$row['status']] ?? $row['status'],
+                        'catatan' => $row['catatan'],
+                        'items' => array_map(static fn (array $item): array => [
+                            'qty' => (int) ($item['qty'] ?? 0),
+                            'nama' => (string) ($item['nama'] ?? ''),
+                            'harga' => gk_format_rupiah($item['harga'] ?? 0),
+                        ], $row['items']),
+                    ];
+                  ?>
+                  <button type="button" class="gk-admin-btn gk-admin-btn-ghost gk-admin-btn-sm" data-toggle="modal" data-target="#modal-laporan" data-laporan="<?= gk_h(json_encode($detail, JSON_UNESCAPED_UNICODE)) ?>">
                     Detail
                   </button>
                 </td>
@@ -69,4 +89,24 @@ $statusLabels = [
               <?php endforeach; ?>
             </tbody>
           </table>
+        </div>
+
+        <div class="modal fade" id="modal-laporan" tabindex="-1" role="dialog" aria-hidden="true">
+          <div class="modal-dialog modal-dialog-centered" role="document">
+            <div class="modal-content">
+              <div class="modal-header">
+                <h5 class="modal-title" id="laporan-detail-title">Detail transaksi</h5>
+                <button type="button" class="close" data-dismiss="modal" aria-label="Tutup"><span aria-hidden="true">&times;</span></button>
+              </div>
+              <div class="modal-body">
+                <p class="gk-admin-stat-meta" id="laporan-detail-meta"></p>
+                <div class="gk-admin-order-items" id="laporan-detail-items"></div>
+                <p class="gk-admin-order-note" id="laporan-detail-note" hidden></p>
+                <div class="gk-admin-bill-total" id="laporan-detail-total"></div>
+              </div>
+              <div class="modal-footer">
+                <button type="button" class="gk-admin-btn gk-admin-btn-outline" data-dismiss="modal">Tutup</button>
+              </div>
+            </div>
+          </div>
         </div>

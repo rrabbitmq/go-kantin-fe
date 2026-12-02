@@ -2,9 +2,9 @@
 
 namespace App\Controllers;
 
+use App\Core\ApiClient;
 use App\Core\Auth;
 use App\Core\Controller;
-use App\Core\Database;
 use App\Models\Keranjang;
 use App\Models\Role;
 use App\Models\Transaksi;
@@ -12,22 +12,21 @@ use App\Models\User;
 
 final class ProfileController extends Controller
 {
-    private const ADMIN_ROLES = ['penjual', 'super_admin'];
-
     private string $path = '/user/profil.php';
 
     public function show(): void
     {
-        $this->requireRole('pembeli');
+        $this->requirePermission(...\App\Core\Rbac::pembeliPermissions());
 
         $userId = (int) Auth::id();
+        $profileData = $this->fetchProfileFromApi($userId);
 
         $this->render('pembeli/profil', [
             'pageTitle' => 'Profil & Pengaturan - Go Kantin',
             'activeNav' => 'profil',
             'currentUser' => $this->currentUserForLayout(),
             'cartCount' => Keranjang::countForUser($userId),
-            'account' => $this->account($userId),
+            'account' => $profileData['account'],
             'summary' => Transaksi::summaryForUser($userId),
             'old' => gk_flash('old', []),
             'flashSuccess' => gk_flash('success'),
@@ -37,19 +36,20 @@ final class ProfileController extends Controller
 
     public function handle(): void
     {
-        $this->requireRole('pembeli');
+        $this->requirePermission(...\App\Core\Rbac::pembeliPermissions());
         $this->processForm();
     }
 
     public function showAdmin(): void
     {
-        $this->requireRole(...self::ADMIN_ROLES);
+        $this->requirePermission(...\App\Core\Rbac::staffPermissions());
 
         $userId = (int) Auth::id();
-        $isSuperAdmin = Auth::hasRole('super_admin');
+        $isSuperAdmin = Auth::can('user.kelola');
+        $profileData = $this->fetchProfileFromApi($userId);
 
-        $systemStats = null;
-        if ($isSuperAdmin) {
+        $systemStats = $profileData['systemStats'];
+        if ($isSuperAdmin && $systemStats === null) {
             $systemStats = [
                 'users' => count(User::allWithRoles()),
                 'roles' => count(Role::all()),
@@ -59,8 +59,8 @@ final class ProfileController extends Controller
         $this->renderAdmin('admin/profil', [
             'pageTitle' => 'Profil & Pengaturan Akun - Go Kantin POS',
             'activeNav' => 'profil',
-            'account' => $this->account($userId),
-            'roles' => User::rolesForUser($userId) ?: Auth::roles(),
+            'account' => $profileData['account'],
+            'roles' => $profileData['roles'] ?: (User::rolesForUser($userId) ?: Auth::roles()),
             'isSuperAdmin' => $isSuperAdmin,
             'systemStats' => $systemStats,
             'old' => gk_flash('old', []),
@@ -69,20 +69,49 @@ final class ProfileController extends Controller
 
     public function handleAdmin(): void
     {
-        $this->requireRole(...self::ADMIN_ROLES);
+        $this->requirePermission(...\App\Core\Rbac::staffPermissions());
         $this->path = '/admin/profil.php';
         $this->processForm();
     }
 
-    private function account(int $userId): array
+    private function apiToken(): ?string
     {
-        $session = Auth::user() ?? [];
+        if (method_exists(Auth::class, 'token')) {
+            $token = Auth::token();
+            if (is_string($token) && $token !== '') {
+                return $token;
+            }
+        }
+        $sessionToken = $_SESSION['gk_token'] ?? $_SESSION['api_token'] ?? $_SESSION['token'] ?? null;
+        return is_string($sessionToken) && $sessionToken !== '' ? $sessionToken : null;
+    }
 
-        return User::findById($userId) ?? [
+    private function fetchProfileFromApi(int $userId): array
+    {
+        $token = $this->apiToken();
+        if ($token !== null) {
+            $res = ApiClient::get('/profile', $token);
+            if (!empty($res['ok']) && is_array($res['data']['account'] ?? null)) {
+                return [
+                    'account' => $res['data']['account'],
+                    'roles' => (array) ($res['data']['roles'] ?? []),
+                    'systemStats' => $res['data']['systemStats'] ?? null,
+                ];
+            }
+        }
+
+        $session = Auth::user() ?? [];
+        $account = User::findById($userId) ?? [
             'username' => $session['username'] ?? '',
             'email' => $session['email'] ?? null,
             'status_akun' => $session['status_akun'] ?? 'aktif',
             'created_at' => null,
+        ];
+
+        return [
+            'account' => $account,
+            'roles' => Auth::roles(),
+            'systemStats' => null,
         ];
     }
 
@@ -90,10 +119,6 @@ final class ProfileController extends Controller
     {
         if (!gk_csrf_valid()) {
             $this->fail('Sesi formulir kedaluwarsa. Silakan coba lagi.');
-        }
-
-        if (!Database::available()) {
-            $this->fail('Database tidak tersedia.');
         }
 
         match ($_POST['action'] ?? '') {
@@ -111,67 +136,98 @@ final class ProfileController extends Controller
 
         $this->flash('old', ['username' => $username, 'email' => $email]);
 
-        if (!preg_match('/^[a-zA-Z0-9._-]{3,50}$/', $username)) {
-            $this->fail('Username 3–50 karakter (huruf, angka, titik, underscore, strip).');
+        $token = $this->apiToken();
+        if ($token === null) {
+            $this->fail('Sesi API kedaluwarsa. Silakan login ulang.');
         }
 
-        if ($email !== '' && !filter_var($email, FILTER_VALIDATE_EMAIL)) {
-            $this->fail('Format email tidak valid.');
+        $res = ApiClient::post('/profile', [
+            'action' => 'account',
+            'username' => $username,
+            'email' => $email,
+        ], $token);
+
+        if (empty($res['ok'])) {
+            $this->fail($res['message'] ?? 'Gagal menyimpan data akun.');
         }
 
-        if (User::usernameTakenByOther($username, $userId)) {
-            $this->fail('Username sudah digunakan.');
-        }
+        $updatedAccount = is_array($res['data']['account'] ?? null)
+            ? array_merge(Auth::user() ?? [], $res['data']['account'])
+            : (User::findById($userId) ?? Auth::user() ?? []);
 
-        if ($email !== '' && User::emailTakenByOther($email, $userId)) {
-            $this->fail('Email sudah digunakan.');
-        }
+        $roles = User::rolesForUser($userId) ?: Auth::roles();
+        $perms = User::permissionsForUser($userId);
 
-        try {
-            User::updateAccount($userId, $username, $email);
-        } catch (\Throwable $e) {
-            $this->fail('Gagal menyimpan data akun.');
+        if (method_exists(Auth::class, 'token') && Auth::token()) {
+            Auth::login($updatedAccount, $roles, $perms, Auth::token());
+        } else {
+            Auth::login($updatedAccount, $roles, $perms);
         }
-
-        Auth::login(User::findById($userId), User::rolesForUser($userId), User::permissionsForUser($userId));
 
         gk_flash('old');
-        $this->flash('success', 'Data akun berhasil diperbarui.');
+        $this->flash('success', $res['message'] ?? 'Data akun berhasil diperbarui.');
         $this->redirect($this->path);
     }
 
     private function updatePassword(): void
     {
-        $userId = (int) Auth::id();
-        $current = (string) ($_POST['current_password'] ?? '');
-        $new = (string) ($_POST['new_password'] ?? '');
-        $confirm = (string) ($_POST['new_password_confirm'] ?? '');
-
-        $hash = User::passwordHash($userId);
-        if ($hash === null || !password_verify($current, $hash)) {
-            $this->fail('Password saat ini salah.');
+        $token = $this->apiToken();
+        if ($token === null) {
+            $this->fail('Sesi API kedaluwarsa. Silakan login ulang.');
         }
 
-        if (strlen($new) < 8) {
-            $this->fail('Password baru minimal 8 karakter.');
+        $res = ApiClient::post('/profile', [
+            'action' => 'password',
+            'current_password' => (string) ($_POST['current_password'] ?? ''),
+            'new_password' => (string) ($_POST['new_password'] ?? ''),
+            'new_password_confirm' => (string) ($_POST['new_password_confirm'] ?? ''),
+        ], $token);
+
+        if (empty($res['ok'])) {
+            $this->fail($res['message'] ?? 'Gagal mengganti password.');
         }
 
-        if ($new !== $confirm) {
-            $this->fail('Konfirmasi password baru tidak cocok.');
-        }
-
-        if (password_verify($new, $hash)) {
-            $this->fail('Password baru harus berbeda dari password saat ini.');
-        }
-
-        try {
-            User::updatePassword($userId, $new);
-        } catch (\Throwable $e) {
-            $this->fail('Gagal mengganti password.');
-        }
-
-        $this->flash('success', 'Password berhasil diganti.');
+        $this->flash('success', $res['message'] ?? 'Password berhasil diganti.');
         $this->redirect($this->path);
+    }
+
+    protected function renderAdmin(string $view, array $data): void
+    {
+        $data['currentUser'] = $data['currentUser'] ?? $this->currentUserForLayout();
+        if (!isset($data['standMeta'])) {
+            $isSuperAdmin = Auth::can('user.kelola');
+            $roleLabel = 'Staff';
+            if ($isSuperAdmin) {
+                $roleLabel = 'Super Admin';
+            } elseif (Auth::can('analitik.toko') || Auth::can('stand.kelola')) {
+                $roleLabel = 'Admin Stand';
+            } elseif (Auth::can('produk.kelola') || Auth::can('analitik.produk')) {
+                $roleLabel = 'Penjual / Pemasok';
+            }
+            $data['standMeta'] = [
+                'nama' => $isSuperAdmin ? 'Sistem Go Kantin' : 'Stand Kantin JTI',
+                'lokasi' => $isSuperAdmin ? 'Panel Super Admin' : 'Kantin JTI • Lantai 8',
+                'jam' => '08.00 - 15.00 WIB',
+                'status_buka' => true,
+                'role_label' => $roleLabel,
+            ];
+        }
+        $data['queueBadge'] = (int) ($data['queueBadge'] ?? 0);
+
+        if (!isset($data['notifications'])) {
+            $notifications = [];
+            $token = $this->apiToken();
+            if ($token !== null) {
+                $notifRes = ApiClient::get('/notifikasi', $token);
+                if (!empty($notifRes['ok']) && is_array($notifRes['data'] ?? null)) {
+                    $notifications = $notifRes['data'];
+                }
+            }
+            $data['notifications'] = $notifications;
+        }
+
+        $data['notifCount'] = count($data['notifications']);
+        parent::renderAdmin($view, $data);
     }
 
     private function fail(string $message): void

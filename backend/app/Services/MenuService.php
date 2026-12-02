@@ -111,8 +111,6 @@ final class MenuService {
             self::catatStok($pdo, $idVarian, $userId, $jenis, $baru - $lama, $lama, $baru,
                 $keterangan !== '' ? $keterangan : 'Penyesuaian manual');
 
-            self::sinkronStatusDariStok($pdo, (int) $row['id_produk'], (string) $row['status_produk']);
-
             $pdo->commit();
 
             return ['stok' => $baru, 'pesan' => "Stok diperbarui: $lama menjadi $baru."];
@@ -481,25 +479,6 @@ final class MenuService {
                 'Diubah dari form menu'
             );
         }
-    }
-
-    private static function sinkronStatusDariStok(\PDO $pdo, int $idProduk, string $statusSekarang): void {
-        $stmt = $pdo->prepare(
-            'SELECT COALESCE(SUM(stok), 0) FROM varian_produk WHERE id_produk = :id AND status_aktif = TRUE'
-        );
-        $stmt->execute([':id' => $idProduk]);
-        $stok = (int) $stmt->fetchColumn();
-
-        if ($stok === 0 && $statusSekarang === 'aktif') {
-            self::setStatus($pdo, $idProduk, 'habis');
-        } elseif ($stok > 0 && $statusSekarang === 'habis') {
-            self::setStatus($pdo, $idProduk, 'aktif');
-        }
-    }
-
-    private static function setStatus(\PDO $pdo, int $idProduk, string $status): void {
-        $pdo->prepare('UPDATE produk SET status_produk = :s WHERE id_produk = :id')
-            ->execute([':s' => $status, ':id' => $idProduk]);
     }
 
     private static function catatStok(\PDO $pdo, int $idVarian, int $userId, string $jenis, int $perubahan, int $sebelum, int $sesudah, string $keterangan): void {

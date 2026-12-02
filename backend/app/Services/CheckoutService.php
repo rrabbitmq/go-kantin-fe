@@ -88,7 +88,7 @@ final class CheckoutService {
                 }
                 $biaya = 0.0;
                 $total = $subtotal;
-                $kode  = 'GK-' . date('ymd') . '-' . strtoupper(bin2hex(random_bytes(3)));
+                $kode  = self::generateKodePesanan($pdo, 'GK');
  
                 $stmt = $pdo->prepare(
                     'INSERT INTO transaksi
@@ -118,11 +118,11 @@ final class CheckoutService {
  
                     // Kurangi stok secara atomik; gagal kalau stok tidak cukup
                     $upd = $pdo->prepare(
-                        'UPDATE varian_produk SET stok = stok - :n
-                         WHERE id_varian_produk = :v AND stok >= :min
+                        'UPDATE varian_produk SET stok = stok - :qty
+                         WHERE id_varian_produk = :v AND stok >= :qty
                          RETURNING stok'
                     );
-                    $upd->execute([':n' => $n, ':v' => $idVarian, ':min' => $n]);
+                    $upd->execute([':qty' => $n, ':v' => $idVarian]);
                     $sesudah = $upd->fetchColumn();
                     if ($sesudah === false) {
                         throw new HttpException(409, 'Stok ' . $r['nama_produk'] . ' tidak mencukupi.');
@@ -196,20 +196,9 @@ final class CheckoutService {
     }
 
     public static function generateKodePesanan(\PDO $pdo, string $prefix = 'GK'): string {
-        date_default_timezone_set('Asia/Jakarta');
-        $timestamp = time();
+        $stmt = $pdo->prepare("SELECT fn_generate_kode_pesanan(:prefix)");
+        $stmt->execute([':prefix' => 'GK']);
 
-        $stmt = $pdo->prepare('SELECT 1 FROM transaksi WHERE kode_transaksi = :kode LIMIT 1');
-
-        while (true) {
-            $kode = $prefix . '-' . date('Ymd-His', $timestamp);
-            $stmt->execute([':kode' => $kode]);
-
-            if (!$stmt->fetchColumn()) {
-                return $kode;
-            }
-
-            $timestamp++;
-        }
+        return (string) $stmt->fetchColumn();
     }
 }

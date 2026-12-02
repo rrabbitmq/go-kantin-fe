@@ -95,11 +95,11 @@ final class PosService {
             foreach ($baris as $r) {
                 $n = $r['jumlah'];
                 $upd = $pdo->prepare(
-                    'UPDATE varian_produk SET stok = stok - :n
-                     WHERE id_varian_produk = :v AND stok >= :min
-                     RETURNING stok'
+                    'UPDATE varian_produk
+                     SET stok = stok - :qty
+                    WHERE id_varian_produk = :v AND stok >= :qty'
                 );
-                $upd->execute([':n' => $n, ':v' => $r['id_varian'], ':min' => $n]);
+                $upd->execute([':qty' => $qty, ':v' => $id_varian]);
                 $sesudah = $upd->fetchColumn();
                 if ($sesudah === false) {
                     throw new HttpException(409, 'Stok ' . $r['nama_produk'] . ' tidak mencukupi.');

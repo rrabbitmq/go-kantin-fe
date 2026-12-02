@@ -93,10 +93,10 @@ final class Menu {
 
     public static function riwayatStok(?int $profilId = null, ?int $penjualUserId = null, int $limit = 200): array {
         if ($penjualUserId !== null) {
-            $where = 'p.id_penjual = :u';
+            $where = 'id_penjual = :u';
             $bind = [':u' => $penjualUserId];
         } elseif ($profilId !== null) {
-            $where = 'p.id_profil_penjual = :p';
+            $where = 'id_profil_penjual = :p';
             $bind = [':p' => $profilId];
         } else {
             $where = 'TRUE';
@@ -104,23 +104,19 @@ final class Menu {
         }
 
         $stmt = Database::connection()->prepare(
-            "SELECT to_char(l.created_at AT TIME ZONE 'Asia/Jakarta', 'YYYY-MM-DD HH24:MI') AS waktu,
-                    p.nama_produk, v.nama_varian,
-                    l.jenis_perubahan AS jenis,
-                    l.jumlah_perubahan AS jumlah,
-                    l.stok_sebelum AS sebelum,
-                    l.stok_sesudah AS sesudah,
-                    pp.nama_usaha AS stand,
-                    COALESCE(u.username, 'Sistem') AS petugas,
-                    COALESCE(l.keterangan, '') AS keterangan
-             FROM stok_log l
-             JOIN varian_produk v ON v.id_varian_produk = l.id_varian_produk
-             JOIN produk p ON p.id_produk = v.id_produk
-             JOIN profil_penjual pp ON pp.id_profil_penjual = p.id_profil_penjual
-             LEFT JOIN users u ON u.id_user = l.id_user
-             WHERE $where
-             ORDER BY l.created_at DESC, l.id_stok_log DESC
-             LIMIT " . max(1, min($limit, 500))
+            "SELECT waktu_wib AS waktu,
+                    nama_produk, nama_varian,
+                    jenis_perubahan AS jenis,
+                    jumlah_perubahan AS jumlah,
+                    stok_sebelum AS sebelum,
+                    stok_sesudah AS sesudah,
+                    nama_usaha AS stand,
+                    nama_petugas AS petugas,
+                    keterangan
+            FROM v_riwayat_stok
+            WHERE $where
+            ORDER BY created_at DESC, id_stok_log DESC
+            LIMIT " . max(1, min($limit, 500))
         );
         $stmt->execute($bind);
 

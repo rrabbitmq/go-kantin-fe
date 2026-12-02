@@ -65,7 +65,7 @@ final class Rbac
     public static function homePathForPermissions(array $permissions): string
     {
         if (self::can($permissions, 'user.kelola')) {
-            return '/admin/pengguna.php';
+            return '/admin/dashboard-super.php';
         }
         if (self::canAny($permissions, ['analitik.toko', 'analitik.produk'])) {
             return '/admin/dashboard.php';

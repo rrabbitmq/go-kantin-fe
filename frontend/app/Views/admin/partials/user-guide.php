@@ -20,13 +20,20 @@ if ($isSuperAdmin) {
                 'items' => [
                     'Akun Super Admin dibuat oleh sistem/pengelola yang punya hak kelola pengguna (tidak ada daftar publik).',
                     'Login lewat halaman login staf dengan username dan password.',
-                    'Setelah masuk, biasanya diarahkan ke kelola pengguna.',
+                    'Setelah masuk, kamu diarahkan ke Dashboard Super Admin.',
+                ],
+            ],
+            [
+                'title' => 'Dashboard',
+                'items' => [
+                    'Lihat ringkasan akun (pending/aktif/ditolak/nonaktif), pendapatan, transaksi, antrian, dan stok menipis.',
+                    'Gunakan pintasan ke Manajemen Pengguna, Hak Akses, Antrian, Laporan, dan Menu & Stok.',
                 ],
             ],
             [
                 'title' => 'Verifikasi akun',
                 'items' => [
-                    'Cek pendaftar role Penjual yang berstatus pending.',
+                    'Cek pendaftar role Penjual yang berstatus pending di Manajemen Pengguna.',
                     'Setujui (aktif) atau tolak (ditolak/nonaktif) sesuai data yang valid.',
                     'Tetapkan atau ubah role pengguna lewat menu Pengguna dan Hak Akses.',
                 ],
@@ -34,7 +41,7 @@ if ($isSuperAdmin) {
             [
                 'title' => 'Pengawasan transaksi & stok',
                 'items' => [
-                    'Pantau dashboard/laporan sesuai permission yang aktif.',
+                    'Pantau metrik operasional dari Dashboard Super Admin dan laporan transaksi.',
                     'Kelola atau pantau menu dan stok bila dibutuhkan melalui halaman admin terkait.',
                     'Tidak ada modul persetujuan titipan barang terpisah; produk milik penjual langsung dikelola lewat menu/stok.',
                 ],

@@ -22,7 +22,7 @@ $showStandStatus = Auth::canAny('stand.kelola', 'analitik.toko', 'produk.kelola'
 
 $brandHref = Rbac::homePathForPermissions(Auth::permissions());
 if (!str_starts_with($brandHref, '/admin/')) {
-    $brandHref = $canUsers ? '/admin/pengguna.php' : '/admin/dashboard.php';
+    $brandHref = $canUsers ? '/admin/dashboard-super.php' : '/admin/dashboard.php';
 }
 
 $dashboardLabel = $canDashboardToko ? 'Dashboard Analitik' : 'Analitik Produk Saya';
@@ -36,6 +36,11 @@ $roleLabel = $standMeta['role_label']
   </a>
   <ul class="gk-sidebar-nav">
     <?php if ($canUsers): ?>
+      <li>
+        <a href="/admin/dashboard-super.php" class="<?= $activeNav === 'dashboard-super' ? 'gk-active' : '' ?>">
+          <i class="fas fa-tachometer-alt"></i><span>Dashboard</span>
+        </a>
+      </li>
       <li>
         <a href="/admin/pengguna.php" class="<?= $activeNav === 'pengguna' ? 'gk-active' : '' ?>">
           <i class="fas fa-users"></i><span>Manajemen Pengguna</span>

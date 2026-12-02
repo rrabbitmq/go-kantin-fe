@@ -119,7 +119,7 @@ final class Auth
             $primary = Rbac::primaryRole($roles);
             return match ($primary) {
                 'admin_penjual', 'penjual' => '/admin/dashboard.php',
-                'super_admin' => '/admin/pengguna.php',
+                'super_admin' => '/admin/dashboard-super.php',
                 default => '/user/beranda.php',
             };
         }

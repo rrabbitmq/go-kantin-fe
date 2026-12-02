@@ -7,15 +7,115 @@ use App\Core\Auth;
 use App\Core\Controller;
 use App\Core\Database;
 use App\Models\Role;
+use App\Models\SuperAdmin;
 use App\Models\User;
 
 final class SuperAdminController extends Controller
 {
     private const USERS_PATH = '/admin/pengguna.php';
     private const ROLES_PATH = '/admin/hak-akses.php';
+    private const DASHBOARD_PATH = '/admin/dashboard-super.php';
 
     /** @var array<int, array<string, mixed>>|null */
     private ?array $cachedApiUsers = null;
+
+    public function dashboard(): void
+    {
+        $this->requireSuperAdmin();
+
+        $res = SuperAdmin::dashboard();
+        if (!empty($res['ok']) && is_array($res['data'] ?? null)) {
+            $data = $res['data'];
+        } else {
+            $this->flash('error', $res['message'] ?? 'Data dashboard tidak dapat dimuat.');
+            $data = $this->emptyDashboard();
+        }
+
+        $users = is_array($data['users'] ?? null) ? $data['users'] : [
+            'total' => 0,
+            'aktif' => 0,
+            'pending' => 0,
+            'ditolak' => 0,
+            'nonaktif' => 0,
+        ];
+        $stats = is_array($data['stats'] ?? null) ? $data['stats'] : [];
+        $lowStock = is_array($data['lowStock'] ?? null) ? $data['lowStock'] : [];
+        $pending = (int) ($users['pending'] ?? 0);
+
+        $notifications = [];
+        if ($pending > 0) {
+            $notifications[] = [
+                'title' => 'Persetujuan akun menunggu',
+                'message' => $pending . ' akun berstatus pending perlu ditinjau.',
+                'href' => '/admin/pengguna.php',
+            ];
+        }
+        foreach ($lowStock as $item) {
+            $stok = (int) ($item['stok'] ?? 0);
+            $notifications[] = [
+                'title' => $stok === 0 ? 'Stok Produk Habis' : 'Peringatan Stok Menipis',
+                'message' => ($item['nama'] ?? 'Menu') . ' memiliki sisa stok ' . $stok . '.',
+                'href' => '/admin/menu.php',
+            ];
+        }
+
+        $firstNotification = $notifications[0] ?? null;
+        $showDashboardNotif = false;
+        if (
+            $firstNotification !== null
+            && empty($_SESSION['gk_dashboard_notif_shown_superadmin'])
+        ) {
+            $showDashboardNotif = true;
+            $_SESSION['gk_dashboard_notif_shown_superadmin'] = true;
+        }
+
+        $this->renderAdmin('admin/dashboard-super', [
+            'pageTitle' => 'Dashboard Super Admin - Go Kantin',
+            'activeNav' => 'dashboard-super',
+            'users' => $users,
+            'rolesCount' => (int) ($data['roles_count'] ?? 0),
+            'stats' => array_merge($this->emptyDashboard()['stats'], $stats),
+            'lowStock' => $lowStock,
+            'categories' => is_array($data['categories'] ?? null) ? $data['categories'] : [],
+            'weeklyRevenue' => is_array($data['weeklyRevenue'] ?? null) ? $data['weeklyRevenue'] : [],
+            'bestsellers' => is_array($data['bestsellers'] ?? null) ? $data['bestsellers'] : [],
+            'queueBadge' => (int) ($data['antrian_aktif'] ?? 0),
+            'notifications' => $notifications,
+            'firstNotification' => $firstNotification,
+            'showDashboardNotif' => $showDashboardNotif,
+        ]);
+    }
+
+    /** @return array<string, mixed> */
+    private function emptyDashboard(): array
+    {
+        return [
+            'users' => [
+                'total' => 0,
+                'aktif' => 0,
+                'pending' => 0,
+                'ditolak' => 0,
+                'nonaktif' => 0,
+            ],
+            'roles_count' => 0,
+            'stats' => [
+                'pendapatan' => 0,
+                'transaksi' => 0,
+                'qris' => 0,
+                'tunai' => 0,
+                'menu_aktif' => 0,
+                'makanan' => 0,
+                'minuman' => 0,
+                'snack' => 0,
+                'stok_menipis' => 0,
+            ],
+            'lowStock' => [],
+            'categories' => [],
+            'weeklyRevenue' => [],
+            'bestsellers' => [],
+            'antrian_aktif' => 0,
+        ];
+    }
 
     public function users(): void
     {

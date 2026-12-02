@@ -8572,6 +8572,48 @@ a.gk-account-meta {
   color: var(--gk-red);
 }
 
+.gk-admin-card.is-warning {
+  background: #fffbeb;
+  border-color: #fde68a;
+}
+
+.gk-admin-card.is-warning .gk-admin-stat-value {
+  color: #b45309;
+}
+
+.gk-admin-head-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  align-items: center;
+}
+
+.gk-admin-quicklinks {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: 0 0 16px;
+}
+
+.gk-admin-quicklink {
+  display: inline-flex;
+  align-items: center;
+  padding: 8px 12px;
+  border-radius: 999px;
+  border: 1px solid var(--gk-border);
+  background: #fff;
+  color: var(--gk-text);
+  text-decoration: none;
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.gk-admin-quicklink:hover {
+  background: rgba(245, 195, 50, 0.14);
+  border-color: rgba(245, 195, 50, 0.55);
+  color: var(--gk-text);
+}
+
 .gk-admin-lowlist {
   margin: 10px 0 0;
   padding: 0;

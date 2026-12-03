@@ -208,3 +208,12 @@ function gk_csrf_valid(): bool
 
     return $token !== '' && hash_equals(gk_csrf_token(), $token);
 }
+
+function gk_mask_email(string $email): string
+{
+    [$name, $domain] = array_pad(explode('@', $email, 2), 2, '');
+    if ($domain === '') {
+        return $email;
+    }
+    return mb_substr($name, 0, 2) . '***@' . $domain;
+}

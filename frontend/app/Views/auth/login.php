@@ -29,9 +29,13 @@ $old = $old ?? [];
       <input type="text" id="login" name="login" value="<?= gk_h($old['login'] ?? '') ?>" required autofocus>
     </div>
     <div class="gk-auth-field">
-      <label for="password">Password</label>
-      <input type="password" id="password" name="password" required>
-    </div>
+  <div class="gk-auth-label-row">
+    <label for="password">Password</label>
+    <a class="gk-auth-forgot"
+       href="/auth/lupa-password.php<?= $isPenjual ? '?intent=penjual' : '' ?>">Lupa password?</a>
+  </div>
+  <input type="password" id="password" name="password" required>
+</div>
     <div class="gk-auth-actions">
       <button type="submit" class="sb-btn">
         <span>Masuk</span>

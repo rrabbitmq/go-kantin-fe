@@ -268,4 +268,98 @@ final class AuthController extends Controller {
             $_SESSION['gk_dashboard_notif_shown_superadmin']
         );
     }
+
+        private function intentFrom(array $src): string
+    {
+        return (($src['intent'] ?? '') === 'penjual') ? 'penjual' : 'pembeli';
+    }
+
+    private function forgotUrl(string $intent): string
+    {
+        return '/auth/lupa-password.php' . ($intent === 'penjual' ? '?intent=penjual' : '');
+    }
+
+    public function showForgotPassword(): void
+    {
+        $this->requireGuest();
+
+        $this->render('auth/lupa-password', [
+            'pageTitle' => 'Lupa Password - Go Kantin',
+            'intent' => $this->intentFrom($_GET),
+            'error' => gk_flash('error'),
+            'sent' => gk_flash('sent'),
+            'old' => gk_flash('old', []),
+        ], 'layouts/auth');
+    }
+
+    public function sendForgotPassword(): void
+    {
+        $this->requireGuest();
+
+        $intent = $this->intentFrom($_POST);
+        $back = $this->forgotUrl($intent);
+        $email = strtolower(trim((string) ($_POST['email'] ?? '')));
+
+        $this->flash('old', ['email' => $email]);
+
+        if (!gk_csrf_valid()) {
+            $this->flash('error', 'Sesi formulir kedaluwarsa. Silakan coba lagi.');
+            $this->redirect($back);
+        }
+        if ($email === '' || !filter_var($email, FILTER_VALIDATE_EMAIL)) {
+            $this->flash('error', 'Masukkan alamat email yang valid.');
+            $this->redirect($back);
+        }
+
+        // >>> FASE 2: panggil ApiClient::post('/password/forgot') di sini <<<
+
+        $this->flash('sent', $email);
+        $this->redirect($back);
+    }
+
+    public function showResetPassword(): void
+    {
+        $this->requireGuest();
+
+        $token = trim((string) ($_GET['token'] ?? ''));
+
+        // FASE 1: token apa pun dianggap valid supaya tampilan bisa dicoba.
+        // >>> FASE 2: ganti dengan pengecekan token ke backend <<<
+        $tokenValid = $token !== '';
+
+        $this->render('auth/reset-password', [
+            'pageTitle' => 'Password Baru - Go Kantin',
+            'token' => $token,
+            'tokenValid' => $tokenValid,
+            'error' => gk_flash('error'),
+        ], 'layouts/auth');
+    }
+
+    public function resetPassword(): void
+    {
+        $this->requireGuest();
+
+        $token = trim((string) ($_POST['token'] ?? ''));
+        $back = '/auth/reset-password.php?token=' . urlencode($token);
+        $password = (string) ($_POST['password'] ?? '');
+        $confirm = (string) ($_POST['password_confirm'] ?? '');
+
+        if (!gk_csrf_valid()) {
+            $this->flash('error', 'Sesi formulir kedaluwarsa. Silakan coba lagi.');
+            $this->redirect($back);
+        }
+        if (strlen($password) < 8) {
+            $this->flash('error', 'Password minimal 8 karakter.');
+            $this->redirect($back);
+        }
+        if ($password !== $confirm) {
+            $this->flash('error', 'Konfirmasi password tidak cocok.');
+            $this->redirect($back);
+        }
+
+        // >>> FASE 2: panggil ApiClient::post('/password/reset') di sini <<<
+
+        $this->flash('success', 'Password berhasil diubah. Silakan login dengan password baru.');
+        $this->redirect('/auth/login.php');
+    }
 }

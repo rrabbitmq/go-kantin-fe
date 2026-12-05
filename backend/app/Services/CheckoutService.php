@@ -189,7 +189,7 @@ if ($metode === 'qris') {
             'email'      => !empty($pembeli['email']) ? $pembeli['email'] : 'pembeli@gokantin.local',
             'phone'      => $pembeli['no_hp'] ?? '',
         ],
-        'enabled_payments' => ['qris'],
+        'enabled_payments' => ['other_qris'],
     ]);
 
     $provider    = 'midtrans';

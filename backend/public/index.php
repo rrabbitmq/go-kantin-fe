@@ -1,4 +1,5 @@
 <?php
+date_default_timezone_set('Asia/Jakarta');
 // Router sederhana: /api/xxx -> routes/api/xxx.php
 require __DIR__ . '/../../env.php';
 load_dotenv(dirname(__DIR__, 2));

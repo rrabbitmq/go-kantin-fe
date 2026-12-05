@@ -164,8 +164,7 @@ final class PosService {
         }
     }
 
-    public static function cariTiket(int $profilId, string $kode): array
-    {
+    public static function cariTiket(int $profilId, string $kode): array  {
         $kode = trim($kode);
         if ($kode === '') {
             throw new HttpException(400, 'Kode tiket wajib diisi.');

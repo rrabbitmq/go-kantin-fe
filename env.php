@@ -1,4 +1,10 @@
 <?php
+$rootPath = is_file(dirname(__DIR__) . '/env.php')
+    ? dirname(__DIR__)
+    : dirname(__DIR__, 2);
+
+require_once $rootPath . '/env.php';
+load_dotenv($rootPath);
 
 /**
  * Membaca file .env dan memasukkan variabel

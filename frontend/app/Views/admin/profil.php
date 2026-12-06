@@ -11,6 +11,9 @@ $username = $old['username'] ?? ($account['username'] ?? '');
 $email = $old['email'] ?? ($account['email'] ?? '');
 $statusAkun = $account['status_akun'] ?? 'aktif';
 $joinedAt = !empty($account['created_at']) ? gk_format_date($account['created_at']) : '-';
+$wajibGanti = !empty($_GET['ganti_password'])
+    || !empty($account['wajib_ganti_password'])
+    || !empty($_SESSION['gk_wajib_ganti_password']);
 ?>
         <div class="gk-admin-page-head">
           <div>
@@ -18,6 +21,12 @@ $joinedAt = !empty($account['created_at']) ? gk_format_date($account['created_at
             <p>Kelola data akun dan keamanan login <?= $isSuperAdmin ? 'super admin' : 'admin stand' ?> kamu.</p>
           </div>
         </div>
+
+        <?php if ($wajibGanti): ?>
+          <div style="background:#fef3c7; border:1px solid #f59e0b; color:#92400e; padding:14px 16px; border-radius:12px; margin-bottom:16px; font-size:0.92rem;">
+            <strong>Perhatian:</strong> Anda masuk menggunakan kata sandi sementara. Silakan segera buat kata sandi baru pada formulir <strong>Ganti Password</strong> di bawah ini.
+          </div>
+        <?php endif; ?>
 
         <section class="gk-admin-card gk-account-hero">
           <div class="gk-user-avatar gk-account-avatar"><?= gk_h(gk_avatar_letter($account['username'] ?? '')) ?></div>
@@ -104,10 +113,12 @@ $joinedAt = !empty($account['created_at']) ? gk_format_date($account['created_at
               <?= gk_csrf_field() ?>
               <input type="hidden" name="action" value="password">
               <div class="gk-account-fields">
-                <div class="gk-account-field">
-                  <label for="profil-current-password">Password saat ini</label>
-                  <input type="password" id="profil-current-password" name="current_password" required autocomplete="current-password">
-                </div>
+                <?php if (!$wajibGanti): ?>
+                  <div class="gk-account-field">
+                    <label for="profil-current-password">Password saat ini</label>
+                    <input type="password" id="profil-current-password" name="current_password" required autocomplete="current-password">
+                  </div>
+                <?php endif; ?>
                 <div class="gk-account-field">
                   <label for="profil-new-password">Password baru</label>
                   <input type="password" id="profil-new-password" name="new_password" required minlength="8" autocomplete="new-password">

@@ -32,6 +32,11 @@ $old = $old ?? [];
       <label for="password">Password</label>
       <input type="password" id="password" name="password" required>
     </div>
+    <div class="text-right mt-1">
+    <a href="/auth/lupa-password.php" class="text-sm font-medium text-amber-600 hover:underline">
+        Lupa Password?
+    </a>
+</div>
     <div class="gk-auth-actions">
       <button type="submit" class="sb-btn">
         <span>Masuk</span>

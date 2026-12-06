@@ -4,10 +4,8 @@ namespace App\Controllers;
 use App\Core\Database;
 use App\Helpers\Response;
 
-final class AuthController
-{
-    public function login(): void
-    {
+final class AuthController {
+    public function login(): void {
         $in    = json_decode(file_get_contents('php://input'), true) ?: [];
         $pdo   = Database::connection();
         $stmt  = $pdo->prepare("SELECT id_user, role, password FROM users WHERE email = :e");

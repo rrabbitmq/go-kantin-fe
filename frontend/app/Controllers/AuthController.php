@@ -53,6 +53,12 @@ final class AuthController extends Controller {
         }
 
         $this->startSession($res['data']);
+
+        if (!empty($_SESSION['gk_wajib_ganti_password'])) {
+            $isAdminOrPenjual = Rbac::hasAnyRole($roles, ['admin_penjual', 'penjual', 'super_admin']);
+            $this->redirect($isAdminOrPenjual ? '/admin/profil.php?ganti_password=1' : '/user/profil.php?ganti_password=1');
+        }
+
         $this->redirect(Auth::redirectPathForRoles());
     }
 
@@ -86,13 +92,13 @@ final class AuthController extends Controller {
             $this->redirect('/auth/register.php');
         }
 
-        if (!preg_match('/^[a-zA-Z0-9._-]{3,50}$/', $username)) {
+        if (!preg_match('/^[a-Z0-9._-]{3,50}$/', $username)) {
             $this->flash('error', 'Username 3–50 karakter (huruf, angka, titik, underscore, strip).');
             $this->redirect('/auth/register.php');
         }
 
-        if ($email !== '' && !filter_var($email, FILTER_VALIDATE_EMAIL)) {
-            $this->flash('error', 'Format email tidak valid.');
+        if (!preg_match('/^[a-zA-Z0-9._%+-]+@gmail\.com$/i', $email)) {
+            $this->flash('error', 'Pendaftaran wajib menggunakan alamat email aktif @gmail.com');
             $this->redirect('/auth/register.php');
         }
 
@@ -183,8 +189,8 @@ final class AuthController extends Controller {
             $error = 'Kategori usaha wajib dipilih.';
         } elseif (!preg_match('/^(\+62|62|0)8[0-9]{8,12}$/', $noHp)) {
             $error = 'Nomor HP tidak valid.';
-        } elseif ($email !== '' && !filter_var($email, FILTER_VALIDATE_EMAIL)) {
-            $error = 'Format email tidak valid.';
+        } elseif (!preg_match('/^[a-Z0-9._%+-]+@gmail\.com$/i', $email)) {
+            $error = 'Pendaftaran wajib menggunakan alamat email aktif @gmail.com';
         } elseif (strlen($password) < 8) {
             $error = 'Password minimal 8 karakter.';
         } elseif ($password !== $passwordConfirm) {
@@ -249,11 +255,47 @@ final class AuthController extends Controller {
         ], 'layouts/auth');
     }
  
+    public function showForgotPassword(): void {
+        $this->requireGuest();
+        $intent = ($_GET['intent'] ?? '') === 'penjual' ? 'penjual' : 'pembeli';
+
+        $this->render('auth/lupa-password', [
+            'pageTitle' => 'Lupa Password - Go Kantin',
+            'intent'    => $intent,
+            'error'     => gk_flash('error'),
+            'success'   => gk_flash('success'),
+            'old'       => gk_flash('old', []),
+        ], 'layouts/auth');
+    }
+
+    public function forgotPassword(): void {
+        $this->requireGuest();
+        $intent = ($_POST['intent'] ?? $_GET['intent'] ?? '') === 'penjual' ? 'penjual' : 'pembeli';
+        $back   = '/auth/lupa-password.php' . ($intent === 'penjual' ? '?intent=penjual' : '');
+        $email  = strtolower(trim((string) ($_POST['email'] ?? '')));
+
+        $this->flash('old', ['email' => $email]);
+
+        if (!preg_match('/^[a-z0-9._%+-]+@gmail\.com$/', $email)) {
+            $this->flash('error', 'Masukkan alamat @gmail.com yang terdaftar.');
+            $this->redirect($back);
+        }
+
+        $res = ApiClient::post('/forgot-password', ['email' => $email]);
+        if (!$res['ok']) {
+            $this->flash('error', $res['message'] ?? 'Gagal memproses permintaan lupa password.');
+            $this->redirect($back);
+        }
+
+        gk_flash('old', []);
+        $this->flash('success', $res['message'] ?? 'Password sementara telah dikirim ke Gmail Anda.');
+        $this->redirect($back);
+    }
+
     /** Simpan hasil login API (token + data user) ke session. */
-    private function startSession(array $data): void
-    {
+    private function startSession(array $data): void {
         $user = $data['user'] ?? [];
- 
+
         Auth::login(
             $user,
             $user['roles'] ?? [],
@@ -261,6 +303,8 @@ final class AuthController extends Controller {
             $data['token'] ?? null,
             (int) ($data['expires_in'] ?? 7200)
         );
+
+        $_SESSION['gk_wajib_ganti_password'] = !empty($user['wajib_ganti_password']);
 
         unset(
             $_SESSION['gk_dashboard_notif_shown'],

@@ -12,11 +12,18 @@ $email = $old['email'] ?? ($account['email'] ?? '');
 $statusAkun = $account['status_akun'] ?? 'aktif';
 $joinedAt = !empty($account['created_at']) ? gk_format_date($account['created_at']) : '-';
 $lastOrder = !empty($summary['pesanan_terakhir']) ? gk_format_order_datetime($summary['pesanan_terakhir']) : 'Belum ada pesanan';
+$wajibGanti = !empty($_GET['ganti_password']) || !empty($account['wajib_ganti_password']) || !empty($_SESSION['gk_wajib_ganti_password']);
 ?>
         <section class="gk-page-head">
           <h1>Profil &amp; Pengaturan</h1>
           <p>Kelola data akun dan keamanan login kamu.</p>
         </section>
+
+        <?php if ($wajibGanti): ?>
+          <div class="gk-account-alert is-error" role="alert" style="background:#fef3c7; border:1px solid #f59e0b; color:#92400e;">
+            <strong>Perhatian:</strong> Anda masuk menggunakan kata sandi sementara. Silakan segera buat kata sandi baru pada formulir <strong>Ganti Password</strong> di bawah ini.
+          </div>
+        <?php endif; ?>
 
         <?php if (!empty($flashSuccess)): ?>
           <div class="gk-account-alert is-success" role="status"><?= gk_h($flashSuccess) ?></div>
@@ -88,10 +95,12 @@ $lastOrder = !empty($summary['pesanan_terakhir']) ? gk_format_order_datetime($su
               <?= gk_csrf_field() ?>
               <input type="hidden" name="action" value="password">
               <div class="gk-account-fields">
+                <?php if (!$wajibGanti): ?>
                 <div class="gk-account-field">
                   <label for="profil-current-password">Password saat ini</label>
                   <input type="password" id="profil-current-password" name="current_password" required autocomplete="current-password">
                 </div>
+                <?php endif; ?>
                 <div class="gk-account-field">
                   <label for="profil-new-password">Password baru</label>
                   <input type="password" id="profil-new-password" name="new_password" required minlength="8" autocomplete="new-password">

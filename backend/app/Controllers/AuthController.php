@@ -7,82 +7,124 @@ use App\Services\MailerService;
 
 final class AuthController {
     public function login(): void {
-        $in    = json_decode(file_get_contents('php://input'), true) ?: [];
-        $pdo   = Database::connection();
-        $stmt  = $pdo->prepare("SELECT id_user, role, password FROM users WHERE email = :e");
-        $stmt->execute([':e' => (string) ($in['email'] ?? '')]);
-        $user = $stmt->fetch(\PDO::FETCH_ASSOC);
-
-        $isNormalLogin = password_verify($passwordInput, (string) $user['password_hash']);
-$isTempLogin   = false;
-
-if (!$isNormalLogin && !empty($user['temp_password_hash'])) {
-    $notExpired = empty($user['temp_password_expires']) || strtotime($user['temp_password_expires']) >= time();
-    if ($notExpired && password_verify($passwordInput, (string) $user['temp_password_hash'])) {
-        $isTempLogin = true;
-    }
-}
-
-if (!$isNormalLogin && !$isTempLogin) {
-    // Password salah -> kembalikan pesan gagal login
-}
-
-// Jika login memakai password sementara:
-// 1. Langsung hanguskan (NULL) agar tidak bisa dipakai kedua kalinya
-// 2. Tandai wajib_ganti_password = true agar diarahkan ke halaman Profil
-if ($isTempLogin) {
-    $clearStmt = $pdo->prepare(
-        'UPDATE users
-         SET temp_password_hash = NULL,
-             temp_password_expires = NULL,
-             wajib_ganti_password = true
-         WHERE id_user = :id'
-    );
-    $clearStmt->execute([':id' => $user['id_user']]);
-}
-
-        if (!$user || !password_verify((string) ($in['password'] ?? ''), $user['password'])) {
-            Response::json(['ok' => false, 'message' => 'Email atau password salah.'], 401);
-            return;
-        }
-
-        $token = bin2hex(random_bytes(32));
-        $pdo->prepare("INSERT INTO api_tokens (id_user, token_hash, expires_at)
-                       VALUES (:u, :h, CURRENT_TIMESTAMP, INTERVAL '1 DAY'))")
-            ->execute([':u' => $user['id_user'], ':h' => hash('sha256', $token)]);
-
-        Response::json(['ok' => true, 'data' => [
-            'token' => $token,
-            'user'  => ['id' => $user['id_user'], 'role' => $user['role']],
-        ]]);
-    }
-
-    public static function forgotPassword(): void {
         date_default_timezone_set('Asia/Jakarta');
-        $input     = json_decode(file_get_contents('php://input'), true) ?: $_POST;
-        $email  = strtolower(trim((string) ($input['email'] ?? '')));
+        $in            = json_decode(file_get_contents('php://input'), true) ?: $_POST;
+        $loginInput    = trim((string) ($in['login'] ?? $in['email'] ?? ''));
+        $passwordInput = (string) ($in['password'] ?? '');
 
-        if (!preg_match('/^[a-z0-9._%+-]+gmail\.com$/', $email)) {
-            Response::json(['ok' => false, 'message' => 'Masukkan alamat @gmail.com yang terdaftar'], 422);
+        if ($loginInput === '' || $passwordInput === '') {
+            Response::json(['ok' => false, 'message' => 'Username/email dan password wajib diisi.'], 422);
             return;
         }
 
-        $pdo = Database::connection();
-        $stmt = $pdo->prepare('SELECT id_user, username, email, staus_akun FROM users WHERE LOWER(email) = :e LIMIT 1');
-        $stmt->execute([':e' => $email]);
+        $pdo  = Database::connection();
+        $stmt = $pdo->prepare(
+            'SELECT id_user, username, email, password_hash, status_akun,
+                    temp_password_hash, temp_password_expires, COALESCE(wajib_ganti_password, false) AS wajib_ganti_password
+             FROM users
+             WHERE LOWER(username) = LOWER(:l) OR LOWER(email) = LOWER(:l)
+             LIMIT 1'
+        );
+        $stmt->execute([':l' => $loginInput]);
         $user = $stmt->fetch(\PDO::FETCH_ASSOC);
 
         if (!$user) {
-            Response::json(['ok' => false, 'message' => 'Alamat Gmail tersebut tidak terdaftar di Go Kantin'], 404);
+            Response::json(['ok' => false, 'message' => 'Username/email atau password salah.'], 401);
+            return;
+        }
+
+        $isNormalLogin = !empty($user['password_hash']) && password_verify($passwordInput, (string) $user['password_hash']);
+        $isTempLogin   = false;
+
+        if (!$isNormalLogin && !empty($user['temp_password_hash'])) {
+            $notExpired = empty($user['temp_password_expires']) || strtotime((string) $user['temp_password_expires']) >= time();
+            if ($notExpired && password_verify($passwordInput, (string) $user['temp_password_hash'])) {
+                $isTempLogin = true;
+            }
+        }
+
+        if (!$isNormalLogin && !$isTempLogin) {
+            Response::json(['ok' => false, 'message' => 'Username/email atau password salah.'], 401);
             return;
         }
 
         if (($user['status_akun'] ?? 'aktif') !== 'aktif') {
-            Response::json(['ok' => false, 'message' => 'Akun Anda belum aktif atau sedang dinonaktifkan'], 403);
+            Response::json(['ok' => false, 'message' => 'Akun belum aktif atau dinonaktifkan.'], 403);
             return;
         }
 
-        // Buat password sementara 8 karakter (berlaku 30 menit & hanya 1x pakai)
+        $wajibGanti = filter_var($user['wajib_ganti_password'] ?? false, FILTER_VALIDATE_BOOLEAN);
+
+        if ($isTempLogin) {
+            $wajibGanti = true;
+            $pdo->prepare(
+                'UPDATE users
+                 SET temp_password_hash = NULL,
+                     temp_password_expires = NULL,
+                     wajib_ganti_password = true,
+                     updated_at = NOW()
+                 WHERE id_user = :id'
+            )->execute([':id' => (int) $user['id_user']]);
+        }
+
+        $roleStmt = $pdo->prepare(
+            'SELECT r.nama_role
+             FROM user_roles ur
+             JOIN roles r ON r.id_role = ur.id_role
+             WHERE ur.id_user = :id'
+        );
+        $roleStmt->execute([':id' => (int) $user['id_user']]);
+        $roles = $roleStmt->fetchAll(\PDO::FETCH_COLUMN) ?: [];
+
+        $token = bin2hex(random_bytes(32));
+        $pdo->prepare(
+            "INSERT INTO api_tokens (id_user, token_hash, expires_at)
+             VALUES (:u, :h, CURRENT_TIMESTAMP + INTERVAL '1 DAY')"
+        )->execute([
+            ':u' => (int) $user['id_user'],
+            ':h' => hash('sha256', $token),
+        ]);
+
+        Response::json([
+            'ok'   => true,
+            'data' => [
+                'token' => $token,
+                'user'  => [
+                    'id_user'              => (int) $user['id_user'],
+                    'username'             => $user['username'],
+                    'email'                => $user['email'],
+                    'roles'                => $roles,
+                    'wajib_ganti_password' => $wajibGanti,
+                ],
+            ],
+        ]);
+    }
+
+    public static function forgotPassword(): void {
+        date_default_timezone_set('Asia/Jakarta');
+        $input = json_decode(file_get_contents('php://input'), true) ?: $_POST;
+        $email = strtolower(trim((string) ($input['email'] ?? '')));
+
+        if (!preg_match('/^[a-z0-9._%+-]+@gmail\.com$/', $email)) {
+            Response::json(['ok' => false, 'message' => 'Masukkan alamat @gmail.com yang terdaftar.'], 422);
+            return;
+        }
+
+        $pdo  = Database::connection();
+        $stmt = $pdo->prepare('SELECT id_user, username, email, status_akun FROM users WHERE LOWER(email) = :e LIMIT 1');
+        $stmt->execute([':e' => $email]);
+        $user = $stmt->fetch(\PDO::FETCH_ASSOC);
+
+        if (!$user) {
+            Response::json(['ok' => false, 'message' => 'Alamat Gmail tersebut tidak terdaftar di Go Kantin.'], 404);
+            return;
+        }
+
+        if (($user['status_akun'] ?? 'aktif') !== 'aktif') {
+            Response::json(['ok' => false, 'message' => 'Akun Anda belum aktif atau sedang dinonaktifkan.'], 403);
+            return;
+        }
+
         $tempPassword = strtoupper(substr(bin2hex(random_bytes(4)), 0, 8));
         $tempHash     = password_hash($tempPassword, PASSWORD_BCRYPT);
 

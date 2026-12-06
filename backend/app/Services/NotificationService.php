@@ -203,4 +203,30 @@ final class NotificationService {
             error_log('[NotificationService::notifyStockAlert] ' . $e->getMessage());
         }
     }
+    /**
+     * 6. Pengingat pembayaran QRIS yang masih pending setelah 5 menit -> ke Pembeli
+     */
+    public static function notifyQrisReminder(array $pembeli, array $transaksi): void {
+        try {
+            $idPembeli   = (int) ($pembeli['id_user'] ?? $pembeli['id'] ?? 0);
+            $namaPembeli = htmlspecialchars((string) ($pembeli['username'] ?? $pembeli['nama'] ?? 'Pembeli'));
+            if ($idPembeli < 1) {
+                return;
+            }
+
+            $kode  = htmlspecialchars((string) $transaksi['kode_transaksi']);
+            $total = number_format((float) $transaksi['total_harga'], 0, ',', '.');
+
+            $title = "Pengingat Pembayaran QRIS - Pesanan #{$kode}";
+            $body  = "
+                <p>Halo <strong>{$namaPembeli}</strong>,</p>
+                <p>Pesanan <strong>#{$kode}</strong> sebesar <strong>Rp {$total}</strong> masih menunggu pembayaran QRIS.</p>
+                <p>Segera selesaikan pemindaian kode QRIS di halaman riwayat pesanan Go Kantin sebelum batas waktu pembayaran berakhir dan pesanan dibatalkan otomatis.</p>
+            ";
+
+            self::notifyUser($idPembeli, $title, $body, true);
+        } catch (\Throwable $e) {
+            error_log('[NotificationService::notifyQrisReminder] ' . $e->getMessage());
+        }
+    }
 }

@@ -226,7 +226,22 @@ if ($metode === 'qris') {
             $pdo->prepare('DELETE FROM detail_keranjang WHERE id_keranjang = :k')
                 ->execute([':k' => $idKeranjang]);
  
-            $pdo->commit();
+        $pdo->commit();
+
+            // Kirim notifikasi pesanan dibuat (non-blocking setelah commit)
+            $uStmt = $pdo->prepare('SELECT id_user, username, email FROM users WHERE id_user = :u LIMIT 1');
+            $uStmt->execute([':u' => $userId]);
+            $pembeliRow = $uStmt->fetch(\PDO::FETCH_ASSOC);
+
+            if ($pembeliRow) {
+                foreach ($hasil as $trxItem) {
+                    NotificationService::notifyOrderCreated($pembeliRow, [
+                        'kode_transaksi'    => $trxItem['order_code'],
+                        'total_harga'       => $trxItem['total_amount'],
+                        'metode_pembayaran' => $trxItem['metode'],
+                    ]);
+                }
+            }
  
             return $hasil;
         } catch (\Throwable $e) {

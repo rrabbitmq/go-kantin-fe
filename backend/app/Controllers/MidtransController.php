@@ -12,8 +12,7 @@ final class MidtransController
      * POST /api/midtrans/notification
      * Endpoint publik khusus menerima webhook dari server Midtrans (tanpa AuthMiddleware).
      */
-    public static function notification(array $payload): void
-    {
+    public static function notification(array $payload): void {
         $orderId     = (string) ($payload['order_id'] ?? '');
         $statusCode  = (string) ($payload['status_code'] ?? '');
         // Gunakan gross_amount apa adanya (string desimal dari Midtrans, mis. "15000.00")
@@ -33,7 +32,7 @@ final class MidtransController
 
         try {
             $stmt = $pdo->prepare(
-                'SELECT id_transaksi, id_pembeli, status_transaksi
+                'SELECT id_transaksi, id_pembeli, id_profil_penjual, total_harga, status_transaksi
                  FROM transaksi
                  WHERE kode_transaksi = :kode
                  FOR UPDATE'
@@ -152,7 +151,42 @@ final class MidtransController
             }
 
             $pdo->commit();
+            $pdo->commit();
+
+            // Ambil data pembeli & penjual untuk notifikasi email
+            $pStmt = $pdo->prepare('SELECT id_user, username, email FROM users WHERE id_user = :id LIMIT 1');
+            $pStmt->execute([':id' => (int) $trx['id_pembeli']]);
+            $pembeli = $pStmt->fetch(\PDO::FETCH_ASSOC) ?: null;
+
+            $sStmt = $pdo->prepare(
+                'SELECT u.id_user, u.username, u.email
+                 FROM profil_penjual pp
+                 JOIN users u ON u.id_user = pp.id_user
+                 WHERE pp.id_profil_penjual = :pp
+                 LIMIT 1'
+            );
+            $sStmt->execute([':pp' => (int) $trx['id_profil_penjual']]);
+            $penjual = $sStmt->fetch(\PDO::FETCH_ASSOC) ?: null;
+
+            $trxPayload = [
+                'kode_transaksi' => $orderId,
+                'total_harga'    => $trx['total_harga'],
+            ];
+
+            if ($trxStatus === 'settlement' || ($trxStatus === 'capture' && $fraudStatus === 'accept')) {
+                if ($pembeli && $penjual) {
+                    NotificationService::notifyPaymentSuccess($pembeli, $penjual, $trxPayload);
+                }
+            } elseif (in_array($trxStatus, ['deny', 'cancel', 'expire'], true)) {
+                if ($pembeli) {
+                    NotificationService::notifyPaymentExpired($pembeli, $trxPayload);
+                }
+            }
+
             Response::json(['ok' => true, 'message' => 'Notifikasi diproses.'], 200);
+            Response::json(['ok' => true, 'message' => 'Notifikasi diproses.'], 200);
+
+           
         } catch (\Throwable $e) {
             if ($pdo->inTransaction()) {
                 $pdo->rollBack();

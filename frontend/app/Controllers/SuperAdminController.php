@@ -2,41 +2,166 @@
 
 namespace App\Controllers;
 
+use App\Core\ApiClient;
 use App\Core\Auth;
 use App\Core\Controller;
 use App\Core\Database;
 use App\Models\Role;
+use App\Models\SuperAdmin;
 use App\Models\User;
 
 final class SuperAdminController extends Controller
 {
     private const USERS_PATH = '/admin/pengguna.php';
     private const ROLES_PATH = '/admin/hak-akses.php';
+    private const DASHBOARD_PATH = '/admin/dashboard-super.php';
+
+    /** @var array<int, array<string, mixed>>|null */
+    private ?array $cachedApiUsers = null;
+
+    public function dashboard(): void
+    {
+        $this->requireSuperAdmin();
+
+        $res = SuperAdmin::dashboard();
+        if (!empty($res['ok']) && is_array($res['data'] ?? null)) {
+            $data = $res['data'];
+        } else {
+            $this->flash('error', $res['message'] ?? 'Data dashboard tidak dapat dimuat.');
+            $data = $this->emptyDashboard();
+        }
+
+        $users = is_array($data['users'] ?? null) ? $data['users'] : [
+            'total' => 0,
+            'aktif' => 0,
+            'pending' => 0,
+            'ditolak' => 0,
+            'nonaktif' => 0,
+        ];
+        $stats = is_array($data['stats'] ?? null) ? $data['stats'] : [];
+        $lowStock = is_array($data['lowStock'] ?? null) ? $data['lowStock'] : [];
+        $pending = (int) ($users['pending'] ?? 0);
+
+        $notifications = [];
+        if ($pending > 0) {
+            $notifications[] = [
+                'title' => 'Persetujuan akun menunggu',
+                'message' => $pending . ' akun berstatus pending perlu ditinjau.',
+                'href' => '/admin/pengguna.php',
+            ];
+        }
+        foreach ($lowStock as $item) {
+            $stok = (int) ($item['stok'] ?? 0);
+            $notifications[] = [
+                'title' => $stok === 0 ? 'Stok Produk Habis' : 'Peringatan Stok Menipis',
+                'message' => ($item['nama'] ?? 'Menu') . ' memiliki sisa stok ' . $stok . '.',
+                'href' => '/admin/menu.php',
+            ];
+        }
+
+        $firstNotification = $notifications[0] ?? null;
+        $showDashboardNotif = false;
+        if (
+            $firstNotification !== null
+            && empty($_SESSION['gk_dashboard_notif_shown_superadmin'])
+        ) {
+            $showDashboardNotif = true;
+            $_SESSION['gk_dashboard_notif_shown_superadmin'] = true;
+        }
+
+        $this->renderAdmin('admin/dashboard-super', [
+            'pageTitle' => 'Dashboard Super Admin - Go Kantin',
+            'activeNav' => 'dashboard-super',
+            'users' => $users,
+            'rolesCount' => (int) ($data['roles_count'] ?? 0),
+            'stats' => array_merge($this->emptyDashboard()['stats'], $stats),
+            'lowStock' => $lowStock,
+            'categories' => is_array($data['categories'] ?? null) ? $data['categories'] : [],
+            'weeklyRevenue' => is_array($data['weeklyRevenue'] ?? null) ? $data['weeklyRevenue'] : [],
+            'bestsellers' => is_array($data['bestsellers'] ?? null) ? $data['bestsellers'] : [],
+            'queueBadge' => (int) ($data['antrian_aktif'] ?? 0),
+            'notifications' => $notifications,
+            'firstNotification' => $firstNotification,
+            'showDashboardNotif' => $showDashboardNotif,
+        ]);
+    }
+
+    /** @return array<string, mixed> */
+    private function emptyDashboard(): array
+    {
+        return [
+            'users' => [
+                'total' => 0,
+                'aktif' => 0,
+                'pending' => 0,
+                'ditolak' => 0,
+                'nonaktif' => 0,
+            ],
+            'roles_count' => 0,
+            'stats' => [
+                'pendapatan' => 0,
+                'transaksi' => 0,
+                'qris' => 0,
+                'tunai' => 0,
+                'menu_aktif' => 0,
+                'makanan' => 0,
+                'minuman' => 0,
+                'snack' => 0,
+                'stok_menipis' => 0,
+            ],
+            'lowStock' => [],
+            'categories' => [],
+            'weeklyRevenue' => [],
+            'bestsellers' => [],
+            'antrian_aktif' => 0,
+        ];
+    }
 
     public function users(): void
     {
         $this->requireSuperAdmin();
 
+        $users = [];
+        $roles = [];
+        $token = $this->apiToken();
+
+        if ($token !== null) {
+            $res = ApiClient::get('/superadmin/users', $token);
+            if (!empty($res['ok']) && is_array($res['data'] ?? null)) {
+                $users = (array) ($res['data']['users'] ?? []);
+                $roles = (array) ($res['data']['roles'] ?? []);
+                $this->cachedApiUsers = $users;
+            } else {
+                $this->flash('error', $res['message'] ?? 'Gagal memuat daftar pengguna dari server.');
+            }
+        } elseif (Database::available()) {
+            $users = User::allWithRoles();
+            $roles = Role::all();
+            $this->cachedApiUsers = $users;
+        }
+
         $this->renderAdmin('admin/pengguna', [
-            'pageTitle' => 'Manajemen Pengguna - Go Kantin',
-            'activeNav' => 'pengguna',
-            'users' => User::allWithRoles(),
-            'roles' => Role::all(),
-            'statuses' => User::STATUSES,
+            'pageTitle'     => 'Manajemen Pengguna - Go Kantin',
+            'activeNav'     => 'pengguna',
+            'users'         => $users,
+            'roles'         => $roles,
+            'statuses'      => User::STATUSES,
             'currentUserId' => Auth::id(),
-            'old' => gk_flash('old'),
+            'old'           => gk_flash('old'),
         ]);
     }
 
     public function handleUsers(): void
     {
         $this->requireSuperAdmin();
-        $this->guardPost(self::USERS_PATH);
+        if (!gk_csrf_valid()) {
+            $this->fail(self::USERS_PATH, 'Sesi formulir kedaluwarsa. Silakan coba lagi.');
+        }
 
         match ($_POST['action'] ?? '') {
-            'save' => $this->saveUser(),
+            'save'   => $this->saveUser(),
             'delete' => $this->deleteUser(),
-            default => $this->fail(self::USERS_PATH, 'Aksi tidak dikenal.'),
+            default  => $this->fail(self::USERS_PATH, 'Aksi tidak dikenal.'),
         };
     }
 
@@ -45,12 +170,12 @@ final class SuperAdminController extends Controller
         $this->requireSuperAdmin();
 
         $this->renderAdmin('admin/hak-akses', [
-            'pageTitle' => 'Hak Akses - Go Kantin',
-            'activeNav' => 'hak-akses',
-            'roles' => Role::all(),
-            'permissions' => Role::allPermissions(),
-            'permissionMap' => Role::permissionMap(),
-            'builtInRoles' => Role::BUILT_IN,
+            'pageTitle'     => 'Hak Akses - Go Kantin',
+            'activeNav'     => 'hak-akses',
+            'roles'         => Database::available() ? Role::all() : [],
+            'permissions'   => Database::available() ? Role::allPermissions() : [],
+            'permissionMap' => Database::available() ? Role::permissionMap() : [],
+            'builtInRoles'  => Role::BUILT_IN,
         ]);
     }
 
@@ -63,89 +188,48 @@ final class SuperAdminController extends Controller
             'permissions' => $this->savePermissions(),
             'create_role' => $this->createRole(),
             'delete_role' => $this->deleteRole(),
-            default => $this->fail(self::ROLES_PATH, 'Aksi tidak dikenal.'),
+            default       => $this->fail(self::ROLES_PATH, 'Aksi tidak dikenal.'),
         };
     }
 
     private function saveUser(): void
     {
-        $idUser = (int) ($_POST['id_user'] ?? 0);
-        $isEdit = $idUser > 0;
+        $idUser   = (int) ($_POST['id_user'] ?? 0);
+        $isEdit   = $idUser > 0;
         $username = trim((string) ($_POST['username'] ?? ''));
-        $email = trim((string) ($_POST['email'] ?? ''));
+        $email    = trim((string) ($_POST['email'] ?? ''));
         $password = (string) ($_POST['password'] ?? '');
-        $status = (string) ($_POST['status_akun'] ?? '');
-        $roleIds = array_map('intval', (array) ($_POST['roles'] ?? []));
+        $status   = (string) ($_POST['status_akun'] ?? '');
+        $roleIds  = array_map('intval', (array) ($_POST['roles'] ?? []));
 
         $this->flash('old', [
-            'id_user' => $idUser,
-            'username' => $username,
-            'email' => $email,
+            'id_user'     => $idUser,
+            'username'    => $username,
+            'email'       => $email,
             'status_akun' => $status,
-            'roles' => $roleIds,
+            'roles'       => $roleIds,
         ]);
 
-        if ($isEdit && !User::findById($idUser)) {
-            $this->fail(self::USERS_PATH, 'Pengguna tidak ditemukan.');
+        $token = $this->apiToken();
+        if ($token === null) {
+            $this->fail(self::USERS_PATH, 'Sesi API tidak ditemukan. Silakan login ulang.');
         }
 
-        if (!preg_match('/^[a-zA-Z0-9._-]{3,50}$/', $username)) {
-            $this->fail(self::USERS_PATH, 'Username 3–50 karakter (huruf, angka, titik, underscore, strip).');
-        }
+        $res = ApiClient::post('/superadmin/users', [
+            'id_user'     => $idUser,
+            'username'    => $username,
+            'email'       => $email,
+            'password'    => $password,
+            'status_akun' => $status,
+            'roles'       => $roleIds,
+        ], $token);
 
-        if ($email !== '' && !filter_var($email, FILTER_VALIDATE_EMAIL)) {
-            $this->fail(self::USERS_PATH, 'Format email tidak valid.');
-        }
-
-        if ((!$isEdit || $password !== '') && strlen($password) < 8) {
-            $this->fail(self::USERS_PATH, 'Password minimal 8 karakter.');
-        }
-
-        if (!in_array($status, User::STATUSES, true)) {
-            $this->fail(self::USERS_PATH, 'Status akun tidak valid.');
-        }
-
-        $roleIds = Role::existingIds($roleIds);
-        if (!$roleIds) {
-            $this->fail(self::USERS_PATH, 'Pilih minimal satu role.');
-        }
-
-        if (User::usernameTakenByOther($username, $idUser)) {
-            $this->fail(self::USERS_PATH, 'Username sudah digunakan.');
-        }
-
-        if ($email !== '' && User::emailTakenByOther($email, $idUser)) {
-            $this->fail(self::USERS_PATH, 'Email sudah digunakan.');
-        }
-
-        $isSelf = $isEdit && $idUser === Auth::id();
-        if ($isSelf) {
-            $roleNames = array_column(array_filter(
-                Role::all(),
-                fn ($r) => in_array((int) $r['id_role'], $roleIds, true)
-            ), 'nama_role');
-
-            if (!in_array('super_admin', $roleNames, true) || $status !== 'aktif') {
-                $this->fail(self::USERS_PATH, 'Akun Anda sendiri harus tetap aktif dan memiliki role super_admin.');
-            }
-        }
-
-        try {
-            if ($isEdit) {
-                User::update($idUser, $username, $email, $password, $status, $roleIds);
-            } else {
-                User::create($username, $email, $password, $status, $roleIds);
-            }
-        } catch (\Throwable $e) {
-            $this->fail(self::USERS_PATH, 'Gagal menyimpan pengguna.');
-        }
-
-        if ($isSelf) {
-            Auth::login(User::findById($idUser), User::rolesForUser($idUser), User::permissionsForUser($idUser));
+        if (empty($res['ok'])) {
+            $this->fail(self::USERS_PATH, $res['message'] ?? 'Gagal menyimpan pengguna.');
         }
 
         gk_flash('old');
-        $this->flash('success', $isEdit ? "Pengguna {$username} diperbarui." : "Pengguna {$username} ditambahkan.");
+        $this->flash('success', $res['message'] ?? ($isEdit ? "Pengguna {$username} diperbarui." : "Pengguna {$username} ditambahkan."));
         $this->redirect(self::USERS_PATH);
     }
 
@@ -153,25 +237,21 @@ final class SuperAdminController extends Controller
     {
         $idUser = (int) ($_POST['id_user'] ?? 0);
 
-        if ($idUser === Auth::id()) {
+        if ($idUser === (int) Auth::id()) {
             $this->fail(self::USERS_PATH, 'Anda tidak dapat menghapus akun sendiri.');
         }
 
-        $user = User::findById($idUser);
-        if (!$user) {
-            $this->fail(self::USERS_PATH, 'Pengguna tidak ditemukan.');
+        $token = $this->apiToken();
+        if ($token === null) {
+            $this->fail(self::USERS_PATH, 'Sesi API tidak ditemukan. Silakan login ulang.');
         }
 
-        try {
-            User::delete($idUser);
-        } catch (\PDOException $e) {
-            $message = $e->getCode() === '23503'
-                ? "Pengguna {$user['username']} masih memiliki data transaksi/profil penjual. Ubah statusnya menjadi nonaktif."
-                : 'Gagal menghapus pengguna.';
-            $this->fail(self::USERS_PATH, $message);
+        $res = ApiClient::request('DELETE', '/superadmin/users?id=' . $idUser, [], $token);
+        if (empty($res['ok'])) {
+            $this->fail(self::USERS_PATH, $res['message'] ?? 'Gagal menghapus pengguna.');
         }
 
-        $this->flash('success', "Pengguna {$user['username']} dihapus.");
+        $this->flash('success', $res['message'] ?? 'Pengguna dihapus.');
         $this->redirect(self::USERS_PATH);
     }
 
@@ -250,9 +330,65 @@ final class SuperAdminController extends Controller
         $this->redirect(self::ROLES_PATH);
     }
 
+    private function apiToken(): ?string
+    {
+        return Auth::token();
+    }
+
+    protected function renderAdmin(string $view, array $data): void
+    {
+        $data['currentUser'] = $data['currentUser'] ?? $this->currentUserForLayout();
+        if (!isset($data['standMeta'])) {
+            $data['standMeta'] = [
+                'nama'        => 'Sistem Go Kantin',
+                'lokasi'      => 'Panel Super Admin',
+                'jam'         => '08.00 - 15.00 WIB',
+                'status_buka' => true,
+                'role_label'  => 'Super Admin',
+            ];
+        }
+        $data['queueBadge'] = (int) ($data['queueBadge'] ?? 0);
+
+        if (!isset($data['notifications'])) {
+            $notifications = [];
+
+            if (is_array($this->cachedApiUsers)) {
+                $inactiveCount = count(array_filter(
+                    $this->cachedApiUsers,
+                    static fn (array $u): bool => ($u['status_akun'] ?? '') !== 'aktif'
+                ));
+                if ($inactiveCount > 0) {
+                    $notifications[] = [
+                        'title'   => 'Akun Pengguna Nonaktif',
+                        'message' => "Terdapat {$inactiveCount} akun berstatus nonaktif/menunggu persetujuan.",
+                        'href'    => '/admin/pengguna.php',
+                    ];
+                }
+            } elseif (Auth::token() !== null) {
+                $notifRes = ApiClient::get('/notifikasi', Auth::token());
+                if (!empty($notifRes['ok']) && is_array($notifRes['data'] ?? null)) {
+                    $notifications = $notifRes['data'];
+                }
+            }
+
+            $data['notifications'] = $notifications;
+            $data['firstNotification'] = $notifications[0] ?? null;
+
+            $showPopup = false;
+            if ($data['firstNotification'] !== null && empty($_SESSION['gk_dashboard_notif_shown_superadmin'])) {
+                $showPopup = true;
+                $_SESSION['gk_dashboard_notif_shown_superadmin'] = true;
+            }
+            $data['showDashboardNotif'] = $showPopup;
+        }
+
+        $data['notifCount'] = count($data['notifications']);
+        parent::renderAdmin($view, $data);
+    }
+
     private function requireSuperAdmin(): void
     {
-        $this->requireRole('super_admin');
+        $this->requirePermission('user.kelola');
     }
 
     private function guardPost(string $back): void

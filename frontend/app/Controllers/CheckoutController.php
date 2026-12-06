@@ -9,7 +9,7 @@ use App\Models\Transaksi;
  
 final class CheckoutController extends Controller {
     public function index(): void {
-        $this->requireRole('pembeli');
+        $this->requirePermission('pesanan.buat');
 
         $summary = Keranjang::summary();
         $cartItems = $summary['items'];
@@ -25,8 +25,6 @@ final class CheckoutController extends Controller {
         $currentQueue = $currentSlot ? (int) $currentSlot['queue_count'] : 0;
  
         $subtotal = $summary['subtotal'];
-        $shipping = $summary['biaya_layanan'];
-        $total = $subtotal + $shipping;
  
         $this->render('pembeli/checkout', [
             'pageTitle' => 'Checkout - Go Kantin',
@@ -39,14 +37,13 @@ final class CheckoutController extends Controller {
             'queueThreshold' => $queueThreshold,
             'currentQueue' => $currentQueue,
             'subtotal' => $subtotal,
-            'shipping' => $shipping,
-            'total' => $total,
+            'total' => $subtotal,
         ]);
     }
  
     /** Membuat pesanan dari keranjang (POST /user/checkout.php, field opsional: catatan). */
     public function store(): void {
-        $this->requireRole('pembeli');
+        $this->requirePermission('pesanan.buat');
  
         // Textarea di form bernama "note"
         $note = trim((string) ($_POST['note'] ?? ($_POST['catatan'] ?? '')));
@@ -78,8 +75,12 @@ final class CheckoutController extends Controller {
         }
  
         $orders = $res['data']['orders'] ?? [];
+        if (!empty($orders[0]['snap_token'])) {
+            $_SESSION['auto_snap_token'] = (string) $orders[0]['snap_token'];
+        }
+
         $this->flash('success', 'Pesanan berhasil dibuat.');
- 
+
         // Satu penjual = satu pesanan -> langsung ke status. Beberapa penjual -> ke riwayat.
         $this->redirect(count($orders) === 1
             ? '/user/status-pesanan.php?id=' . (int) $orders[0]['id']

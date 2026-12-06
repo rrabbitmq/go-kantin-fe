@@ -60,17 +60,7 @@
                           <div class="sb-total-title">Subtotal:</div>
                         </div>
                         <div class="col-5 col-sm-4">
-                          <div class="sb-price-1 text-right"><?= gk_h(gk_format_rupiah($subtotal, true)) ?></div>
-                        </div>
-                      </div>
-                    </div>
-                    <div class="sb-sum">
-                      <div class="row">
-                        <div class="col-7 col-sm-8">
-                          <div class="sb-total-title">Biaya layanan:</div>
-                        </div>
-                        <div class="col-5 col-sm-4">
-                          <div class="sb-price-1 text-right"><?= gk_h(gk_format_rupiah($shipping, true)) ?></div>
+                          <div class="sb-price-1 text-right"><?= gk_h(gk_format_rupiah($total, true)) ?></div>
                         </div>
                       </div>
                     </div>
@@ -92,7 +82,7 @@
                       </span>
                       <span>Lanjut belanja</span>
                     </a>
-                    <?php if ($cartItems): ?>
+                    <?php if (!empty($cartItems)): ?>
                     <a href="/user/checkout.php" class="sb-btn sb-m-0">
                       <span class="sb-icon">
                         <img src="/img/ui/icons/arrow.svg" alt="icon">

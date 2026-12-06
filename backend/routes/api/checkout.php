@@ -13,12 +13,12 @@ if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
     jsonResponse(405, ['message' => 'Method tidak diizinkan']);
 }
  
-$auth    = requireRole('pembeli');
+$auth    = requirePermission('pesanan.buat');
 $userId = (int) $auth['sub'];
 $in     = getInput();
-$catatan = is_string($input['catatan'] ?? null) ? trim($input['catatan']) : '';
-$metode  = is_string($input['metode_bayar'] ?? null) ? strtolower(trim($input['metode_bayar'])) : 'tunai';
-$slot    = is_string($input['slot'] ?? null) ? trim($input['slot']) : 'now';
+$catatan = is_string($in['catatan'] ?? null) ? trim($in['catatan']) : '';
+$metode  = is_string($in['metode_bayar'] ?? null) ? strtolower(trim($in['metode_bayar'])) : 'tunai';
+$slot    = is_string($in['slot'] ?? null) ? trim($in['slot']) : 'now';
  
 if (strlen($catatan) > 500) {
     jsonResponse(400, ['message' => 'Validasi gagal', 'errors' => ['catatan' => 'Catatan maksimal 500 karakter.']]);

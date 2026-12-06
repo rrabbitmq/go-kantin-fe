@@ -1,7 +1,6 @@
 <?php
 use App\Core\HttpException;
 use App\Models\Keranjang;
-use App\Services\CheckoutService;
  
 require_once __DIR__ . '/../../config/response.php';
 require_once __DIR__ . '/../../config/cors.php';
@@ -11,7 +10,7 @@ require_once __DIR__ . '/../../config/auth.php';
 handleCors();
  
 
-$auth   = requireRole('pembeli');
+$auth   = requirePermission('keranjang.kelola');
 $userId = (int) $auth['sub'];
 $method = $_SERVER['REQUEST_METHOD'];
  
@@ -22,8 +21,7 @@ $ringkasan = static function () use ($userId): array {
         'items'    => $items,
         'jumlah'   => (int) array_sum(array_column($items, 'quantity')),
         'subtotal' => (float) array_sum(array_column($items, 'line_total')),
-        // biaya layanan dikenakan per pesanan (satu pesanan = satu penjual)
-        'biaya_layanan' => (float) CheckoutService::BIAYA_LAYANAN * count(array_unique(array_column($items, 'seller_id'))),
+        'biaya_layanan' => 0.0,
     ];
 };
  

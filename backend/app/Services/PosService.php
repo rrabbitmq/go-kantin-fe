@@ -6,10 +6,8 @@ use App\Core\Database;
 use App\Core\HttpException;
 
 /** Transaksi walk-in kasir POS dan validasi tiket QR. */
-final class PosService
-{
-    public static function jual(int $profilId, int $penjualUserId, array $items, string $metode): array
-    {
+final class PosService {
+    public static function jual(int $profilId, int $penjualUserId, array $items, string $metode): array {
         $metode = strtolower(trim($metode));
         if (!in_array($metode, ['tunai', 'qris'], true)) {
             throw new HttpException(400, 'Metode pembayaran harus tunai atau qris.');
@@ -74,7 +72,7 @@ final class PosService
                 $subtotal += (float) $row['harga_satuan'] * $jumlah;
             }
 
-            $kode = 'POS-' . date('ymd') . '-' . strtoupper(bin2hex(random_bytes(3)));
+            $kode = CheckoutService::generateKodePesanan($pdo, 'POS');
             $ins = $pdo->prepare(
                 'INSERT INTO transaksi
                     (kode_transaksi, id_pembeli, id_profil_penjual, total_produk,
@@ -97,11 +95,11 @@ final class PosService
             foreach ($baris as $r) {
                 $n = $r['jumlah'];
                 $upd = $pdo->prepare(
-                    'UPDATE varian_produk SET stok = stok - :n
-                     WHERE id_varian_produk = :v AND stok >= :min
-                     RETURNING stok'
+                    'UPDATE varian_produk
+                     SET stok = stok - :qty
+                    WHERE id_varian_produk = :v AND stok >= :qty'
                 );
-                $upd->execute([':n' => $n, ':v' => $r['id_varian'], ':min' => $n]);
+                $upd->execute([':qty' => $qty, ':v' => $id_varian]);
                 $sesudah = $upd->fetchColumn();
                 if ($sesudah === false) {
                     throw new HttpException(409, 'Stok ' . $r['nama_produk'] . ' tidak mencukupi.');
@@ -166,8 +164,7 @@ final class PosService
         }
     }
 
-    public static function cariTiket(int $profilId, string $kode): array
-    {
+    public static function cariTiket(int $profilId, string $kode): array  {
         $kode = trim($kode);
         if ($kode === '') {
             throw new HttpException(400, 'Kode tiket wajib diisi.');

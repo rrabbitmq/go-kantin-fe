@@ -87,7 +87,10 @@ final class Transaksi {
         $order['thumbs'] = $order['thumbs'] ?? [];
         $order['pickup_label'] = $order['pickup_label'] ?? 'Ambil di Kantin';
         $order['pickup_location'] = $order['pickup_location'] ?? 'Kantin JTI • Lantai 8';
- 
+        $order['payment_method'] = (string) ($order['payment_method'] ?? 'tunai');
+        $order['payment_status'] = (string) ($order['payment_status'] ?? 'pending');
+        $order['snap_token'] = (string) ($order['snap_token'] ?? '');
+
         return $order;
     }
 }

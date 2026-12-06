@@ -10,7 +10,7 @@ final class Produk {
         $where  = [];
         $params = [];
         if ($categoryId) {
-            $where[] = 'p.id_kategori_produk = :kategori';
+            $where[] = 'v.id_kategori_produk = :kategori';
             $params[':kategori'] = $categoryId;
         }
  
@@ -18,7 +18,7 @@ final class Produk {
     }
  
     public static function find(int $id): ?array {
-        $rows = self::query(['p.id_produk = :id'], [':id' => $id], false, 1);
+        $rows = self::query(['v.id_produk = :id'], [':id' => $id], false, 1);
         if (!$rows) {
             return null;
         }
@@ -32,8 +32,8 @@ final class Produk {
     public static function variants(int $productId): array {
         $stmt = Database::connection()->prepare(
             'SELECT id_varian_produk AS id, nama_varian AS name, harga_satuan AS price, stok AS stock
-             FROM varian_produk
-             WHERE id_produk = :id AND status_aktif = TRUE
+             FROM v_katalog_produk
+             WHERE id_produk = :id
              ORDER BY harga_satuan, id_varian_produk'
         );
         $stmt->execute([':id' => $productId]);
@@ -50,21 +50,19 @@ final class Produk {
     }
  
     private static function query(array $extraWhere, array $params, bool $terlaris, int $limit): array {
-        $where = array_merge(["p.status_produk = 'aktif'", 'k.status_aktif = TRUE'], $extraWhere);
-        $order = $terlaris ? 'COALESCE(s.terjual, 0) DESC, p.id_produk' : 'p.id_produk';
- 
-        $sql = "SELECT p.id_produk AS id,
-                       p.id_kategori_produk AS category_id,
-                       p.nama_produk AS name,
-                       COALESCE(p.deskripsi, '') AS description,
-                       COALESCE(p.gambar, '/img/menu/1.jpg') AS image_path,
+        $whereSql = $extraWhere ? ('WHERE ' . implode(' AND ', $extraWhere)) : '';
+        $order    = $terlaris ? 'COALESCE(s.terjual, 0) DESC, v.id_produk' : 'v.id_produk';
+
+        $sql = "SELECT v.id_produk AS id,
+                       v.id_kategori_produk AS category_id,
+                       v.nama_produk AS name,
+                       COALESCE(v.deskripsi, '') AS description,
+                       v.gambar AS image_path,
                        COALESCE(MIN(v.harga_satuan), 0) AS price,
-                       k.nama_kategori AS category_name,
-                       lower(replace(k.nama_kategori, ' ', '-')) AS category_slug,
+                       v.nama_kategori AS category_name,
+                       v.slug_kategori AS category_slug,
                        COALESCE(s.terjual, 0) AS terjual
-                FROM produk p
-                JOIN kategori_produk k ON k.id_kategori_produk = p.id_kategori_produk
-                LEFT JOIN varian_produk v ON v.id_produk = p.id_produk AND v.status_aktif = TRUE
+                FROM v_katalog_produk v
                 LEFT JOIN (
                     SELECT vp.id_produk, SUM(dt.jumlah) AS terjual
                     FROM detail_transaksi dt
@@ -72,9 +70,10 @@ final class Produk {
                          AND t.status_transaksi IN ('dibayar', 'diproses', 'siap_diambil', 'selesai')
                     JOIN varian_produk vp ON vp.id_varian_produk = dt.id_varian_produk
                     GROUP BY vp.id_produk
-                ) s ON s.id_produk = p.id_produk
-                WHERE " . implode(' AND ', $where) . "
-                GROUP BY p.id_produk, k.nama_kategori, s.terjual
+                ) s ON s.id_produk = v.id_produk
+                $whereSql
+                GROUP BY v.id_produk, v.id_kategori_produk, v.nama_produk, v.deskripsi,
+                         v.gambar, v.nama_kategori, v.slug_kategori, s.terjual
                 ORDER BY $order
                 LIMIT " . max(1, $limit);
  

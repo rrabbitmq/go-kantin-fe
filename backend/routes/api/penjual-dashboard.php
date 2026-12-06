@@ -13,17 +13,22 @@ if ($_SERVER['REQUEST_METHOD'] !== 'GET') {
 
 $auth = requirePermission('analitik.toko', 'analitik.produk');
 $userId = (int) $auth['sub'];
+$isSystemViewer = hasPermission($auth, 'user.kelola');
 $isAdminStand = hasPermission($auth, 'analitik.toko');
 
 try {
     $profilId = null;
     $penjualUserId = null;
-    if ($isAdminStand) {
+
+    if ($isSystemViewer) {
+        // Super Admin: ringkasan seluruh kantin
+        $profilId = null;
+    } elseif ($isAdminStand) {
         $profilId = Penjual::profilIdForUser($userId);
-         if(!$profilId) {   
-        jsonResponse(403, ['message' => 'Profil Stand Utama belum tersedia.']);
+        if (!$profilId) {
+            jsonResponse(403, ['message' => 'Profil Stand Utama belum tersedia.']);
         }
-    }else {
+    } else {
         $penjualUserId = $userId;
     }
 

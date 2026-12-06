@@ -8,7 +8,13 @@ final class AuthMiddleware {
     private static ?array $user = null;
 
     public static function handle(string|array|null $roles = null): void {
-        $header = $_SERVER['HTTP_AUTHORIZATION'] ?? '';
+        $header = $_SERVER['HTTP_AUTHORIZATION']
+            ?? $_SERVER['REDIRECT_HTTP_AUTHORIZATION']
+                ?? '';
+        if ($header === '' && function_exists('getallheaders')) {
+            $headers = array_change_key_case(getallheaders(), CASE_LOWER);
+            $header = (string) ($headers['authorization'] ?? '');
+        }
         if (!preg_match('/Bearer\s+(\S+)/', $header, $m)) {
             self::deny(401, 'Token tidak ditemukan.');
         }

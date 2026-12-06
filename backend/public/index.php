@@ -1,5 +1,9 @@
 <?php
+date_default_timezone_set('Asia/Jakarta');
 // Router sederhana: /api/xxx -> routes/api/xxx.php
+require __DIR__ . '/../../env.php';
+load_dotenv(dirname(__DIR__, 2));
+
 require __DIR__ . '/../app/Core/Autoloader.php';
 App\Core\Autoloader::register(__DIR__ . '/../app');
  
@@ -21,6 +25,7 @@ $routes = [
     '/api/keranjang'        => 'keranjang.php',
     '/api/keranjang/jumlah' => 'keranjangJumlah.php',
     '/api/checkout'         => 'checkout.php',
+    '/api/midtrans/notification' => 'midtrans-notification.php',
     '/api/transaksi'        => 'transaksi.php',
     '/api/antrian'          => 'antrian.php',
     '/api/penjual/dashboard' => 'penjual-dashboard.php',
@@ -30,6 +35,10 @@ $routes = [
     '/api/penjual/stand'    => 'penjual-stand.php',
     '/api/penjual/pos'      => 'penjual-pos.php',
     '/api/antrian/kepadatan' => 'antrian-kepadatan.php',
+    '/api/notifikasi'       => 'notifikasi.php',
+    '/api/superadmin/users' => 'superadmin-users.php',
+    '/api/superadmin/dashboard' => 'superadmin-dashboard.php',
+    '/api/profile'          => 'profile.php',
 ];
  
 if (isset($routes[$path])) {

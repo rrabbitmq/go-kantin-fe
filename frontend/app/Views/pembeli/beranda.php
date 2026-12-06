@@ -117,3 +117,42 @@ $queueBusy = in_array($queueTone, ['ramai', 'penuh'], true);
   ]);
   ?>
 <?php endforeach; ?>
+
+
+<?php if (!empty($showDashboardNotif) && !empty($firstNotification)): ?>
+  <div class="gk-notif-modal" id="gk-notif-modal">
+    <div class="gk-notif-modal-content">
+
+      <button
+        type="button"
+        class="gk-notif-modal-close"
+        id="gk-notif-modal-close"
+        aria-label="Tutup notifikasi">
+        &times;
+      </button>
+
+      <div class="gk-notif-modal-icon">
+        <i class="far fa-bell"></i>
+      </div>
+
+      <h2>Notifikasi</h2>
+
+      <h3>
+        <?= gk_h($firstNotification['title'] ?? 'Informasi') ?>
+      </h3>
+
+      <p>
+        <?= gk_h($firstNotification['message'] ?? '') ?>
+      </p>
+
+      <div class="gk-notif-modal-actions">
+        <a
+          href="<?= gk_h($firstNotification['href'] ?? '#') ?>"
+          class="gk-btn-primary">
+          Lihat detail
+        </a>
+      </div>
+
+    </div>
+  </div>
+<?php endif; ?>

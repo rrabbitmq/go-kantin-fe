@@ -11,6 +11,7 @@ require_once __DIR__ . '/../../config/input.php';
 require_once __DIR__ . '/../../config/auth.php';
 
 handleCors();
+date_default_timezone_set('Asia/Jakarta');
 
 /*
  * GET  /api/penjual/pos                 katalog aktif untuk POS
@@ -19,16 +20,18 @@ handleCors();
 $auth   = requirePermission('pos.kelola');
 $userId = (int) $auth['sub'];
 $method = $_SERVER['REQUEST_METHOD'];
+$isSystemViewer = hasPermission($auth, 'user.kelola');
 
 try {
     $profilId = Penjual::profilIdForUser($userId);
-    if (!$profilId) {
-        jsonResponse(403, ['message' => 'Profil penjual belum tersedia.']);
-    }
 
     if ($method === 'GET') {
+        if (!$profilId && !$isSystemViewer) {
+            jsonResponse(403, ['message' => 'Profil penjual belum tersedia.']);
+        }
+
         $menu = array_values(array_filter(
-            Menu::untukPenjual($profilId),
+            Menu::untukPenjual($isSystemViewer ? null : $profilId),
             static fn(array $p): bool => ($p['status'] ?? '') === 'aktif' && (int) ($p['id_varian'] ?? 0) > 0
         ));
         jsonResponse(200, [
@@ -36,11 +39,19 @@ try {
             'data' => [
                 'products' => $menu,
                 'receipt_prefix' => 'POS-' . date('ymd'),
+                'read_only' => $isSystemViewer,
             ],
         ]);
     }
 
     if ($method === 'POST') {
+        if ($isSystemViewer) {
+            jsonResponse(403, ['message' => 'Super Admin hanya dapat melihat katalog POS. Transaksi dilakukan oleh admin stand.']);
+        }
+        if (!$profilId) {
+            jsonResponse(403, ['message' => 'Profil penjual belum tersedia.']);
+        }
+
         $in = getInput();
         $aksi = (string) ($in['aksi'] ?? 'jual');
 

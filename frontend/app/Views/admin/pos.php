@@ -1,14 +1,26 @@
 <?php
 /** @var array $products */
 /** @var string $receiptNo */
+/** @var bool $canOperatePos */
+$canOperatePos = (bool) ($canOperatePos ?? true);
 ?>
         <div class="gk-admin-page-head">
           <div>
             <h1>Kasir POS &amp; Scan QR</h1>
-            <p>Transaksi walk-in dan validasi tiket self pick-up mahasiswa.</p>
+            <p><?= $canOperatePos
+              ? 'Transaksi walk-in dan validasi tiket self pick-up mahasiswa.'
+              : 'Mode lihat saja: katalog POS seluruh kantin. Transaksi dilakukan oleh admin stand.' ?></p>
           </div>
         </div>
 
+        <?php if (!$canOperatePos): ?>
+          <div class="gk-admin-card" style="margin-bottom:16px;border-color:#fde68a;background:#fffbeb;">
+            <strong>Super Admin — hanya melihat katalog</strong>
+            <p class="sub" style="margin:6px 0 0;">Tombol transaksi, scan tiket, dan simpan nota dinonaktifkan.</p>
+          </div>
+        <?php endif; ?>
+
+        <?php if ($canOperatePos): ?>
         <div class="gk-admin-card gk-admin-scan-bar">
           <div style="flex:1;min-width:220px;">
             <strong>Validasi Cepat Tiket QR Self Pick-Up</strong>
@@ -19,6 +31,7 @@
             <i class="fas fa-qrcode"></i> Scan / Verifikasi QR Pick-Up
           </button>
         </div>
+        <?php endif; ?>
 
         <div class="gk-admin-pos">
           <div>
@@ -39,7 +52,7 @@
               <?php foreach ($products as $p): ?>
               <?php
                 $varianId = (int) ($p['id_varian'] ?? $p['id'] ?? 0);
-                $disabled = (int) ($p['stok'] ?? 0) <= 0 || $varianId < 1;
+                $disabled = !$canOperatePos || (int) ($p['stok'] ?? 0) <= 0 || $varianId < 1;
               ?>
               <article
                 class="gk-admin-product-card<?= $disabled ? ' is-disabled' : '' ?>"
@@ -50,6 +63,7 @@
                   <strong><?= gk_h($p['nama'] ?? '') ?></strong>
                   <span class="meta"><?= gk_h($p['kategori'] ?? '') ?> · Stok: <?= (int) ($p['stok'] ?? 0) ?></span>
                   <span class="price"><?= gk_h(gk_format_rupiah($p['harga'] ?? 0)) ?></span>
+                  <?php if ($canOperatePos): ?>
                   <button
                     type="button"
                     class="gk-admin-btn gk-admin-btn-outline gk-admin-btn-sm"
@@ -60,12 +74,14 @@
                     <?= $disabled ? 'disabled' : '' ?>>
                     + Tambah ke Nota POS
                   </button>
+                  <?php endif; ?>
                 </div>
               </article>
               <?php endforeach; ?>
             </div>
           </div>
 
+          <?php if ($canOperatePos): ?>
           <aside class="gk-admin-receipt">
             <h2>Nota Kasir POS</h2>
             <div class="sub">No. <?= gk_h($receiptNo) ?></div>
@@ -93,6 +109,7 @@
               Simpan Transaksi POS &amp; Cetak Nota
             </button>
           </aside>
+          <?php endif; ?>
         </div>
 
         <div class="modal fade" id="gk-qr-modal" tabindex="-1" role="dialog" aria-labelledby="gk-qr-title" aria-hidden="true">

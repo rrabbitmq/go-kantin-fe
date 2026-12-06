@@ -11,7 +11,7 @@ final class OrderController extends Controller
 {
     public function status(): void
     {
-        $this->requireRole('pembeli');
+        $this->requirePermission('pesanan.lihat_milik');
  
         $userId = (int) Auth::id();
         $orderId = isset($_GET['id']) ? (int) $_GET['id'] : 0;
@@ -58,7 +58,7 @@ final class OrderController extends Controller
  
     public function riwayat(): void
     {
-        $this->requireRole('pembeli');
+        $this->requirePermission('pesanan.lihat_milik');
  
         $userId = (int) Auth::id();
  

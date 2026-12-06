@@ -19,19 +19,36 @@ $auth   = requirePermission('produk.kelola', 'analitik.toko');
 $userId = (int) $auth['sub'];
 $method = $_SERVER['REQUEST_METHOD'];
 $bisaKelola = hasPermission($auth, 'produk.kelola');
+$isSystemViewer = hasPermission($auth, 'user.kelola');
 $isAdminStand = hasPermission($auth, 'analitik.toko') || hasPermission($auth, 'stand.kelola');
 
 try {
     $profilId = Penjual::profilIdForUser($userId);
-    if (!$profilId) {
-        jsonResponse(403, ['message' => 'Profil penjual belum tersedia.']);
-    }
 
     if ($method === 'GET') {
-        $data = $isAdminStand
-            ? Menu::riwayatStok($profilId, null)
-            : Menu::riwayatStok(null, $userId);
-        jsonResponse(200, ['success' => true, 'data' => $data]);
+        if ($isSystemViewer) {
+            $data = Menu::riwayatStok(null, null);
+        } elseif ($profilId) {
+            $data = $isAdminStand
+                ? Menu::riwayatStok($profilId, null)
+                : Menu::riwayatStok(null, $userId);
+        } else {
+            jsonResponse(403, ['message' => 'Profil penjual belum tersedia.']);
+        }
+
+        jsonResponse(200, [
+            'success' => true,
+            'data' => $data,
+            'meta' => ['read_only' => $isSystemViewer || !$bisaKelola],
+        ]);
+    }
+
+    if ($isSystemViewer) {
+        jsonResponse(403, ['message' => 'Super Admin hanya dapat melihat mutasi stok. Aksi ubah dilakukan oleh penjual.']);
+    }
+
+    if (!$profilId) {
+        jsonResponse(403, ['message' => 'Profil penjual belum tersedia.']);
     }
 
     if (!$bisaKelola) {

@@ -1,8 +1,15 @@
 <?php
+use App\Core\Auth;
+
 $activeNav = $activeNav ?? '';
 $currentUser = $currentUser ?? ['name' => 'Tamu', 'student_id' => '-'];
 $cartCount = (int) ($cartCount ?? 0);
 $avatar = gk_avatar_letter($currentUser['name'] ?? 'T');
+
+$canKatalog = Auth::can('katalog.lihat');
+$canKeranjang = Auth::can('keranjang.kelola');
+$canPesanan = Auth::can('pesanan.lihat_milik');
+$canAntrian = Auth::canAny('katalog.lihat', 'pesanan.lihat_milik');
 ?>
     <aside class="gk-sidebar" aria-label="Menu utama">
       <a href="/user/beranda.php" class="gk-sidebar-brand">
@@ -10,6 +17,7 @@ $avatar = gk_avatar_letter($currentUser['name'] ?? 'T');
         <span>Go Kantin</span>
       </a>
       <ul class="gk-sidebar-nav">
+        <?php if ($canKatalog): ?>
         <li>
           <a href="/user/beranda.php" class="<?= $activeNav === 'beranda' ? 'gk-active' : '' ?>">
             <i class="fas fa-home"></i><span>Beranda</span>
@@ -20,6 +28,8 @@ $avatar = gk_avatar_letter($currentUser['name'] ?? 'T');
             <i class="fas fa-utensils"></i><span>Menu Kantin</span>
           </a>
         </li>
+        <?php endif; ?>
+        <?php if ($canKeranjang): ?>
         <li>
           <a href="/user/cart.php" class="<?= $activeNav === 'cart' ? 'gk-active' : '' ?>">
             <i class="fas fa-shopping-bag"></i><span>Keranjang</span>
@@ -28,16 +38,21 @@ $avatar = gk_avatar_letter($currentUser['name'] ?? 'T');
             <?php endif; ?>
           </a>
         </li>
+        <?php endif; ?>
+        <?php if ($canPesanan): ?>
         <li>
           <a href="/user/status-pesanan.php" class="<?= $activeNav === 'status' ? 'gk-active' : '' ?>">
             <i class="fas fa-clock"></i><span>Pesanan</span>
           </a>
         </li>
+        <?php endif; ?>
+        <?php if ($canAntrian): ?>
         <li>
           <a href="/user/queue.php" class="<?= $activeNav === 'queue' ? 'gk-active' : '' ?>">
             <i class="fas fa-users"></i><span>Antrian</span>
           </a>
         </li>
+        <?php endif; ?>
         <li>
           <a href="/auth/logout.php"><i class="fas fa-sign-out-alt"></i><span>Logout</span></a>
         </li>

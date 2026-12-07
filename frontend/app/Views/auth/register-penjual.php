@@ -57,8 +57,13 @@ $kategori = $kategori ?? [];
       <input type="tel" id="no_hp" name="no_hp" placeholder="08xxxxxxxxxx" value="<?= gk_h($old['no_hp'] ?? '') ?>" required>
     </div>
     <div class="gk-auth-field">
-      <label for="email">Email (opsional)</label>
-      <input type="email" id="email" name="email" value="<?= gk_h($old['email'] ?? '') ?>">
+      <label for="email">Email <span style="color: #dc2626;">*</span></label>
+      <input type="email" id="email" name="email" placeholder="contoh: tokokantin@gmail.com"
+        pattern="^[a-zA-Z0-9._%+-]+@gmail\.com$" title="Wajib menggunakan alamat @gmail.com yang valid"
+        value="<?= gk_h($old['email'] ?? '') ?>" required>
+      <small style="display: block; margin-top: 6px; color: #6f6f87; font-size: 0.82rem;">
+        Wajib menggunakan akun <strong>@gmail.com</strong> aktif untuk notifikasi pesanan dan pemulihan kata sandi.
+      </small>
     </div>
     <div class="gk-auth-field">
       <label for="alamat">Alamat / Lokasi Stand (opsional)</label>

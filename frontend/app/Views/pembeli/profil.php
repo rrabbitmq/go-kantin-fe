@@ -79,8 +79,10 @@ $wajibGanti = !empty($_GET['ganti_password']) || !empty($account['wajib_ganti_pa
                   <small class="gk-account-hint">Huruf, angka, titik, underscore, atau strip.</small>
                 </div>
                 <div class="gk-account-field">
-                  <label for="profil-email">Email <span class="gk-account-hint">(opsional)</span></label>
-                  <input type="email" id="profil-email" name="email" value="<?= gk_h($email) ?>" maxlength="100" autocomplete="email">
+                  <label for="profil-email">Email</label>
+                  <input type="email" id="profil-email" name="email" value="<?= gk_h($email) ?>" pattern="^[a-zA-Z0-9._%+-]+@gmail\.com$"
+                         title="Wajib menggunakan alamat @gmail.com aktif" maxlength="100" required autocomplete="email">
+                  <small class="gk-account-hint">Wajib menggunakan @gmail.com untuk notifikasi pesanan &amp; pemulihan akun.</small>
                 </div>
               </div>
               <button type="submit" class="gk-btn-primary gk-btn-inline">Simpan Data Akun</button>

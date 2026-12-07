@@ -27,7 +27,8 @@ $backLoginUrl = $isPenjual ? '/auth/penjual/login.php' : '/auth/login.php';
     <div class="gk-auth-field">
       <label for="email">Alamat Gmail Terdaftar</label>
       <input type="email" id="email" name="email" placeholder="nama@gmail.com"
-             value="<?= gk_h($old['email'] ?? '') ?>" required autofocus>
+        pattern="^[a-zA-Z0-9._%+-]+@gmail\.com$" title="Wajib menggunakan alamat @gmail.com yang terdaftar"
+        value="<?= gk_h($old['email'] ?? '') ?>" required autofocus>
     </div>
 
     <div class="gk-auth-actions">

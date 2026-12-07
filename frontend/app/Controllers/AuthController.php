@@ -92,7 +92,7 @@ final class AuthController extends Controller {
             $this->redirect('/auth/register.php');
         }
 
-        if (!preg_match('/^[a-Z0-9._-]{3,50}$/', $username)) {
+        if (!preg_match('/^[a-zA-Z0-9._-]{3,50}$/', $username)) {
             $this->flash('error', 'Username 3–50 karakter (huruf, angka, titik, underscore, strip).');
             $this->redirect('/auth/register.php');
         }
@@ -189,7 +189,7 @@ final class AuthController extends Controller {
             $error = 'Kategori usaha wajib dipilih.';
         } elseif (!preg_match('/^(\+62|62|0)8[0-9]{8,12}$/', $noHp)) {
             $error = 'Nomor HP tidak valid.';
-        } elseif (!preg_match('/^[a-Z0-9._%+-]+@gmail\.com$/i', $email)) {
+        } elseif (!preg_match('/^[a-zA-Z0-9._%+-]+@gmail\.com$/i', $email)) {
             $error = 'Pendaftaran wajib menggunakan alamat email aktif @gmail.com';
         } elseif (strlen($password) < 8) {
             $error = 'Password minimal 8 karakter.';

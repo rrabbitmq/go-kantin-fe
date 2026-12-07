@@ -23,6 +23,7 @@ abstract class Controller
     protected function requireAuth(): void
     {
         Auth::requireAuth();
+        $this->enforcePasswordChange();
     }
 
     protected function requireGuest(): void
@@ -33,11 +34,32 @@ abstract class Controller
     protected function requireRole(string ...$roles): void
     {
         Auth::requireRole(...$roles);
+        $this->enforcePasswordChange();
     }
 
     protected function requirePermission(string ...$permissions): void
     {
         Auth::requirePermission(...$permissions);
+        $this->enforcePasswordChange();
+    }
+
+    private function enforcePasswordChange(): void
+    {
+        if (empty($_SESSION['gk_wajib_ganti_password'])) {
+            return;
+        }
+
+        $currentPath = parse_url($_SERVER['REQUEST_URI'] ?? '/', PHP_URL_PATH) ?: '/';
+        if ($currentPath === '/auth/logout.php') {
+            return;
+        }
+
+        $isAdminOrPenjual = Rbac::hasAnyRole(Auth::roles(), ['admin_penjual', 'penjual', 'super_admin']);
+        $targetProfil = $isAdminOrPenjual ? '/admin/profil.php' : '/user/profil.php';
+
+        if ($currentPath !== $targetProfil) {
+            $this->redirect($targetProfil . '?ganti_password=1');
+        }
     }
 
     protected function renderAdmin(string $view, array $data): void

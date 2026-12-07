@@ -187,6 +187,9 @@ final class ProfileController extends Controller
             $this->fail($res['message'] ?? 'Gagal mengganti password.');
         }
          unset ($_SESSION['wajib_ganti_password']);
+         if (isset($_SESSION['gk_user']) && is_array($_SESSION['gk_user'])) {
+            $_SESSION['gk_user']['wajib_ganti_password'] = false;
+         }
 
         $this->flash('success', $res['message'] ?? 'Password berhasil diganti.');
         $this->redirect($this->path);

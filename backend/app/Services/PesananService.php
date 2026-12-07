@@ -84,12 +84,11 @@ final class PesananService {
             $pdo->prepare($sql)->execute([':s' => $aturan['ke'], ':id' => $idTransaksi]);
 
             $pdo->commit();
-
+            self::kirimNotifikasiStatus($pdo, $idTransaksi, $aksi, $alasanBatal ?? '');
             return [
-                'id'         => $idTransaksi,
-                'order_code' => $row['kode_transaksi'],
-                'status'     => $aturan['ke'],
-                'pesan'      => $pesan,
+                'id'     => $idTransaksi,
+                'status' => $aturan['ke'],
+                'pesan'  => $pesan,
             ];
         } catch (\Throwable $e) {
             if ($pdo->inTransaction()) {
@@ -139,6 +138,62 @@ final class PesananService {
                 ':sesudah'   => $sesudah,
                 ':ket'       => 'Pembatalan ' . $kode,
             ]);
+        }
+    }
+    private static function kirimNotifikasiStatus(\PDO $pdo, int $idTransaksi, string $aksi, string $alasan = ''): void {
+        $stmt = $pdo->prepare(
+            'SELECT t.kode_transaksi, t.total_harga,
+                    pb.id_user AS pembeli_id, pb.username AS pembeli_nama, pb.email AS pembeli_email,
+                    pj.id_user AS penjual_id, pj.username AS penjual_nama, pj.email AS penjual_email
+             FROM transaksi t
+             JOIN users pb ON pb.id_user = t.id_pembeli
+             JOIN profil_penjual pp ON pp.id_profil_penjual = t.id_profil_penjual
+             JOIN users pj ON pj.id_user = pp.id_user
+             WHERE t.id_transaksi = :id
+             LIMIT 1'
+        );
+        $stmt->execute([':id' => $idTransaksi]);
+        $row = $stmt->fetch(\PDO::FETCH_ASSOC);
+
+        if (!$row) {
+            return;
+        }
+
+        $pembeli = [
+            'id_user'  => (int) $row['pembeli_id'],
+            'username' => $row['pembeli_nama'],
+            'email'    => $row['pembeli_email'],
+        ];
+        $penjual = [
+            'id_user'  => (int) $row['penjual_id'],
+            'username' => $row['penjual_nama'],
+            'email'    => $row['penjual_email'],
+        ];
+        $trxPayload = [
+            'kode_transaksi' => $row['kode_transaksi'],
+            'total_harga'    => $row['total_harga'],
+        ];
+
+        // 1. Konfirmasi pembayaran tunai lunas -> email ke Pembeli & Penjual
+        if ($aksi === 'konfirmasi') {
+            NotificationService::notifyPaymentSuccess($pembeli, $penjual, $trxPayload);
+            return;
+        }
+
+        // 2. Perubahan progres pesanan -> email ke Pembeli
+        $mapStatus = [
+            'proses' => 'diproses',
+            'siap'   => 'siap_diambil',
+            'batal'  => 'dibatalkan',
+        ];
+
+        if (isset($mapStatus[$aksi])) {
+            NotificationService::notifyOrderStatusUpdated(
+                $pembeli,
+                $trxPayload,
+                $mapStatus[$aksi],
+                $alasan
+            );
         }
     }
 }

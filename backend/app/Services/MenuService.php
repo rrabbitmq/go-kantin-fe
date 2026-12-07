@@ -112,7 +112,7 @@ final class MenuService {
                 $keterangan !== '' ? $keterangan : 'Penyesuaian manual');
 
             $pdo->commit();
-
+            self::cekPeringatanStok($pdo, $idVarian, $baru);
             return ['stok' => $baru, 'pesan' => "Stok diperbarui: $lama menjadi $baru."];
         } catch (\Throwable $e) {
             if ($pdo->inTransaction()) {
@@ -490,5 +490,28 @@ final class MenuService {
             ':v' => $idVarian, ':u' => $userId, ':j' => $jenis, ':p' => $perubahan,
             ':sb' => $sebelum, ':sa' => $sesudah, ':k' => mb_substr($keterangan, 0, 255),
         ]);
+    }
+
+    private static function cekPeringatanStok(\PDO $pdo, int $idVarian, int $stokBaru): void {
+        $stmt = $pdo->prepare(
+            'SELECT v.nama_varian, COALESCE(v.batas_stok_minimum, 3) AS batas_min,
+                    p.nama_produk,
+                    u.id_user, u.username, u.email
+             FROM varian_produk v
+             JOIN produk p ON p.id_produk = v.id_produk
+             JOIN profil_penjual pp ON pp.id_profil_penjual = p.id_profil_penjual
+             JOIN users u ON u.id_user = pp.id_user
+             WHERE v.id_varian_produk = :v
+             LIMIT 1'
+        );
+        $stmt->execute([':v' => $idVarian]);
+        $info = $stmt->fetch(\PDO::FETCH_ASSOC);
+
+        if (!$info || $stokBaru > (int) $info['batas_min']) {
+            return;
+        }
+
+        $namaLabel = $info['nama_produk'] . ' (' . $info['nama_varian'] . ')';
+        NotificationService::notifyStockAlert($info, $namaLabel, $stokBaru);
     }
 }

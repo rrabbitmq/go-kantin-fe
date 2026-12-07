@@ -29,6 +29,7 @@ final class ProfileController {
             'username'    => (string) ($row['username'] ?? ''),
             'email'       => $row['email'] ?? null,
             'status_akun' => (string) ($row['status_akun'] ?? 'aktif'),
+            'wajib_ganti_password' =>filter_var($row['wajib_ganti_password'] ?? false, FILTER_VALIDATE_BOOLEAN),
             'created_at'  => $row['created_at'] ?? $row['dibuat_pada'] ?? null,
         ];
 
@@ -129,13 +130,17 @@ final class ProfileController {
         );
         $passCol = (string) ($colStmt->fetchColumn() ?: 'password_hash');
 
-        $stmt = $pdo->prepare("SELECT {$passCol} FROM users WHERE id_user = :id LIMIT 1");
+        $stmt = $pdo->prepare("SELECT {$passCol}, COALESCE(wajib_ganti_password, false) AS wajib_ganti FROM users WHERE id_user = :id LIMIT 1");
         $stmt->execute([':id' => $userId]);
-        $hash = $stmt->fetchColumn();
+        $row = $stmt->fetch(\PDO::FETCH_ASSOC);
+        $hash = $row[$passCol] ?? null;
+        $wajibGanti = filter_var($row['wajib_ganti'] ?? false, FILTER_VALIDATE_BOOLEAN);
 
-        if (!is_string($hash) || !password_verify($current, $hash)) {
-            Response::json(['ok' => false, 'message' => 'Password saat ini salah.'], 422);
-            exit;
+        if (!$wajibGanti) {
+            if (!is_string($hash) || !password_verify($current, $hash)) {
+                Response::json(['ok' => false, 'message' => 'Password saat ini salah.'], 422);
+                exit;
+            }
         }
 
         if (strlen($new) < 8) {
@@ -148,13 +153,13 @@ final class ProfileController {
             exit;
         }
 
-        if (password_verify($new, $hash)) {
+        if (is_string($hash) && password_verify($new, $hash)) {
             Response::json(['ok' => false, 'message' => 'Password baru harus berbeda dari password saat ini.'], 422);
             exit;
         }
 
         try {
-            $upd = $pdo->prepare("UPDATE users SET {$passCol} = :p WHERE id_user = :id");
+            $upd = $pdo->prepare("UPDATE users SET {$passCol} = :p, wajib_ganti_password = false, update_at = NOW() WHERE id_user = :id");
             $upd->execute([
                 ':p'  => password_hash($new, PASSWORD_BCRYPT),
                 ':id' => $userId,

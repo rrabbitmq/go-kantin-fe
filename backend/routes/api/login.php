@@ -42,20 +42,50 @@ if ($errors) {
 
 try {
     $pdo  = getConnection();
+    date_default_timezone_set('Asia/Jakarta');
+
     $stmt = $pdo->prepare(
-        'SELECT id_user, username, password_hash, status_akun
+        'SELECT id_user, username, password_hash, status_akun,
+                temp_password_hash, temp_password_expires,
+                COALESCE(wajib_ganti_password, false) AS wajib_ganti_password
          FROM users WHERE username = :login OR email = :email LIMIT 1'
     );
     $stmt->execute([':login' => $login, ':email' => strtolower($login)]);
     $user = $stmt->fetch();
 
-    $passwordCocok = $user && password_verify($password, $user['password_hash']);
-    if (!$passwordCocok) {
+    $passwordNormalCocok = $user && !empty($user['password_hash']) && password_verify($password, $user['password_hash']);
+    $passwordTempCocok   = false;
+
+    if ($user && !$passwordNormalCocok && !empty($user['temp_password_hash'])) {
+        $belumKedaluwarsa = empty($user['temp_password_expires'])
+            || strtotime((string) $user['temp_password_expires']) >= time();
+        if ($belumKedaluwarsa && password_verify($password, (string) $user['temp_password_hash'])) {
+            $passwordTempCocok = true;
+        }
+    }
+
+    if (!$passwordNormalCocok && !$passwordTempCocok) {
         jsonResponse(401, ['message' => 'Email atau password salah']);
     }
 
     if ($user['status_akun'] !== 'aktif') {
         jsonResponse(403, ['message' => $pesanStatus[$user['status_akun']] ?? 'Akun tidak aktif']);
+    }
+
+    $wajibGanti = filter_var($user['wajib_ganti_password'] ?? false, FILTER_VALIDATE_BOOLEAN);
+
+    // Hanguskan password sementara setelah 1x dipakai dan tandai wajib ganti password
+    if ($passwordTempCocok) {
+        $wajibGanti = true;
+        $updTemp = $pdo->prepare(
+            'UPDATE users
+             SET temp_password_hash = NULL,
+                 temp_password_expires = NULL,
+                 wajib_ganti_password = true,
+                 updated_at = NOW()
+             WHERE id_user = :id'
+        );
+        $updTemp->execute([':id' => (int) $user['id_user']]);
     }
 
 
@@ -104,7 +134,7 @@ try {
         'data'    => [
             'token' => $token,
             'expires_in' => TOKEN_TTL,
-            'user'  => ['id' => (int)$user['id_user'], 'username' => $user['username'], 'role' => $role, 'roles' => $roles, 'permissions' => $permissions,
+            'user'  => ['id' => (int)$user['id_user'], 'username' => $user['username'], 'role' => $role, 'roles' => $roles, 'permissions' => $permissions, 'wajib_ganti_password' => $wajibGanti,
             ],
         ],
     ]);

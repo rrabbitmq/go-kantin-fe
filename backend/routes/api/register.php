@@ -4,6 +4,7 @@ require_once __DIR__ . '/../../config/response.php';
 require_once __DIR__ . '/../../config/cors.php';
 require_once __DIR__ . '/../../config/input.php';
 require_once __DIR__ . '/../../config/auth.php';
+require_once __DIR__ . '/../../app/Core/Autoloader.php';
 
 handleCors();
 
@@ -41,7 +42,11 @@ $errors = [];
 if (!preg_match('/^[A-Za-z0-9._-]{3,50}$/', $username)) {
     $errors['username'] = 'Username 3-50 karakter (huruf, angka, titik, underscore, strip).';
 }
-if ($email !== '' && (!filter_var($email, FILTER_VALIDATE_EMAIL) || strlen($email) > 100)) {
+if (in_array($role, ['pembeli', 'penjual'], true)) {
+    if ($email === '' || strlen($email) > 100 || !preg_match('/^[a-z0-9._%+-]+@gmail\.com$/', $email)) {
+        $errors['email'] = 'Pendaftaran wajib menggunakan alamat email aktif @gmail.com.';
+    }
+} elseif ($email !== '' && (!filter_var($email, FILTER_VALIDATE_EMAIL) || strlen($email) > 100)) {
     $errors['email'] = 'Format email tidak valid.';
 }
 if(strlen($password) < 8 || strlen($password) > 72) {
@@ -116,6 +121,25 @@ try {
     }
  
     $pdo->commit();
+
+    // Kirim notifikasi & email ke super_admin saat pembeli/penjual baru mendaftar
+    $safeUser  = htmlspecialchars($username, ENT_QUOTES, 'UTF-8');
+    $safeEmail = htmlspecialchars($email, ENT_QUOTES, 'UTF-8');
+
+    if ($role === 'penjual') {
+        $safeUsaha = htmlspecialchars($namaUsaha, ENT_QUOTES, 'UTF-8');
+        \App\Services\NotificationService::notifyByRole(
+            'super_admin',
+            'Pendaftaran Penjual Baru',
+            "<p>Penjual baru <strong>{$safeUsaha}</strong> (username: <strong>{$safeUser}</strong>, email: {$safeEmail}) telah mendaftar dan menunggu persetujuan.</p>"
+        );
+    } elseif ($role === 'pembeli') {
+        \App\Services\NotificationService::notifyByRole(
+            'super_admin',
+            'Pembeli Baru Terdaftar',
+            "<p>Akun pembeli baru <strong>{$safeUser}</strong> ({$safeEmail}) baru saja bergabung di Go Kantin.</p>"
+        );
+    }
 
      jsonResponse(201, [
         'success' => true,

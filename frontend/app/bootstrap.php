@@ -5,8 +5,10 @@ declare(strict_types=1);
 define('BASE_PATH', dirname(__DIR__));
 define('APP_PATH', BASE_PATH . '/app');
 
-require dirname(BASE_PATH) . '/env.php';
-load_dotenv(dirname(BASE_PATH));
+$envDir = is_file(BASE_PATH . '/env.php') ? BASE_PATH : dirname(BASE_PATH);
+
+require $envDir . '/env.php';
+load_dotenv($envDir);
 
 require APP_PATH . '/Core/Autoloader.php';
 App\Core\Autoloader::register(APP_PATH);

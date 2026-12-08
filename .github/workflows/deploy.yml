@@ -1,0 +1,71 @@
+name: Auto Deploy Go-Kantin to DomaiNesia
+
+on:
+  push:
+    branches:
+      - main
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout Repository
+        uses: actions/checkout@v4
+
+      - name: Deploy Frontend Public to public_html
+        uses: SamKirkland/FTP-Deploy-Action@v4.3.5
+        with:
+          server: ${{ secrets.FTP_SERVER }}
+          username: ${{ secrets.FTP_USERNAME }}
+          password: ${{ secrets.FTP_PASSWORD }}
+          local-dir: ./frontend/
+          server-dir: /public_html/
+          exclude: |
+            **/.git*
+            **/.git*/**
+            **/.env*
+            **/.vscode/**
+            **/node_modules/**
+            app/**
+            config/**
+
+      - name: Deploy Frontend App to /app
+        uses: SamKirkland/FTP-Deploy-Action@v4.3.5
+        with:
+          server: ${{ secrets.FTP_SERVER }}
+          username: ${{ secrets.FTP_USERNAME }}
+          password: ${{ secrets.FTP_PASSWORD }}
+          local-dir: ./frontend/app/
+          server-dir: /app/
+          exclude: |
+            **/.git*
+            **/.git*/**
+            **/.env*
+
+      - name: Deploy Frontend Config to /config
+        uses: SamKirkland/FTP-Deploy-Action@v4.3.5
+        with:
+          server: ${{ secrets.FTP_SERVER }}
+          username: ${{ secrets.FTP_USERNAME }}
+          password: ${{ secrets.FTP_PASSWORD }}
+          local-dir: ./frontend/config/
+          server-dir: /config/
+          exclude: |
+            **/.git*
+            **/.git*/**
+            **/.env*
+
+      - name: Deploy Backend to /backend
+        uses: SamKirkland/FTP-Deploy-Action@v4.3.5
+        with:
+          server: ${{ secrets.FTP_SERVER }}
+          username: ${{ secrets.FTP_USERNAME }}
+          password: ${{ secrets.FTP_PASSWORD }}
+          local-dir: ./backend/
+          server-dir: /backend/
+          exclude: |
+            **/.git*
+            **/.git*/**
+            **/.env*
+            **/.vscode/**
+            **/node_modules/**

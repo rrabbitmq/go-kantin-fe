@@ -1,7 +1,8 @@
 <?php
 
-require_once dirname(__DIR__, 2) . '/env.php';
-load_dotenv(dirname(__DIR__, 2));
+$envDir = is_file(dirname(__DIR__) . '/env.php') ? dirname(__DIR__) : dirname(__DIR__, 2);
+require_once $envDir . '/env.php';
+load_dotenv($envDir);
 
 return [
     'host'     => getenv('DB_HOST') ?: 'localhost',

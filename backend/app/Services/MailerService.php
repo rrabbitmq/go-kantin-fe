@@ -5,6 +5,10 @@ namespace App\Services;
 use PHPMailer\PHPMailer\PHPMailer;
 use PHPMailer\PHPMailer\Exception;
 
+require_once __DIR__ . '/../../Libraries/PHPMailer/Exception.php';
+require_once __DIR__ . '/../../Libraries/PHPMailer/PHPMailer.php';
+require_once __DIR__ . '/../../Libraries/PHPMailer/SMTP.php';
+
 final class MailerService {
     public static function send(string $toEmail, string $toName, string $subject, string $htmlBody): bool {
         if (!filter_var($toEmail, FILTER_VALIDATE_EMAIL)) {

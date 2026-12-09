@@ -11,7 +11,7 @@ final class ApiClient {
         static $url = null;
         if ($url === null) {
             $config = require dirname(__DIR__, 2) . '/config/app.php';
-            $url = rtrim($config['api_base_url'] ?? 'https://api.go-kantin.id/api', '/');
+            $url = rtrim($config['api_base_url'] ?? 'https://api.gokantin.id/api', '/');
         }
         return $url;
     }
@@ -53,8 +53,8 @@ final class ApiClient {
         $opts = [
             CURLOPT_CUSTOMREQUEST  => strtoupper($method),
             CURLOPT_RETURNTRANSFER => true,
-            CURLOPT_CONNECTTIMEOUT => 5,
-            CURLOPT_TIMEOUT        => 15,
+            CURLOPT_CONNECTTIMEOUT => 10,
+            CURLOPT_TIMEOUT        => 30,
         ];
         if ($body) {
             if ($multipart) {

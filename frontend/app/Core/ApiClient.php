@@ -11,7 +11,7 @@ final class ApiClient {
         static $url = null;
         if ($url === null) {
             $config = require dirname(__DIR__, 2) . '/config/app.php';
-            $url = rtrim($config['api_base_url'] ?? 'https://api.gokantin.id/api', '/');
+            $url = rtrim($config['api_base_url'] ?? 'https://api.go-kantin.id/api', '/');
         }
         return $url;
     }

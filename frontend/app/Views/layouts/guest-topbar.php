@@ -17,7 +17,7 @@ $navItems = [
             <span>Go Kantin</span>
         </a>
 
-        <nav class="gk-guest-nav" aria-label="Menu landing">
+        <nav class="gk-guest-nav justify-content-center" aria-label="Menu landing">
             <?php foreach ($navItems as $key => $item): ?>
                 <a
                     href="<?= gk_h($item['href']) ?>"

@@ -9618,6 +9618,7 @@ a.gk-account-meta {
 }
 
 .gk-guest-topbar {
+  position: relative;
   gap: 20px;
 }
 
@@ -9638,10 +9639,13 @@ a.gk-account-meta {
 }
 
 .gk-guest-nav {
+  position: absolute;
+  left: 50%;
+  transform: translateX(-50%);
   display: flex;
   align-items: center;
   gap: 6px;
-  margin-left: 10px;
+  margin-left: 0;
 }
 
 .gk-guest-nav-link {
@@ -9657,13 +9661,13 @@ a.gk-account-meta {
 }
 
 .gk-guest-nav-link:hover {
-  color: var(--gk-text);
-  background: rgba(245, 195, 50, 0.12);
+  color: var(--gk-accent);
+  background: transparent;
 }
 
 .gk-guest-nav-link.is-active {
-  color: var(--gk-text);
-  background: var(--gk-accent-soft);
+  color: var(--gk-accent);
+  background: transparent;
 }
 
 .gk-guest-nav-toggle {

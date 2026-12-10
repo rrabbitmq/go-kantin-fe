@@ -13,7 +13,7 @@ $navItems = [
 <header class="gk-topbar gk-guest-topbar">
     <div class="gk-topbar-left">
         <a href="/" class="gk-guest-brand">
-            <img src="/img/ui/icons/menu.svg" alt="">
+            <img src="/img/ui/logo.svg" alt="">
             <span>Go Kantin</span>
         </a>
 

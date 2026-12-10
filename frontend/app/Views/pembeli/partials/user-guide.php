@@ -54,4 +54,17 @@
       </ul>
     </li>
   </ol>
+
+  <div class="gk-panel-head mt-5">
+    <h2>Panduan Lupa Password</h2>
+  </div>
+  <p class="gk-user-guide-intro">Ringkasan cara memulihkan password</p>
+  <ol class="gk-user-guide-list">
+        <li>Klik text "Lupa Password" pada halaman login.</li>
+        <li>Masukkan alamat email yang telah terdaftar pada akun. Pastikan alamat email benar karena sistem hanya mengirimkan satu password sementara.</li>
+        <li>Periksa email untuk mendapatkan password sementara yang dikirimkan oleh sistem. Password sementara memiliki masa berlaku selama 30 menit.</li>
+        <li>Login menggunakan username yang terdaftar dan password sementara yang diterima melalui email.</li>
+        <li>Setelah berhasil login, pengguna akan diarahkan secara otomatis ke halaman Profil untuk mengganti password.</li>
+        <li>Masukkan dan simpan password baru melalui halaman Profil.</li>
+</ol>
 </section>

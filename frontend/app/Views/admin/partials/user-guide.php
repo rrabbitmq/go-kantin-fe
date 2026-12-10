@@ -9,6 +9,18 @@ $isAdminPenjual = in_array('admin_penjual', $roles, true);
 $isPenjual = in_array('penjual', $roles, true);
 
 $guides = [];
+$passwordGuide = [
+    'title' => 'Lupa Password',
+    'items' => [
+        'Klik menu Lupa Password pada halaman login.',
+        'Masukkan alamat email yang telah terdaftar pada akun. Pastikan alamat email benar karena sistem hanya mengirimkan satu password sementara.',
+        'Periksa email untuk mendapatkan password sementara. Password tersebut memiliki masa berlaku selama 30 menit.',
+        'Login menggunakan username yang terdaftar dan password sementara yang diterima melalui email.',
+        'Setelah berhasil login, pengguna akan diarahkan secara otomatis ke halaman Profil untuk mengganti password.',
+        'Masukkan dan simpan password baru melalui halaman Profil.',
+        'Gunakan password baru tersebut untuk login pada kesempatan berikutnya.',
+    ],
+];
 
 if ($isSuperAdmin) {
     $guides[] = [
@@ -54,7 +66,9 @@ if ($isSuperAdmin) {
                     'Logout mengakhiri sesi dan kembali ke halaman login.',
                 ],
             ],
+            $passwordGuide,
         ],
+        
     ];
 }
 
@@ -100,6 +114,7 @@ if ($isAdminPenjual) {
                     'Logout mengakhiri sesi dan kembali ke halaman login.',
                 ],
             ],
+            $passwordGuide,
         ],
     ];
 }
@@ -141,6 +156,7 @@ if ($isPenjual) {
                     'Logout mengakhiri sesi dan kembali ke halaman login.',
                 ],
             ],
+            $passwordGuide,
         ],
     ];
 }
@@ -158,6 +174,7 @@ if ($guides === []):
                     'Logout mengakhiri sesi dan kembali ke halaman login.',
                 ],
             ],
+            $passwordGuide,
         ],
     ];
 endif;

@@ -17,7 +17,7 @@ if (!isset($pageTitle)) {
   <link rel="stylesheet" href="/css/plugins/datepicker.css">
   <link href="/css/plugins/mapbox-style.css" rel="stylesheet">
   <link rel="stylesheet" href="/css/plugins/fancybox.min.css">
-  <link rel="stylesheet" href="/css/style.css">
+  <link rel="stylesheet" href="/css/style.css?v=<?= filemtime(dirname(__DIR__, 2) . '/public/css/style.css') ?>">
   <title><?= gk_h($pageTitle) ?></title>
 </head>
 <body>

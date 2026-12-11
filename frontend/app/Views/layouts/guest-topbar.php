@@ -13,11 +13,11 @@ $navItems = [
 <header class="gk-topbar gk-guest-topbar">
     <div class="gk-topbar-left">
         <a href="/" class="gk-guest-brand">
-            <img src="/img/ui/icons/menu.svg" alt="">
+            <img src="/img/ui/logo.svg" alt="">
             <span>Go Kantin</span>
         </a>
 
-        <nav class="gk-guest-nav" aria-label="Menu landing">
+        <nav class="gk-guest-nav justify-content-center" aria-label="Menu landing">
             <?php foreach ($navItems as $key => $item): ?>
                 <a
                     href="<?= gk_h($item['href']) ?>"

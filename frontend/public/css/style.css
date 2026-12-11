@@ -9494,7 +9494,7 @@ a.gk-account-meta {
 /* Landing FAQ */
 .gk-faq {
   margin-top: 8px;
-  max-width: 820px;
+  max-width: fit-content;
 }
 
 .gk-faq-list {
@@ -9507,7 +9507,7 @@ a.gk-account-meta {
   box-shadow: 0 8px 24px rgba(35, 30, 65, 0.04);
 }
 
-.gk-faq .sb-faq li {
+.gk-faq .sb-faq > li {
   border-top: none;
   border-bottom: 1px solid var(--gk-border);
   margin: 0;
@@ -9515,16 +9515,16 @@ a.gk-account-meta {
   transition: background 0.2s ease;
 }
 
-.gk-faq .sb-faq li:last-child {
+.gk-faq .sb-faq > li:last-child {
   border-bottom: none;
   margin-bottom: 0;
 }
 
-.gk-faq .sb-faq li:hover {
+.gk-faq .sb-faq > li:hover {
   background: rgba(245, 195, 50, 0.06);
 }
 
-.gk-faq .sb-faq li.sb-active {
+.gk-faq .sb-faq > li.sb-active {
   background: rgba(245, 195, 50, 0.08);
 }
 
@@ -9571,12 +9571,27 @@ a.gk-account-meta {
   padding-right: 56px;
 }
 
-.gk-faq .sb-faq li.sb-active .sb-answer {
+.gk-faq .sb-answer .sb-answer-ul ul {
+  padding-left: 24px !important;
+  margin: 8px 0;
+}
+
+.gk-faq .sb-answer .sb-answer-ul ul li {
+  display: list-item !important;
+  list-style-type: disc !important;
+  padding-left: 4px;
+  margin-bottom: 6px;
+  border: none;
+  background: transparent;
+}
+
+.gk-faq .sb-faq > li.sb-active .sb-answer {
+  max-height: none !important;
   padding-bottom: 18px;
 }
 
 @media (max-width: 640px) {
-  .gk-faq .sb-faq li {
+  .gk-faq .sb-faq > li {
     padding: 0 14px;
   }
 
@@ -9618,6 +9633,7 @@ a.gk-account-meta {
 }
 
 .gk-guest-topbar {
+  position: relative;
   gap: 20px;
 }
 
@@ -9638,10 +9654,13 @@ a.gk-account-meta {
 }
 
 .gk-guest-nav {
+  position: absolute;
+  left: 50%;
+  transform: translateX(-50%);
   display: flex;
   align-items: center;
   gap: 6px;
-  margin-left: 10px;
+  margin-left: 0;
 }
 
 .gk-guest-nav-link {
@@ -9657,13 +9676,13 @@ a.gk-account-meta {
 }
 
 .gk-guest-nav-link:hover {
-  color: var(--gk-text);
-  background: rgba(245, 195, 50, 0.12);
+  color: var(--gk-accent);
+  background: transparent;
 }
 
 .gk-guest-nav-link.is-active {
-  color: var(--gk-text);
-  background: var(--gk-accent-soft);
+  color: var(--gk-accent);
+  background: transparent;
 }
 
 .gk-guest-nav-toggle {

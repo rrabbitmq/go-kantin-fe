@@ -70,6 +70,15 @@
     });
   }
 
+  function syncGuestNav() {
+    var path = window.location.pathname.replace(/\/+$/, '') || '/';
+    $('.gk-guest-nav-link, .gk-guest-nav-panel-link').each(function () {
+      var href = ($(this).attr('href') || '').split('?')[0].split('#')[0];
+      href = href.replace(/\/+$/, '') || '/';
+      $(this).toggleClass('is-active', href === path);
+    });
+  }
+
   function closeNotifPanel() {
     var $panel = $('#gk-notif-panel');
     if (!$panel.length) return;
@@ -372,6 +381,7 @@
       $('.gk-app').addClass('gk-sidebar-collapsed');
     }
     syncActiveNav();
+    syncGuestNav();
     syncNavTitles();
     updateToggleIcon();
     initCheckoutTiming();
@@ -384,6 +394,7 @@
 
   document.addEventListener('swup:contentReplaced', function () {
     syncActiveNav();
+    syncGuestNav();
     updateToggleIcon();
     initCheckoutTiming();
     initMenuCarousels();

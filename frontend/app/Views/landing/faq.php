@@ -54,5 +54,24 @@
         Umumnya Senin–Jumat pukul 09.00 – 15.00 WIB. Jam operasional juga ditampilkan di bagian atas halaman.
       </div>
     </li>
+    <li>
+      <div class="sb-question">
+        <span class="gk-faq-q">Bagaimana jika saya lupa password?</span>
+        <span class="sb-plus-minus-toggle sb-collapsed"></span>
+      </div>
+      <div class="sb-answer">
+      Jika pengguna lupa password, ikuti langkah-langkah berikut untuk mendapatkan password sementara dan mengatur ulang password:
+      <div class="sb-answer-ul">
+        <ul>
+        <li>Klik text "Lupa Password" pada halaman login.</li>
+        <li>Masukkan alamat email yang telah terdaftar pada akun. Pastikan alamat email benar karena sistem hanya mengirimkan satu password sementara..</li>
+        <li>Periksa email untuk mendapatkan password sementara yang dikirimkan oleh sistem. Password sementara memiliki masa berlaku selama 30 menit.</li>
+        <li>Login menggunakan username yang terdaftar dan password sementara yang diterima melalui email.</li>
+        <li>Setelah berhasil login, pengguna akan diarahkan secara otomatis ke halaman Profil untuk mengganti password.</li>
+        <li>Masukkan dan simpan password baru melalui halaman Profil.</li>
+      </ul>
+      </div>
+      </div>
+    </li>
   </ul>
 </div>

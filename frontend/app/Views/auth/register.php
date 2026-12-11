@@ -2,7 +2,6 @@
 <div class="gk-auth-card">
   <a href="/index.php" class="gk-auth-brand">
     <img src="/img/ui/logo.svg" alt="Go Kantin">
-    <strong>Go Kantin</strong>
   </a>
 
   <h1>Daftar Pembeli</h1>

@@ -169,7 +169,7 @@ final class ProfileController extends Controller
         $this->redirect($this->path);
     }
 
-    private function updatePassword(): void
+   private function updatePassword(): void
     {
         $token = $this->apiToken();
         if ($token === null) {
@@ -186,10 +186,22 @@ final class ProfileController extends Controller
         if (empty($res['ok'])) {
             $this->fail($res['message'] ?? 'Gagal mengganti password.');
         }
-         unset ($_SESSION['wajib_ganti_password']);
-         if (isset($_SESSION['gk_user']) && is_array($_SESSION['gk_user'])) {
-            $_SESSION['gk_user']['wajib_ganti_password'] = false;
-         }
+
+        unset($_SESSION['gk_wajib_ganti_password'], $_SESSION['wajib_ganti_password']);
+
+        $currentUser = Auth::user();
+        if (is_array($currentUser)) {
+            $currentUser['wajib_ganti_password'] = false;
+            $userId = (int) Auth::id();
+            $roles = User::rolesForUser($userId) ?: Auth::roles();
+            $perms = User::permissionsForUser($userId);
+
+            if (method_exists(Auth::class, 'token') && Auth::token()) {
+                Auth::login($currentUser, $roles, $perms, Auth::token());
+            } else {
+                Auth::login($currentUser, $roles, $perms);
+            }
+        }
 
         $this->flash('success', $res['message'] ?? 'Password berhasil diganti.');
         $this->redirect($this->path);

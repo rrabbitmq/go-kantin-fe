@@ -109,6 +109,7 @@ try {
                         'username'    => (string) ($row['username'] ?? ''),
                         'email'       => $row['email'] ?? null,
                         'status_akun' => (string) ($row['status_akun'] ?? 'aktif'),
+                        'wajib_ganti_password' => !empty($row['wajib_ganti_password']),
                         'created_at'  => $row['created_at'] ?? $row['dibuat_pada'] ?? null,
                     ],
                 ],
@@ -120,34 +121,81 @@ try {
             $new     = (string) ($in['new_password'] ?? '');
             $confirm = (string) ($in['new_password_confirm'] ?? '');
 
-            $stmt = $pdo->prepare('SELECT password_hash FROM users WHERE id_user = :id LIMIT 1');
+            $stmt = $pdo->prepare('SELECT * FROM users WHERE id_user = :id LIMIT 1');
             $stmt->execute([':id' => $userId]);
-            $hash = $stmt->fetchColumn();
+            $userRow = $stmt->fetch();
 
-            if (!is_string($hash) || !password_verify($current, $hash)) {
-                jsonResponse(422, ['message' => 'Password saat ini salah.']);
+            if (!$userRow) {
+                jsonResponse(404, ['message' => 'Pengguna tidak ditemukan.']);
             }
+
+            $hash     = (string) ($userRow['password_hash'] ?? '');
+            $tempHash = (string) ($userRow['temp_password_hash'] ?? $userRow['temporary_password_hash'] ?? '');
+
+            $isTempMode = !empty($userRow['wajib_ganti_password'])
+                || !empty($userRow['must_change_password'])
+                || !empty($userRow['is_temp_password'])
+                || $tempHash !== ''
+                || !empty($auth['wajib_ganti_password']);
+
+            if ($isTempMode) {
+                if ($current !== '') {
+                    $validOld  = $hash !== '' && password_verify($current, $hash);
+                    $validTemp = $tempHash !== '' && password_verify($current, $tempHash);
+                    if (!$validOld && !$validTemp) {
+                        jsonResponse(422, ['message' => 'Password sementara tidak sesuai.']);
+                    }
+                }
+            } else {
+                if ($hash === '' || !password_verify($current, $hash)) {
+                    jsonResponse(422, ['message' => 'Password saat ini salah.']);
+                }
+            }
+
             if (strlen($new) < 8) {
                 jsonResponse(422, ['message' => 'Password baru minimal 8 karakter.']);
             }
             if ($new !== $confirm) {
                 jsonResponse(422, ['message' => 'Konfirmasi password baru tidak cocok.']);
             }
-            if (password_verify($new, $hash)) {
+            if (($hash !== '' && password_verify($new, $hash)) || ($tempHash !== '' && password_verify($new, $tempHash))) {
                 jsonResponse(422, ['message' => 'Password baru harus berbeda dari password saat ini.']);
             }
 
-            $upd = $pdo->prepare('UPDATE users SET password_hash = :p WHERE id_user = :id');
-            $upd->execute([
+            $setClauses = ['password_hash = :p'];
+            $params     = [
                 ':p'  => password_hash($new, PASSWORD_BCRYPT),
                 ':id' => $userId,
-            ]);
+            ];
+
+            if (array_key_exists('wajib_ganti_password', $userRow)) {
+                $setClauses[] = 'wajib_ganti_password = FALSE';
+            }
+            if (array_key_exists('must_change_password', $userRow)) {
+                $setClauses[] = 'must_change_password = FALSE';
+            }
+            if (array_key_exists('is_temp_password', $userRow)) {
+                $setClauses[] = 'is_temp_password = FALSE';
+            }
+            if (array_key_exists('temp_password_hash', $userRow)) {
+                $setClauses[] = 'temp_password_hash = NULL';
+            }
+            if (array_key_exists('temporary_password_hash', $userRow)) {
+                $setClauses[] = 'temporary_password_hash = NULL';
+            }
+            if (array_key_exists('temp_password_expires_at', $userRow)) {
+                $setClauses[] = 'temp_password_expires_at = NULL';
+            }
+
+            $upd = $pdo->prepare('UPDATE users SET ' . implode(', ', $setClauses) . ' WHERE id_user = :id');
+            $upd->execute($params);
 
             jsonResponse(200, [
                 'success' => true,
                 'message' => 'Password berhasil diganti.',
             ]);
         }
+
 
         jsonResponse(400, ['message' => 'Aksi tidak dikenal.']);
     }

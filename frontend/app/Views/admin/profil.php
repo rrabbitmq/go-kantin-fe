@@ -98,7 +98,7 @@ $wajibGanti = !empty($_GET['ganti_password'])
                          required minlength="3" maxlength="50" pattern="[a-zA-Z0-9._\-]+" autocomplete="username">
                   <small class="gk-account-hint">Huruf, angka, titik, underscore, atau strip.</small>
                 </div>
-                <div class="gk-account-field">
+               <div class="gk-account-field">
                   <label for="profil-email">Email <?= $isSuperAdmin ? '<span class="gk-account-hint">(opsional)</span>' : '' ?></label>
                   <input type="email" id="profil-email" name="email" value="<?= gk_h($email) ?>"
                          <?= !$isSuperAdmin ? 'pattern="^[a-zA-Z0-9._%+-]+@gmail\.com$" title="Wajib menggunakan alamat @gmail.com aktif" required' : '' ?>
@@ -107,6 +107,7 @@ $wajibGanti = !empty($_GET['ganti_password'])
                     <small class="gk-account-hint">Wajib menggunakan @gmail.com untuk notifikasi pesanan &amp; pemulihan akun.</small>
                   <?php endif; ?>
                 </div>
+              </div>
               <button type="submit" class="gk-admin-btn">Simpan Data Akun</button>
             </form>
           </section>

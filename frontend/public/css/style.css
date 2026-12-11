@@ -5305,13 +5305,14 @@ body,
 }
 
 .gk-sidebar-brand img {
-  width: 36px;
-  height: 36px;
+  width: 168px;
+  height: auto;
+  max-width: none;
   object-fit: contain;
 }
 
 .gk-sidebar-brand span {
-  letter-spacing: -0.02em;
+  display: none;
 }
 
 .gk-sidebar-nav {
@@ -5787,6 +5788,11 @@ body,
   justify-content: center;
   padding: 0 0 20px;
   gap: 0;
+}
+
+.gk-app.gk-sidebar-collapsed .gk-sidebar-brand img {
+  width: 100%;
+  height: auto;
 }
 
 .gk-app.gk-sidebar-collapsed .gk-sidebar-brand span,
@@ -9648,9 +9654,16 @@ a.gk-account-meta {
   white-space: nowrap;
 }
 
-.gk-guest-brand img {
-  width: 28px;
-  height: 28px;
+.gk-guest-brand img,
+.gk-auth-brand img {
+  width: 168px;
+  height: auto;
+  max-width: none;
+}
+
+.gk-guest-brand span,
+.gk-auth-brand strong {
+  display: none;
 }
 
 .gk-guest-nav {

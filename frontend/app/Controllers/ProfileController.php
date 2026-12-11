@@ -220,11 +220,12 @@ final class ProfileController extends Controller
             } elseif (Auth::can('produk.kelola') || Auth::can('analitik.produk')) {
                 $roleLabel = 'Penjual / Pemasok';
             }
+            $jamOps = gk_jam_operasional();
             $data['standMeta'] = [
                 'nama' => $isSuperAdmin ? 'Sistem Go Kantin' : 'Stand Kantin JTI',
                 'lokasi' => $isSuperAdmin ? 'Panel Super Admin' : 'Kantin JTI • Lantai 8',
-                'jam' => '08.00 - 15.00 WIB',
-                'status_buka' => true,
+                'jam' => $jamOps['label'],
+                'status_buka' => $jamOps['status_buka'],
                 'role_label' => $roleLabel,
             ];
         }

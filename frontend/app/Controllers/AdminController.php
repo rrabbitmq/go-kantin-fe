@@ -69,61 +69,59 @@ final class AdminController extends Controller {
         ]);
     }
 
-    
-public function dashboardPenjual(): void {
-    $this->requirePermission('analitik.produk');
+    public function dashboardPenjual(): void {
+        $this->requirePermission('analitik.produk');
 
-    $res = Penjual::dashboard();
+        $res = Penjual::dashboard();
 
-    if ($res['ok'] && is_array($res['data'])) {
-        $data = $res['data'];
-    } else {
-        $this->flash('error', $res['message'] ?? 'Data analitik produk tidak dapat dimuat');
-        $data = $this->emptyDashboard();
+        if ($res['ok'] && is_array($res['data'])) {
+            $data = $res['data'];
+        } else {
+            $this->flash('error', $res['message'] ?? 'Data analitik produk tidak dapat dimuat');
+            $data = $this->emptyDashboard();
+        }
+
+        // Buat notifikasi dari peringatan stok menipis
+        $notifications = [];
+
+        foreach ($data['lowStock'] ?? [] as $item) {
+            $notifications[] = [
+                'title' => 'Peringatan Stok Menipis',
+                'message' => ($item['nama'] ?? 'Menu')
+                    . ' memiliki sisa stok '
+                    . (int) ($item['stok'] ?? 0) . '.',
+                'href' => '/admin/menu.php',
+            ];
+        }
+
+        $firstNotification = $notifications[0] ?? null;
+
+        $showDashboardNotif = false;
+
+        if (
+            $firstNotification !== null
+            && empty($_SESSION['gk_dashboard_notif_shown_penjual'])
+        ) {
+            $showDashboardNotif = true;
+            $_SESSION['gk_dashboard_notif_shown_penjual'] = true;
+        }
+
+        $this->renderAdmin('admin/dashboard', [
+            'pageTitle' => 'Analitik Produk Saya - Go Kantin',
+            'activeNav' => 'dashboard',
+            'stats' => $data['stats'],
+            'lowStock' => $data['lowStock'],
+            'categories' => $data['categories'],
+            'weeklyRevenue' => $data['weeklyRevenue'],
+            'bestsellers' => $data['bestsellers'],
+            'queueBadge' => 0,
+
+            // Data popup notifikasi
+            'notifications' => $notifications,
+            'firstNotification' => $firstNotification,
+            'showDashboardNotif' => $showDashboardNotif,
+        ]);
     }
-
-    // Buat notifikasi dari peringatan stok menipis
-    $notifications = [];
-
-    foreach ($data['lowStock'] ?? [] as $item) {
-        $notifications[] = [
-            'title' => 'Peringatan Stok Menipis',
-            'message' => ($item['nama'] ?? 'Menu')
-                . ' memiliki sisa stok '
-                . (int) ($item['stok'] ?? 0) . '.',
-            'href' => '/admin/menu.php',
-        ];
-    }
-
-    $firstNotification = $notifications[0] ?? null;
-
-    $showDashboardNotif = false;
-
-    if (
-        $firstNotification !== null
-        && empty($_SESSION['gk_dashboard_notif_shown_penjual'])
-    ) {
-        $showDashboardNotif = true;
-        $_SESSION['gk_dashboard_notif_shown_penjual'] = true;
-    }
-
-    $this->renderAdmin('admin/dashboard', [
-        'pageTitle' => 'Analitik Produk Saya - Go Kantin',
-        'activeNav' => 'dashboard',
-        'stats' => $data['stats'],
-        'lowStock' => $data['lowStock'],
-        'categories' => $data['categories'],
-        'weeklyRevenue' => $data['weeklyRevenue'],
-        'bestsellers' => $data['bestsellers'],
-        'queueBadge' => 0,
-
-        // Data popup notifikasi
-        'notifications' => $notifications,
-        'firstNotification' => $firstNotification,
-        'showDashboardNotif' => $showDashboardNotif,
-    ]);
-}
-
 
     public function antrian(): void {
         $this->requirePermission('pesanan.kelola_toko');
@@ -461,12 +459,13 @@ public function dashboardPenjual(): void {
         $stand = $this->standData();
         if ($stand === null) {
             $this->flash('error', 'Pengaturan stand tidak dapat dimuat.');
+            $jamOps = gk_jam_operasional();
             $stand = [
                 'nama_usaha' => '',
                 'lokasi' => '',
-                'jam_buka' => '08:00',
-                'jam_tutup' => '15:00',
-                'status_buka' => true,
+                'jam_buka' => $jamOps['jam_buka'],
+                'jam_tutup' => $jamOps['jam_tutup'],
+                'status_buka' => $jamOps['status_buka'],
                 'no_hp' => '',
             ];
         }
@@ -529,17 +528,29 @@ public function dashboardPenjual(): void {
                 $roleLabel = 'Penjual / Pemasok';
             }
             $stand = $this->standData();
+            $jamOps = gk_jam_operasional();
+            $jamStand = $jamOps['label'];
+            if ($stand) {
+                if (!empty($stand['jam'])) {
+                    $jamStand = (string) $stand['jam'];
+                } elseif (!empty($stand['jam_buka']) && !empty($stand['jam_tutup'])) {
+                    $bukaFmt = str_replace(':', '.', substr((string) $stand['jam_buka'], 0, 5));
+                    $tutupFmt = str_replace(':', '.', substr((string) $stand['jam_tutup'], 0, 5));
+                    $jamStand = $bukaFmt . ' - ' . $tutupFmt . ' WIB';
+                }
+            }
+
             $data['standMeta'] = $stand ? [
                 'nama' => $stand['nama_usaha'] ?? 'Stand',
                 'lokasi' => $stand['lokasi'] ?? '',
-                'jam' => $stand['jam'] ?? '08.00 - 15.00 WIB',
+                'jam' => $jamStand,
                 'status_buka' => !empty($stand['status_buka']),
                 'role_label' => $roleLabel,
             ] : [
                 'nama' => 'Stand',
                 'lokasi' => '',
-                'jam' => '08.00 - 15.00 WIB',
-                'status_buka' => true,
+                'jam' => $jamOps['label'],
+                'status_buka' => $jamOps['status_buka'],
                 'role_label' => $roleLabel,
             ];
         }

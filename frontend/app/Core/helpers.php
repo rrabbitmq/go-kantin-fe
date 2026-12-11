@@ -208,3 +208,65 @@ function gk_csrf_valid(): bool
 
     return $token !== '' && hash_equals(gk_csrf_token(), $token);
 }
+
+if (!function_exists('gk_jam_operasional')) {
+    /**
+     * Mengambil jam operasional aktif dari tabel profil_penjual di database.
+     *
+     * @return array{jam_buka: string, jam_tutup: string, status_buka: bool, label: string}
+     */
+    function gk_jam_operasional(): array
+    {
+        static $cached = null;
+        if ($cached !== null) {
+            return $cached;
+        }
+
+        $default = [
+            'jam_buka'    => '08:00',
+            'jam_tutup'   => '15:00',
+            'status_buka' => true,
+            'label'       => '08.00 - 15.00 WIB',
+        ];
+
+        try {
+            if (class_exists(\App\Core\Database::class) && \App\Core\Database::available()) {
+                $pdo  = \App\Core\Database::connection();
+                $stmt = $pdo->query(
+                    "SELECT pp.jam_buka, pp.jam_tutup, pp.status_buka
+                     FROM profil_penjual pp
+                     LEFT JOIN user_roles ur ON ur.id_user = pp.id_user
+                     LEFT JOIN roles r ON r.id_role = ur.id_role
+                     ORDER BY (r.nama_role = 'admin_penjual') DESC, pp.id_profil_penjual ASC
+                     LIMIT 1"
+                );
+                $row = $stmt ? $stmt->fetch(\PDO::FETCH_ASSOC) : false;
+
+                if (is_array($row) && !empty($row['jam_buka']) && !empty($row['jam_tutup'])) {
+                    $bukaRaw  = substr((string) $row['jam_buka'], 0, 5);
+                    $tutupRaw = substr((string) $row['jam_tutup'], 0, 5);
+
+                    $bukaFmt  = str_replace(':', '.', $bukaRaw);
+                    $tutupFmt = str_replace(':', '.', $tutupRaw);
+
+                    $statusBuka = isset($row['status_buka'])
+                        ? filter_var($row['status_buka'], FILTER_VALIDATE_BOOLEAN)
+                        : true;
+
+                    $cached = [
+                        'jam_buka'    => $bukaRaw,
+                        'jam_tutup'   => $tutupRaw,
+                        'status_buka' => $statusBuka,
+                        'label'       => $bukaFmt . ' - ' . $tutupFmt . ' WIB',
+                    ];
+                    return $cached;
+                }
+            }
+        } catch (\Throwable $e) {
+            error_log('gk_jam_operasional: ' . $e->getMessage());
+        }
+
+        $cached = $default;
+        return $cached;
+    }
+}

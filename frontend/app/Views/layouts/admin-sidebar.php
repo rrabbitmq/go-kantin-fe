@@ -123,7 +123,7 @@ $roleLabel = $standMeta['role_label']
         <i class="fas <?= $statusBuka ? 'fa-store' : 'fa-store-slash' ?>"></i>
         <div>
           <strong>Stand: <?= $statusBuka ? 'Buka' : 'Tutup' ?></strong>
-          <span><?= gk_h($standMeta['jam'] ?? '08.00 - 15.00 WIB') ?></span>
+          <span><?= gk_h($standMeta['jam'] ?? gk_jam_operasional()['label']) ?></span>
         </div>
       </div>
     <?php endif; ?>

@@ -4,18 +4,19 @@
 
 use App\Core\View;
 
+$jamOps = gk_jam_operasional();
 $currentUser = $currentUser ?? ['name' => 'Tamu', 'avatar_letter' => 'T'];
 $standMeta = $standMeta ?? [
   'nama' => 'Stand Kantin JTI',
   'lokasi' => 'Kantin JTI • Lantai 8',
-  'jam' => '08.00 - 15.00 WIB',
-  'status_buka' => true,
+  'jam' => $jamOps['label'],
+  'status_buka' => $jamOps['status_buka'],
   'role_label' => 'Admin Stand',
 ];
 $activeNav = $activeNav ?? '';
 $queueBadge = (int) ($queueBadge ?? 0);
 $pageTitle = $pageTitle ?? 'Go Kantin POS';
-$jamOperasional = $standMeta['jam'] ?? '08.00 - 15.00 WIB';
+$jamOperasional = $standMeta['jam'] ?? $jamOps['label'];
 $notifications = $notifications ?? [];
 $notifCount = (int) ($notifCount ?? count($notifications));
 $firstNotification = $firstNotification ?? ($notifications[0] ?? null);

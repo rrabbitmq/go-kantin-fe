@@ -1,7 +1,7 @@
 <?php
 $activeNav = $activeNav ?? '';
 $pageTitle = $pageTitle ?? 'Go Kantin';
-$jamOperasional = $jamOperasional ?? '09.00 - 15.00 WIB';
+$jamOperasional = $jamOperasional ?? gk_jam_operasional()['label'];
 
 $navItems = [
     'beranda' => ['label' => 'Beranda', 'href' => '/'],

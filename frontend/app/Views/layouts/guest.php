@@ -5,7 +5,8 @@ use App\Core\View;
 $contentView = $contentView ?? '';
 $activeNav = $activeNav ?? '';
 $pageTitle = $pageTitle ?? 'Go Kantin';
-$jamOperasional = $jamOperasional ?? '09.00 - 15.00 WIB';
+$jamOps = gk_jam_operasional();
+$jamOperasional = $jamOps['label'];
 
 View::partial('layouts/head', compact('pageTitle'));
 ?>

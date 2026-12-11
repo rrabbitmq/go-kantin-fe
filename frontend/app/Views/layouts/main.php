@@ -15,7 +15,8 @@ $userId = (int) (Auth::id() ?: 0);
 $cartCount = $cartCount ?? ($userId > 0 ? Keranjang::countForUser($userId) : 0);
 $activeNav = $activeNav ?? '';
 $pageTitle = $pageTitle ?? 'Go Kantin';
-$jamOperasional = $jamOperasional ?? '09.00 - 15.00 WIB';
+$jamOps = gk_jam_operasional();
+$jamOperasional = $jamOps['label'];
 
 $readyOrders = [];
 if ($userId > 0) {

@@ -339,11 +339,12 @@ final class SuperAdminController extends Controller
     {
         $data['currentUser'] = $data['currentUser'] ?? $this->currentUserForLayout();
         if (!isset($data['standMeta'])) {
+            $jamOps = gk_jam_operasional();
             $data['standMeta'] = [
                 'nama'        => 'Sistem Go Kantin',
                 'lokasi'      => 'Panel Super Admin',
-                'jam'         => '08.00 - 15.00 WIB',
-                'status_buka' => true,
+                'jam'         => $jamOps['label'],
+                'status_buka' => $jamOps['status_buka'],
                 'role_label'  => 'Super Admin',
             ];
         }

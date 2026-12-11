@@ -20,18 +20,19 @@ $method = $_SERVER['REQUEST_METHOD'];
 try {
     $profilId = Penjual::profilIdForUser($userId);
 
+    if (!$profilId) {
+        $stmt = \App\Core\Database::connection()->query(
+            "SELECT pp.id_profil_penjual
+             FROM profil_penjual pp
+             LEFT JOIN user_roles ur ON ur.id_user = pp.id_user
+             LEFT JOIN roles r ON r.id_role = ur.id_role
+             ORDER BY (r.nama_role = 'admin_penjual') DESC, pp.id_profil_penjual ASC
+             LIMIT 1"
+        );
+        $profilId = (int) $stmt->fetchColumn();
+    }
+
     if ($method === 'GET') {
-       if (!$profilId) {
-            $stmt = \App\Core\Database::connection()->query(
-                "SELECT pp.id_profil_penjual
-                 FROM profil_penjual pp
-                 LEFT JOIN user_roles ur ON ur.id_user = pp.id_user
-                 LEFT JOIN roles r ON r.id_role = ur.id_role
-                 ORDER BY (r.nama_role = 'admin_penjual') DESC, pp.id_profil_penjual ASC
-                 LIMIT 1"
-            );
-            $profilId = (int) $stmt->fetchColumn();
-        }
         if (!$profilId) {
             jsonResponse(404, ['message' => 'Profil stand utama belum tersedia.']);
         }

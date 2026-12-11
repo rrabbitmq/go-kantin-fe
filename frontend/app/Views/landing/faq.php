@@ -51,7 +51,7 @@
         <span class="sb-plus-minus-toggle sb-collapsed"></span>
       </div>
       <div class="sb-answer">
-        Umumnya Senin–Jumat pukul 09.00 – 15.00 WIB. Jam operasional juga ditampilkan di bagian atas halaman.
+        Umumnya Senin–Jumat pukul <?= gk_h(gk_jam_operasional()['label']) ?>. Jam operasional juga ditampilkan di bagian atas halaman.
       </div>
     </li>
     <li>

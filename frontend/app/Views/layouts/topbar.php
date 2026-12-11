@@ -5,7 +5,7 @@ $activeNav = $activeNav ?? '';
 $pageTitle = $pageTitle ?? 'Go Kantin';
 $cartCount = (int) ($cartCount ?? 0);
 $readyOrders = $readyOrders ?? [];
-$jamOperasional = $jamOperasional ?? '09.00 - 15.00 WIB';
+$jamOperasional = $jamOperasional ?? gk_jam_operasional()['label'];
 
 // Data notifikasi dari controller
 $notifications = $notifications ?? [];

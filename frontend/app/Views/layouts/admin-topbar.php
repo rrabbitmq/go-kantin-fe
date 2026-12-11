@@ -1,6 +1,5 @@
-
 <?php
-$jamOperasional = $jamOperasional ?? ($standMeta['jam'] ?? '08.00 - 15.00 WIB');
+$jamOperasional = $jamOperasional ?? ($standMeta['jam'] ?? gk_jam_operasional()['label']);
 
 $notifications = $notifications ?? [];
 $notifCount = count($notifications);

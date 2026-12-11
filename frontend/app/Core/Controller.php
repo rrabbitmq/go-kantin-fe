@@ -73,12 +73,12 @@ abstract class Controller
             $roleLabel = 'Penjual / Pemasok';
         }
 
-        $data['currentUser'] = $data['currentUser'] ?? $this->currentUserForLayout();
+        $jamOps = gk_jam_operasional();
         $data['standMeta'] = $data['standMeta'] ?? [
             'nama' => 'Stand Kantin JTI',
             'lokasi' => 'Kantin JTI • Lantai 8',
-            'jam' => '08.00 - 15.00 WIB',
-            'status_buka' => true,
+            'jam' => $jamOps['label'],
+            'status_buka' => $jamOps['status_buka'],
             'role_label' => $roleLabel,
         ];
         $data['queueBadge'] = $data['queueBadge'] ?? (int) ($data['queueCount'] ?? 4);

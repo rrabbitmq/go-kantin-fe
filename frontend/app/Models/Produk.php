@@ -66,6 +66,7 @@ final class Produk
                     'name' => (string) ($variant['name'] ?? 'Reguler'),
                     'price' => (float) ($variant['price'] ?? 0),
                     'stock' => (int) ($variant['stock'] ?? 0),
+                    'gambar' => (string) ($v['gambar'] ?? ''),
                 ];
             }
         }

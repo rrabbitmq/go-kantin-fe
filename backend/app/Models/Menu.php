@@ -25,7 +25,16 @@ final class Menu {
                     p.id_kategori_produk AS kategori_id,
                     k.nama_kategori AS kategori,
                     COALESCE(p.deskripsi, '') AS deskripsi,
-                    COALESCE(NULLIF(p.gambar, ''), pv.gambar) AS gambar,
+                    COALESCE(NULLIF(p.gambar, ''),
+                    (
+                        SELECT v.gambar
+                        FROM varian_produk v
+                        WHERE v.id_produk = p.id_produk
+                        AND v.status_aktif = TRUE
+                        AND NULLIF(v.gambar, '') IS NOT NULL
+                        ORDER BY v.id_varian_produk ASC
+                        LIMIT 1
+                    ) AS gambar,
                     p.status_produk AS status,
                     pp.nama_usaha AS penjual,
                     COALESCE(up.username, '-') AS pemasok,
@@ -86,7 +95,7 @@ final class Menu {
                 'nama'  => (string) ($v['nama'] ?? ''),
                 'harga' => (int) round((float) ($v['harga'] ?? 0)),
                 'stok'  => (int) ($v['stok'] ?? 0),
-                'gambar' => !empty($v['gambar']) ? Media::url((string) $v['gambar']) : '',
+                'gambar' => !empty($v['gambar']) ? \App\Core\Media::url((string) $v['gambar']) : '',
             ], is_array($decoded) ? $decoded : []);
              unset($r['variants_json']);
         }

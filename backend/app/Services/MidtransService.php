@@ -5,13 +5,51 @@ namespace App\Services;
 use App\Core\HttpException;
 
 final class MidtransService {
-    private static function readEnv(string $name): string {
-        $raw = $_ENV[$name] ?? $_SERVER[$name] ?? getenv($name);
-        if ($raw === false || $raw === null) {
-            return '';
+    private static ?array $parsedEnvCache = null;
+
+    private static function loadFallbackEnv(): array {
+        if (self::$parsedEnvCache !== null) {
+            return self::$parsedEnvCache;
         }
 
-        return trim((string) $raw, " \t\n\r\0\x0B\"'");
+        $vars = [];
+        $candidates = [
+            dirname(__DIR__, 3) . '/.env',
+            dirname(__DIR__, 2) . '/.env',
+        ];
+
+        foreach ($candidates as $file) {
+            if (!is_file($file) || !is_readable($file)) {
+                continue;
+            }
+            $lines = file($file, FILE_IGNORE_NEW_LINES | FILE_SKIP_EMPTY_LINES) ?: [];
+            foreach ($lines as $line) {
+                $line = trim($line);
+                $line = preg_replace('/^\xEF\xBB\xBF/', '', $line) ?? $line;
+                if ($line === '' || strpos($line, '#') === 0 || strpos($line, '=') === false) {
+                    continue;
+                }
+                [$k, $v] = explode('=', $line, 2);
+                $k = trim($k);
+                $v = trim($v, " \t\n\r\0\x0B\"'");
+                if ($k !== '' && $v !== '') {
+                    $vars[$k] = $v;
+                }
+            }
+        }
+
+        self::$parsedEnvCache = $vars;
+        return $vars;
+    }
+
+    private static function readEnv(string $name): string {
+        $raw = $_ENV[$name] ?? $_SERVER[$name] ?? getenv($name);
+        if ($raw !== false && $raw !== null && trim((string) $raw) !== '') {
+            return trim((string) $raw, " \t\n\r\0\x0B\"'");
+        }
+
+        $fallback = self::loadFallbackEnv();
+        return $fallback[$name] ?? '';
     }
 
     private static function serverKey(): string {
@@ -24,7 +62,10 @@ final class MidtransService {
     }
 
     private static function signatureKey(): string {
-        $key = self::readEnv('MIDTRANS_SIGNATURE_KEY');
+        $key = self::readEnv('MIDTRANS_SIGNATURE_SECRET_KEY');
+        if ($key === '') {
+            $key = self::readEnv('MIDTRANS_SIGNATURE_KEY');
+        }
 
         return $key !== '' ? $key : self::serverKey();
     }
@@ -144,5 +185,23 @@ final class MidtransService {
 
         $expectedSrv = hash('sha512', $base . self::serverKey());
         return hash_equals($expectedSrv, $signatureKey);
+    }
+
+    /**
+     * Metadata diagnostik aman (tanpa menampilkan secret key).
+     */
+    public static function debugSignatureInfo(string $orderId, string $statusCode, string $grossAmount): array {
+        $sigKey = self::readEnv('MIDTRANS_SIGNATURE_SECRET_KEY') ?: self::readEnv('MIDTRANS_SIGNATURE_KEY');
+        $srvKey = self::readEnv('MIDTRANS_SERVER_KEY');
+        $base   = $orderId . $statusCode . $grossAmount;
+
+        return [
+            'active_file'     => __FILE__,
+            'has_sig_key'     => $sigKey !== '',
+            'sig_key_len'     => strlen($sigKey),
+            'has_srv_key'     => $srvKey !== '',
+            'srv_key_len'     => strlen($srvKey),
+            'expected_prefix' => substr(hash('sha512', $base . self::signatureKey()), 0, 10),
+        ];
     }
 }

@@ -6,8 +6,7 @@ use App\Core\Database;
 use App\Services\MidtransService;
 use App\Services\NotificationService;
 
-final class MidtransController
-{
+final class MidtransController {
     private static function sendJson(array $data, int $status = 200): void {
         http_response_code($status);
         header('Content-Type: application/json; charset=utf-8');
@@ -16,7 +15,6 @@ final class MidtransController
 
     /**
      * POST /api/midtrans/notification
-     * Endpoint publik khusus menerima webhook dari server Midtrans (tanpa AuthMiddleware).
      */
     public static function notification(array $payload): void {
         $orderId     = (string) ($payload['order_id'] ?? '');
@@ -28,7 +26,11 @@ final class MidtransController
         $midtransId  = (string) ($payload['transaction_id'] ?? $orderId);
 
         if ($orderId === '' || !MidtransService::verifySignature($orderId, $statusCode, $grossAmount, $signature)) {
-            self::sendJson(['ok' => false, 'message' => 'Signature tidak valid.'], 403);
+            self::sendJson([
+                'ok'      => false,
+                'message' => 'Signature tidak valid.',
+                'debug'   => MidtransService::debugSignatureInfo($orderId, $statusCode, $grossAmount),
+            ], 403);
             return;
         }
 
@@ -192,6 +194,29 @@ final class MidtransController
             }
             error_log('Midtrans Notification Error: ' . $e->getMessage());
             self::sendJson(['ok' => false, 'message' => 'Internal server error.'], 500);
+        }
+    }
+
+    /**
+     * POST /api/midtrans/sync
+     */
+    public static function syncStatus(string $orderId): void {
+        if ($orderId === '') {
+            self::sendJson(['ok' => false, 'message' => 'order_id wajib diisi.'], 400);
+            return;
+        }
+
+        try {
+            $statusData = MidtransService::getTransactionStatus($orderId);
+            if (empty($statusData['signature_key']) || empty($statusData['transaction_status'])) {
+                self::sendJson(['ok' => false, 'message' => 'Transaksi belum tercatat di Midtrans.'], 404);
+                return;
+            }
+
+            self::notification($statusData);
+        } catch (\Throwable $e) {
+            error_log('Midtrans Sync Error: ' . $e->getMessage());
+            self::sendJson(['ok' => false, 'message' => $e->getMessage()], 502);
         }
     }
 }

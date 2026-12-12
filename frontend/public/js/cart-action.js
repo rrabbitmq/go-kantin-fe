@@ -88,6 +88,24 @@
     return null;
   }
 
+  function resolveVariantThumb(variant) {
+    if (variant) {
+      var vImg = variant.gambar || variant.image || variant.image_path || '';
+      if (vImg) {
+        return vImg;
+      }
+    }
+    return modalState.image || '';
+  }
+
+  function updateModalThumb(variant) {
+    var thumb = document.getElementById('gk-variant-thumb');
+    var imgUrl = resolveVariantThumb(variant);
+    if (thumb && imgUrl) {
+      thumb.src = imgUrl;
+    }
+  }
+
   function ensureModalMounted() {
     return document.getElementById('gk-variant-modal');
   }
@@ -126,7 +144,7 @@
     var title = document.getElementById('gk-variant-modal-title');
     var basePrice = document.getElementById('gk-variant-base-price');
     if (thumb) {
-      thumb.src = modalState.image;
+      thumb.src = resolveVariantThumb(firstAvailable);
       thumb.alt = modalState.name;
     }
     if (title) {
@@ -168,6 +186,7 @@
         + (out ? ' is-disabled' : '');
       btn.disabled = out;
       btn.setAttribute('data-variant-id', String(variant.id));
+      btn.setAttribute('data-variant-img', resolveVariantThumb(variant));
 
       var mark = document.createElement('span');
       mark.className = 'gk-variant-mark';
@@ -278,6 +297,7 @@
       e.preventDefault();
       modalState.selectedId = parseInt(option.getAttribute('data-variant-id'), 10) || 0;
       modalState.qty = 1;
+      updateModalThumb(selectedVariant());
       renderVariantList();
       syncQtyUi();
       syncSubmitUi();

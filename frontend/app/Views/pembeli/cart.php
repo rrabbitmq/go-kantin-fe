@@ -1,4 +1,4 @@
-        <section class="sb-p-90-90">
+<section class="sb-p-90-90">
           <div class="container">
             <h2 class="gk-section-title">Keranjang</h2>
             <div class="sb-cart-table">
@@ -26,6 +26,11 @@
                       </div>
                       <div class="sb-prod-description">
                         <h4 class="sb-mb-10"><?= gk_h($item['name']) ?></h4>
+                        <?php if (!empty($item['variant_name'])): ?>
+                          <div style="font-size:12px;font-weight:600;color:#b8860b;margin-bottom:4px;">
+                            Varian: <?= gk_h((string) $item['variant_name']) ?>
+                          </div>
+                        <?php endif; ?>
                         <p class="sb-text sb-text-sm"><?= gk_h($item['description']) ?></p>
                       </div>
                     </a>
@@ -95,4 +100,4 @@
               </div>
             </div>
           </div>
-        </section>         
+        </section>

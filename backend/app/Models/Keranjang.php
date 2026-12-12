@@ -22,23 +22,27 @@ final class Keranjang {
  
     public static function itemsForUser(int $userId): array{
         $stmt = Database::connection()->prepare(
-            "SELECT id_detail_keranjang AS id,
-                    id_user AS user_id,
-                    id_produk AS product_id,
-                    id_varian_produk AS variant_id,
-                    id_profil_penjual AS seller_id,
-                    jumlah AS quantity,
+            "SELECT v.id_detail_keranjang AS id,
+                    v.id_user AS user_id,
+                    v.id_produk AS product_id,
+                    v.id_varian_produk AS variant_id,
+                    v.id_profil_penjual AS seller_id,
+                    v.jumlah AS quantity,
                     '' AS note,
-                    nama_produk AS name,
-                    nama_varian AS variant_name,
-                    harga_satuan AS price,
-                    stok AS stock,
-                    gambar AS image_path,
-                    deskripsi AS description,
-                    subtotal AS line_total
-             FROM v_detail_keranjang
-             WHERE id_user = :id
-             ORDER BY id_detail_keranjang"
+                    v.nama_produk AS name,
+                    v.nama_varian AS variant_name,
+                    v.harga_satuan AS price,
+                    v.stok AS stock,
+                    COALESCE(
+                        NULLIF(TRIM(vp.gambar), ''),
+                        NULLIF(TRIM(v.gambar), '')
+                    ) AS image_path,
+                    v.deskripsi AS description,
+                    v.subtotal AS line_total
+             FROM v_detail_keranjang v
+             LEFT JOIN varian_produk vp ON vp.id_varian_produk = v.id_varian_produk
+             WHERE v.id_user = :id
+             ORDER BY v.id_detail_keranjang"
         );
         $stmt->execute([':id' => $userId]);
         $rows = $stmt->fetchAll();
@@ -52,7 +56,7 @@ final class Keranjang {
             $row['quantity']   = (int) $row['quantity'];
             $row['price']      = (float) $row['price'];
             $row['stock']      = (int) $row['stock'];
-            $row['image_path'] = Media::url($row['image_path']);
+            $row['image_path'] = Media::url($row['image_path'] ?? '');
             $row['line_total'] = (float) $row['line_total'];
         }
         unset($row);

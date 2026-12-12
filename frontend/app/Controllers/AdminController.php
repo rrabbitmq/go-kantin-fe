@@ -566,7 +566,13 @@ final class AdminController extends Controller {
                 'role_label' => $roleLabel,
             ];
         }
-        $data['queueBadge'] = $data['queueBadge'] ?? (int) ($data['queueCount'] ?? 0);
+        if (isset($data['queueCount'])) {
+            $data['queueBadge'] = (int) $data['queueCount'];
+        } elseif (Auth::can('pesanan.kelola_toko')) {
+            $data['queueBadge'] = Penjual::jumlahAntrian();
+        } else {
+            $data['queueBadge'] = (int) ($data['queueBadge'] ?? 0);
+        }
 
         // Ambil notifikasi jika controller belum menyediakannya
         if (!isset($data['notifications'])) {

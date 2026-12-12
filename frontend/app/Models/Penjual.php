@@ -16,6 +16,12 @@ final class Penjual {
         return ApiClient::get('/penjual/pesanan?status=aktif', Auth::token());
     }
 
+    public static function jumlahAntrian(): int
+    {
+        $res = self::antrian();
+        return ($res['ok'] && is_array($res['data'] ?? null)) ? count($res['data']) : 0;
+    }
+
     /** untuk Semua pesanan (riwayat), terbaru dulu. */
     public static function semuaPesanan(): array {
         return ApiClient::get('/penjual/pesanan?status=semua&limit=200', Auth::token());

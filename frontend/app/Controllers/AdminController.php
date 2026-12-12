@@ -287,6 +287,17 @@ final class AdminController extends Controller {
             return;
         }
 
+        $variantUploads = $_FILES['varian_gambar'] ?? null;
+        if (is_array($variantUploads) && is_array($variantUploads['error'] ?? null)) {
+            foreach ($variantUploads['error'] as $errVar) {
+                if ($errVar === UPLOAD_ERR_INI_SIZE || $errVar === UPLOAD_ERR_FORM_SIZE) {
+                     $this->flash('error', 'Ukuran gambar maksimal 2 MB.');
+                     $this->redirect('/admin/menu.php');
+                     return;
+                    }
+                }
+            }
+
         $variants = [];
         $rawJson = trim((string) ($_POST['varian_json'] ?? ''));
         if ($rawJson !== '') {
@@ -301,6 +312,7 @@ final class AdminController extends Controller {
                         'nama' => trim((string) ($row['nama'] ?? '')),
                         'harga' => (int) ($row['harga'] ?? 0),
                         'stok' => (int) ($row['stok'] ?? 0),
+                        'gambar_lama' => trim((string) ($row['gambar_lama'] ?? '')),
                     ];
                 }
             }
@@ -330,7 +342,7 @@ final class AdminController extends Controller {
             $fields['id'] = $id;
         }
 
-        $res = Penjual::simpanMenu($fields, $upload);
+        $res = Penjual::simpanMenu($fields, $upload, $variantUploads);
 
         if ($res['ok']) {
             $this->flash('success', $res['message'] ?? 'Menu disimpan.');

@@ -32,36 +32,44 @@
   }
 
   function variantRowHtml(variant, index) {
-    variant = variant || {};
-    var hargaVal = (variant.harga !== undefined && variant.harga !== null && variant.harga !== '')
-      ? Math.round(Number(variant.harga))
-      : '';
-    var stokVal = (variant.stok !== undefined && variant.stok !== null && variant.stok !== '')
-      ? parseInt(variant.stok, 10)
-      : '';
+  variant = variant || {};
+  var hargaVal = (variant.harga !== undefined && variant.harga !== null && variant.harga !== '')
+    ? Math.round(Number(variant.harga))
+    : '';
+  var stokVal = (variant.stok !== undefined && variant.stok !== null && variant.stok !== '')
+    ? parseInt(variant.stok, 10)
+    : '';
+  var gambarLama = variant.gambar || '';
 
-    return (
-      '<div class="gk-admin-varian-row" data-index="' + index + '" style="display:grid;grid-template-columns:2fr 1.2fr 1fr auto;gap:8px;align-items:end;margin-bottom:8px;">' +
-        '<input type="hidden" class="js-varian-id" value="' + (parseInt(variant.id, 10) || 0) + '">' +
-        '<div class="gk-admin-field">' +
-          '<label>Nama varian</label>' +
-          '<input type="text" class="gk-admin-input js-varian-nama" maxlength="100" required ' +
-            'value="' + escapeHtml(variant.nama || '') + '" placeholder="Contoh: Reguler / Level 3">' +
-        '</div>' +
-        '<div class="gk-admin-field">' +
-          '<label>Harga (Rp)</label>' +
-          '<input type="number" class="gk-admin-input js-varian-harga" min="0" required value="' + hargaVal + '" placeholder="0">' +
-        '</div>' +
-        '<div class="gk-admin-field">' +
-          '<label>Stok</label>' +
-          '<input type="number" class="gk-admin-input js-varian-stok" min="0" required value="' + stokVal + '" placeholder="0">' +
-        '</div>' +
-        '<button type="button" class="gk-admin-btn gk-admin-btn-ghost gk-admin-btn-sm js-varian-remove" title="Hapus varian">' +
-          '<i class="fas fa-trash"></i>' +
-        '</button>' +
-      '</div>'
-    );
-  }
+  return (
+    '<div class="gk-admin-varian-row" data-index="' + index + '" style="display:grid;grid-template-columns:1.6fr 1fr 0.8fr 1.6fr auto;gap:8px;align-items:end;margin-bottom:10px;">' +
+      '<input type="hidden" class="js-varian-id" value="' + (parseInt(variant.id, 10) || 0) + '">' +
+      '<input type="hidden" class="js-varian-gambar-lama" value="' + escapeHtml(gambarLama) + '">' +
+      '<div class="gk-admin-field">' +
+        '<label>Nama varian</label>' +
+        '<input type="text" class="gk-admin-input js-varian-nama" maxlength="100" required ' +
+          'value="' + escapeHtml(variant.nama || '') + '" placeholder="Contoh: Matcha">' +
+      '</div>' +
+      '<div class="gk-admin-field">' +
+        '<label>Harga (Rp)</label>' +
+        '<input type="number" class="gk-admin-input js-varian-harga" min="0" required value="' + hargaVal + '" placeholder="0">' +
+      '</div>' +
+      '<div class="gk-admin-field">' +
+        '<label>Stok</label>' +
+        '<input type="number" class="gk-admin-input js-varian-stok" min="0" required value="' + stokVal + '" placeholder="0">' +
+      '</div>' +
+      '<div class="gk-admin-field">' +
+        '<label>Foto varian (maks 2 MB)</label>' +
+        '<input type="file" name="varian_gambar[]" class="gk-admin-input js-varian-gambar" accept="image/jpeg,image/png,image/webp">' +
+        '<img class="js-varian-preview" src="' + escapeHtml(gambarLama) + '" alt="Pratinjau varian" ' +
+          'style="' + (gambarLama ? 'display:block;' : 'display:none;') + 'margin-top:6px;width:52px;height:52px;object-fit:cover;border-radius:8px;">' +
+      '</div>' +
+      '<button type="button" class="gk-admin-btn gk-admin-btn-ghost gk-admin-btn-sm js-varian-remove" title="Hapus varian">' +
+        '<i class="fas fa-trash"></i>' +
+      '</button>' +
+    '</div>'
+  );
+}
 
   function renderVariants(variants) {
     var list = (variants && variants.length)
@@ -80,18 +88,19 @@
   }
 
   function collectVariants() {
-    var out = [];
-    $('#form-produk-varian-list .gk-admin-varian-row').each(function () {
-      var $row = $(this);
-      out.push({
-        id: parseInt($row.find('.js-varian-id').val(), 10) || 0,
-        nama: String($row.find('.js-varian-nama').val() || '').trim(),
-        harga: parseInt($row.find('.js-varian-harga').val(), 10) || 0,
-        stok: parseInt($row.find('.js-varian-stok').val(), 10) || 0,
-      });
+  var out = [];
+  $('#form-produk-varian-list .gk-admin-varian-row').each(function () {
+    var $row = $(this);
+    out.push({
+      id: parseInt($row.find('.js-varian-id').val(), 10) || 0,
+      nama: String($row.find('.js-varian-nama').val() || '').trim(),
+      harga: parseInt($row.find('.js-varian-harga').val(), 10) || 0,
+      stok: parseInt($row.find('.js-varian-stok').val(), 10) || 0,
+      gambar_lama: String($row.find('.js-varian-gambar-lama').val() || '').trim(),
     });
-    return out;
-  }
+  });
+  return out;
+}
 
   function fillStockSelect(variants) {
     var $sel = $('#form-stok-varian').empty();
@@ -185,14 +194,23 @@
     $('#form-produk-varian-json').val(JSON.stringify(variants));
   });
 
-  $(document).on('change', '#form-produk-gambar', function () {
+  $(document).on('change', '.js-varian-gambar', function () {
     var f = this.files && this.files[0];
-    if (!f) { return; }
+    var $preview = $(this).siblings('.js-varian-preview'); 
+    if (!f) { 
+      var lama = $(this).closest('.gk-admin-varian-row').find('.js-varian-gambar-lama').val();
+      if (lama) {
+        $preview.attr('src', lama).show();
+      }else {
+        $preview.attr('src', '').hide();
+      }
+      return;
+    }
     if (f.size > 2 * 1024 * 1024) {
       window.alert('Ukuran gambar maksimal 2 MB.');
       this.value = '';
       return;
     }
-    setPreview(URL.createObjectURL(f));
+    $preview.attr('src', URL.createObjectURL(f)).show();
   });
 })(window.jQuery);

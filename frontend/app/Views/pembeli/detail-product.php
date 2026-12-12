@@ -10,12 +10,20 @@ use App\Core\View;
 $product = $product ?? null;
 $related = $related ?? [];
 $cartCount = (int) ($cartCount ?? 0);
-$variants = is_array($product['variants'] ?? null) ? $product['variants'] : [];
+$rawVariants = is_array($product['variants'] ?? null) ? $product['variants'] : [];
+$defaultImg = (string) ($product['image_path'] ?? '');
+$variants = array_map(static function (array $v) use ($defaultImg): array {
+    $varImg = (string) ($v['gambar'] ?? $v['image'] ?? $v['image_path'] ?? '');
+    $resolvedImg = $varImg !== '' ? $varImg : $defaultImg;
+    $v['gambar'] = $resolvedImg;
+    $v['image'] = $resolvedImg;
+    return $v;
+}, $rawVariants);
 $stockTotal = (int) ($product['stock_total'] ?? 0);
 $modalPayload = $product ? [
     'id' => (int) $product['id'],
     'name' => (string) $product['name'],
-    'image' => (string) $product['image_path'],
+    'image' => $defaultImg,
     'price' => (float) $product['price'],
     'variants' => $variants,
 ] : null;
@@ -37,7 +45,7 @@ $priceFmt = number_format($priceInt, 0, ',', '.');
   <div class="container">
     <div class="gk-product-detail-layout">
       <div class="gk-product-media">
-        <img src="<?= gk_h($product['image_path']) ?>" alt="<?= gk_h($product['name']) ?>">
+        <img id="gk-detail-product-img" src="<?= gk_h($product['image_path']) ?>" alt="<?= gk_h($product['name']) ?>">
         <?php if (!empty($product['is_vegan'])): ?>
           <div class="gk-product-badge"><i class="fas fa-leaf"></i> Nabati</div>
         <?php endif; ?>
@@ -49,6 +57,30 @@ $priceFmt = number_format($priceInt, 0, ',', '.');
         </div>
 
         <p class="gk-product-desc">
+          <?php if (count($variants) > 1): ?>
+          <div class="gk-detail-variants" style="margin:14px 0 18px;">
+            <div style="font-size:13px;font-weight:700;color:#231e41;margin-bottom:8px;">Pilihan Varian:</div>
+            <div style="display:flex;flex-wrap:wrap;gap:8px;">
+              <?php foreach ($variants as $idx => $v): ?>
+                <?php
+                  $vHarga = (int) round((float) ($v['harga'] ?? $v['price'] ?? $priceInt));
+                  $vStok = (int) ($v['stok'] ?? $v['stock'] ?? 0);
+                  $vNama = (string) ($v['nama'] ?? $v['name'] ?? 'Varian');
+                  $vImg = (string) ($v['gambar'] ?? $defaultImg);
+                ?>
+                <button
+                  type="button"
+                  class="gk-detail-variant-pill<?= $idx === 0 ? ' is-active' : '' ?>"
+                  data-variant-img="<?= gk_h($vImg) ?>"
+                  data-variant-price="<?= number_format($vHarga, 0, ',', '.') ?>"
+                  data-variant-stock="<?= $vStok ?>"
+                  style="padding:7px 14px;border-radius:999px;border:1.5px solid <?= $idx === 0 ? '#f5c332' : '#e5e6ec' ?>;background:<?= $idx === 0 ? '#fff9e6' : '#fff' ?>;font-size:13px;font-weight:600;color:#231e41;cursor:pointer;">
+                  <?= gk_h($vNama) ?>
+                </button>
+              <?php endforeach; ?>
+            </div>
+          </div>
+        <?php endif; ?>
           <?= !empty($product['description'])
             ? gk_h((string) $product['description'])
             : 'Tidak ada deskripsi.' ?>
@@ -124,4 +156,31 @@ $priceFmt = number_format($priceInt, 0, ',', '.');
 </section>
 
 <?php View::partial('pembeli/partials/variant-modal'); ?>
+<script>
+document.addEventListener('click', function (e) {
+  var pill = e.target.closest('.gk-detail-variant-pill');
+  if (pill) {
+    document.querySelectorAll('.gk-detail-variant-pill').forEach(function (el) {
+      el.classList.remove('is-active');
+      el.style.borderColor = '#e5e6ec';
+      el.style.background = '#fff';
+    });
+    pill.classList.add('is-active');
+    pill.style.borderColor = '#f5c332';
+    pill.style.background = '#fff9e6';
+
+    var mainImg = document.getElementById('gk-detail-product-img');
+    var newImg = pill.getAttribute('data-variant-img');
+    if (mainImg && newImg) {
+      mainImg.src = newImg;
+    }
+
+    var priceEl = document.querySelector('.gk-product-price');
+    var newPrice = pill.getAttribute('data-variant-price');
+    if (priceEl && newPrice) {
+      priceEl.innerHTML = '<sub>Rp</sub> ' + newPrice;
+    }
+  }
+});
+</script>
 <?php endif; ?>

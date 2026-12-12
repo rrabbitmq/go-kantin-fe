@@ -150,7 +150,7 @@ $canManageMenu = (bool) ($canManageMenu ?? false);
                   </div>
                   <div class="gk-admin-field" style="grid-column:1 / -1;">
                     <div class="gk-admin-varian-head">
-                      <label>Varian (nama, harga, stok)</label>
+                      <label>Varian (nama, harga, stok, foto)</label>
                       <button type="button" class="gk-admin-btn gk-admin-btn-outline gk-admin-btn-sm" id="btn-tambah-varian">
                         <i class="fas fa-plus"></i> Tambah varian
                       </button>
@@ -159,7 +159,7 @@ $canManageMenu = (bool) ($canManageMenu ?? false);
                     <p class="gk-admin-hint">Minimal 1 varian. Hapus dari form = nonaktifkan varian (riwayat transaksi tetap aman).</p>
                   </div>
                   <div class="gk-admin-field" style="grid-column:1 / -1;">
-                    <label for="form-produk-gambar">Gambar (JPG/JPEG/PNG/WEBP maks 2 MB)</label>
+                    <label for="form-produk-gambar">Gambar Utama Produk opsioanl jika setiap varian diberi foto (JPG/JPEG/PNG/WEBP maks 2 MB)</label>
                     <input type="file" id="form-produk-gambar" name="gambar" class="gk-admin-input" accept="image/jpeg,image/png,image/webp">
                     <img id="form-produk-preview" src="" alt="Pratinjau gambar" style="display:none;margin-top:10px;max-width:140px;border-radius:10px;">
                   </div>

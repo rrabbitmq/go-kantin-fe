@@ -61,8 +61,11 @@ try {
         $file = (isset($_FILES['gambar']) && ($_FILES['gambar']['error'] ?? UPLOAD_ERR_NO_FILE) !== UPLOAD_ERR_NO_FILE)
             ? $_FILES['gambar']
             : null;
+        $variantFiles = (isset($_FILES['varian_gambar']) && is_array($_FILES['varian_gambar']['tmp_name'] ?? null))
+            ? $_FILES['varian_gambar']
+            : null;
 
-        $hasil = MenuService::simpan($profilId, $userId, $in, $file);
+        $hasil = MenuService::simpan($profilId, $userId, $in, $file, $variantFiles);
         jsonResponse(empty($in['id']) ? 201 : 200, ['success' => true, 'message' => $hasil['pesan'], 'data' => $hasil]);
     }
 

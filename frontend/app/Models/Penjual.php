@@ -30,14 +30,28 @@ final class Penjual {
         return ApiClient::get('/penjual/menu', Auth::token());
     }
 
-    public static function simpanMenu(array $fields, ?array $upload): array {
+   public static function simpanMenu(array $fields, ?array $upload, ?array $variantUploads = null): array {
         if ($upload && ($upload['error'] ?? UPLOAD_ERR_NO_FILE) === UPLOAD_ERR_OK) {
-            $fields['gambar'] = new \CURLFile (
+            $fields['gambar'] = new \CURLFile(
                 (string) $upload['tmp_name'],
                 (string) ($upload['type'] ?? ''),
                 (string) ($upload['name'] ?? 'gambar'),
             );
         }
+
+        if (is_array($variantUploads) && is_array($variantUploads['tmp_name'] ?? null)) {
+            foreach ($variantUploads['tmp_name'] as $idx => $tmpPath) {
+                $err = $variantUploads['error'][$idx] ?? UPLOAD_ERR_NO_FILE;
+                if ($tmpPath !== '' && $err === UPLOAD_ERR_OK && is_uploaded_file($tmpPath)) {
+                    $fields["varian_gambar[$idx]"] = new \CURLFile(
+                        (string) $tmpPath,
+                        (string) ($variantUploads['type'][$idx] ?? 'application/octet-stream'),
+                        (string) ($variantUploads['name'][$idx] ?? "varian_{$idx}.jpg"),
+                    );
+                }
+            }
+        }
+
         return ApiClient::postForm('/penjual/menu', $fields, Auth::token());
     }
 

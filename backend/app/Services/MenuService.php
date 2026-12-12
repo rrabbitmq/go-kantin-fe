@@ -15,29 +15,56 @@ final class MenuService {
     private const STATUS = ['aktif', 'habis', 'nonaktif'];
 
     /** Tambah menu (tanpa id) atau ubah menu (id diisi). $file = $_FILES['gambar'] atau null. */
-    public static function simpan(int $profilId, int $userId, array $in, ?array $file): array {
+    public static function simpan(int $profilId, int $userId, array $in, ?array $file, ?array $variantFiles = null): array {
         $id = (int) ($in['id'] ?? 0);
         $data = self::validasi($profilId, $userId, $in, $id);
 
-        $gambarBaru = $file !== null ? Media::simpan($file) : null;
+        $gambarBaru = null;
+        $varianGambarBaru = [];
 
         $pdo = Database::connection();
-        $pdo->beginTransaction();
         try {
+            if ($file !== null) {
+                $gambarBaru = Media::simpan($file);
+            }
+
+            if (is_array($variantFiles) && is_array($variantFiles['tmp_name'] ?? null)) {
+                foreach ($variantFiles['tmp_name'] as $idx => $tmpPath) {
+                    $err = $variantFiles['error'][$idx] ?? UPLOAD_ERR_NO_FILE;
+                    if ($tmpPath !== '' && $err !== UPLOAD_ERR_NO_FILE) {
+                        $singleFile = [
+                            'name'     => $variantFiles['name'][$idx] ?? '',
+                            'type'     => $variantFiles['type'][$idx] ?? '',
+                            'tmp_name' => $tmpPath,
+                            'error'    => $err,
+                            'size'     => $variantFiles['size'][$idx] ?? 0,
+                        ];
+                        $varianGambarBaru[(int) $idx] = Media::simpan($singleFile);
+                    }
+                }
+            }
+
+            $pdo->beginTransaction();
             $hasil = $id > 0
-                ? self::ubah($pdo, $profilId, $userId, $id, $data, $gambarBaru)
-                : self::tambah($pdo, $profilId, $userId, $data, $gambarBaru);
+                ? self::ubah($pdo, $profilId, $userId, $id, $data, $gambarBaru, $varianGambarBaru)
+                : self::tambah($pdo, $profilId, $userId, $data, $gambarBaru, $varianGambarBaru);
             $pdo->commit();
         } catch (\Throwable $e) {
             if ($pdo->inTransaction()) {
                 $pdo->rollBack();
             }
             Media::hapus($gambarBaru);
+            foreach ($varianGambarBaru as $pathBaru) {
+                Media::hapus($pathBaru);
+            }
             throw $e;
         }
 
         Media::hapus($hasil['gambar_lama'] ?? null);
-        unset($hasil['gambar_lama']);
+        foreach ($hasil['gambar_varian_lama'] ?? [] as $pathLama) {
+            Media::hapus($pathLama);
+        }
+        unset($hasil['gambar_lama'], $hasil['gambar_varian_lama']);
 
         return $hasil;
     }
@@ -189,6 +216,7 @@ final class MenuService {
                 'nama' => $vNama,
                 'harga' => (int) ($vHarga ?? 0),
                 'stok' => (int) ($vStok ?? 0),
+                'gambar_lama' => trim((string) ($v['gambar_lama'] ?? '')),
             ];
         }
 
@@ -258,7 +286,7 @@ final class MenuService {
         return [];
     }
 
-    private static function tambah(\PDO $pdo, int $profilId, int $userId, array $d, ?string $gambar): array {
+    private static function tambah(\PDO $pdo, int $profilId, int $userId, array $d, ?string $gambar, array $varianGambarBaru = []): array {
         $status = ($d['stok_total'] === 0 && $d['status'] === 'aktif') ? 'habis' : $d['status'];
 
         $standStmt = $pdo->query(
@@ -287,14 +315,14 @@ final class MenuService {
         ]);
         $idProduk = (int) $stmt->fetchColumn();
 
-        foreach ($d['variants'] as $variant) {
-            self::insertVariant($pdo, $idProduk, $userId, $variant, true);
+        foreach ($d['variants'] as$idx => $variant) {
+            self::insertVariant($pdo, $idProduk, $userId, $variant, true, $varianGambarBaru[$idx] ?? null);
         }
 
         return ['id' => $idProduk, 'pesan' => 'Menu ditambahkan.'];
     }
 
-    private static function ubah(\PDO $pdo, int $profilId, int $userId, int $id, array $d, ?string $gambarBaru): array {
+    private static function ubah(\PDO $pdo, int $profilId, int $userId, int $id, array $d, ?string $gambarBaru, array $varianGambarBaru = []): array {
         $stmt = $pdo->prepare(
             'SELECT gambar, status_produk
              FROM produk
@@ -308,7 +336,7 @@ final class MenuService {
         }
 
         $stmt = $pdo->prepare(
-            'SELECT id_varian_produk, nama_varian, harga_satuan, stok, status_aktif
+            'SELECT id_varian_produk, nama_varian, harga_satuan, stok, gambar, status_aktif
              FROM varian_produk
              WHERE id_produk = :id
              ORDER BY id_varian_produk
@@ -343,13 +371,19 @@ final class MenuService {
         $pdo->prepare("UPDATE produk SET $sets WHERE id_produk = :id")->execute($params);
 
         $keepIds = [];
-        foreach ($d['variants'] as $variant) {
+        $oldVariantImages = [];
+        foreach ($d['variants'] as $idx => $variant) {
             $vid = (int) $variant['id'];
+            $gambarVarBaru = $varianGambarBaru[$idx] ?? null;
+
             if ($vid > 0 && isset($byId[$vid])) {
-                self::updateVariant($pdo, $userId, $byId[$vid], $variant);
+                self::updateVariant($pdo, $userId, $byId[$vid], $variant, $gambarVarBaru);
+                if ($gambarVarBaru !== null && !empty($byId[$vid]['gambar'])) {
+                    $oldVariantImages[] = $byId[$vid]['gambar'];
+                }
                 $keepIds[$vid] = true;
             } else {
-                $newId = self::insertVariant($pdo, $id, $userId, $variant, false);
+                $newId = self::insertVariant($pdo, $id, $userId, $variant, false, $gambarVarBaru);
                 $keepIds[$newId] = true;
             }
         }
@@ -379,11 +413,12 @@ final class MenuService {
             'id' => $id,
             'pesan' => 'Menu diperbarui.',
             'gambar_lama' => $gambarBaru !== null ? $produk['gambar'] : null,
+            'gambar_varian_lama' => $oldVariantImages,
         ];
     }
 
     /** @param array{id?:int,nama:string,harga:int,stok:int} $variant */
-    private static function insertVariant(\PDO $pdo, int $idProduk, int $userId, array $variant, bool $isNewProduct): int {
+    private static function insertVariant(\PDO $pdo, int $idProduk, int $userId, array $variant, bool $isNewProduct, ?string $gambarBaru = null): int {
         $stmt = $pdo->prepare(
             'SELECT id_varian_produk, stok FROM varian_produk
              WHERE id_produk = :p AND lower(nama_varian) = lower(:n)
@@ -394,16 +429,18 @@ final class MenuService {
         if ($existing) {
             $vid = (int) $existing['id_varian_produk'];
             $lama = (int) $existing['stok'];
-            $pdo->prepare(
-                'UPDATE varian_produk
-                 SET nama_varian = :n, harga_satuan = :h, stok = :s, status_aktif = TRUE
-                 WHERE id_varian_produk = :v'
-            )->execute([
+            $sets = 'nama_varian = :n, harga_satuan = :h, stok = :s, status_aktif = TRUE';
+            $params = [
                 ':n' => $variant['nama'],
                 ':h' => $variant['harga'],
                 ':s' => $variant['stok'],
                 ':v' => $vid,
-            ]);
+            ];
+            if ($gambarBaru !== null) {
+                $sets .= ', gambar = :g';
+                $params[':g'] = $gambarBaru;
+            }
+            $pdo->prepare("UPDATE varian_produk SET $sets WHERE id_varian_produk = :v")->execute($params);
             if ($variant['stok'] !== $lama) {
                 self::catatStok(
                     $pdo,
@@ -420,8 +457,8 @@ final class MenuService {
         }
 
         $stmt = $pdo->prepare(
-            'INSERT INTO varian_produk (id_produk, nama_varian, harga_satuan, stok, batas_stok_minimum)
-             VALUES (:p, :n, :h, :s, 5)
+            'INSERT INTO varian_produk (id_produk, nama_varian, harga_satuan, stok, gambar, batas_stok_minimum)
+             VALUES (:p, :n, :h, :s, :g, 5)
              RETURNING id_varian_produk'
         );
         $stmt->execute([
@@ -429,6 +466,7 @@ final class MenuService {
             ':n' => $variant['nama'],
             ':h' => $variant['harga'],
             ':s' => $variant['stok'],
+            ':g' => $gambarBaru,
         ]);
         $vid = (int) $stmt->fetchColumn();
 
@@ -452,20 +490,26 @@ final class MenuService {
      * @param array $current row dari DB
      * @param array{nama:string,harga:int,stok:int} $variant
      */
-    private static function updateVariant(\PDO $pdo, int $userId, array $current, array $variant): void {
+    private static function updateVariant(\PDO $pdo, int $userId, array $current, array $variant, ?string $gambarBaru = null): void {
         $vid = (int) $current['id_varian_produk'];
         $lama = (int) $current['stok'];
 
-        $pdo->prepare(
-            'UPDATE varian_produk
-             SET nama_varian = :n, harga_satuan = :h, stok = :s, status_aktif = TRUE
-             WHERE id_varian_produk = :v'
-        )->execute([
+        $sets = 'nama_varian = :n, harga_satuan = :h, stok = :s, status_aktif = TRUE';
+        $params = [
             ':n' => $variant['nama'],
             ':h' => $variant['harga'],
             ':s' => $variant['stok'],
             ':v' => $vid,
-        ]);
+        ];
+        if ($gambarBaru !== null) {
+            $sets .= ', gambar = :g';
+            $params[':g'] = $gambarBaru;
+        }
+
+        $pdo->prepare("UPDATE varian_produk 
+        SET $sets 
+        WHERE id_varian_produk = :v"
+        )->execute($params);
 
         if ($variant['stok'] !== $lama) {
             self::catatStok(

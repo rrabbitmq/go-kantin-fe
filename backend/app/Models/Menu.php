@@ -25,7 +25,7 @@ final class Menu {
                     p.id_kategori_produk AS kategori_id,
                     k.nama_kategori AS kategori,
                     COALESCE(p.deskripsi, '') AS deskripsi,
-                    p.gambar,
+                    COALESCE(NULLIF(p.gambar, ''), pv.gambar) AS gambar,
                     p.status_produk AS status,
                     pp.nama_usaha AS penjual,
                     COALESCE(up.username, '-') AS pemasok,
@@ -39,7 +39,7 @@ final class Menu {
              JOIN profil_penjual pp ON pp.id_profil_penjual = p.id_profil_penjual
              LEFT JOIN users up ON up.id_user = p.id_penjual
              LEFT JOIN LATERAL (
-                 SELECT v.id_varian_produk, v.harga_satuan, v.stok
+                 SELECT v.id_varian_produk, v.harga_satuan, v.stok, v.gambar
                  FROM varian_produk v
                  WHERE v.id_produk = p.id_produk AND v.status_aktif = TRUE
                  ORDER BY v.id_varian_produk
@@ -56,7 +56,8 @@ final class Menu {
                          'id', v.id_varian_produk,
                          'nama', v.nama_varian,
                          'harga', v.harga_satuan,
-                         'stok', v.stok
+                         'stok', v.stok,
+                         'gambar', v.gambar
                      )
                      ORDER BY v.id_varian_produk
                  ) AS variants_json
@@ -85,6 +86,7 @@ final class Menu {
                 'nama'  => (string) ($v['nama'] ?? ''),
                 'harga' => (int) round((float) ($v['harga'] ?? 0)),
                 'stok'  => (int) ($v['stok'] ?? 0),
+                'gambar' => !empty($v['gambar']) ? Media::url((string) $v['gambar']) : '',
             ], is_array($decoded) ? $decoded : []);
              unset($r['variants_json']);
         }

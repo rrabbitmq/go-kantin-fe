@@ -372,6 +372,149 @@
       });
   }
 
+  var currentVariantPayload = null;
+  var variantSyncBound = false;
+
+  function resolveVariantImage(payload, variant) {
+    if (variant) {
+      var vImg = variant.gambar || variant.image || variant.image_path || '';
+      if (vImg) {
+        return vImg;
+      }
+    }
+    return (payload && (payload.image || payload.gambar || payload.image_path)) || '';
+  }
+
+  function applyVariantThumb(imgUrl) {
+    if (!imgUrl) return;
+    var thumbEl = document.getElementById('gk-variant-thumb');
+    if (thumbEl) {
+      thumbEl.src = imgUrl;
+    }
+    var detailImgEl = document.getElementById('gk-detail-product-img');
+    if (detailImgEl) {
+      detailImgEl.src = imgUrl;
+    }
+  }
+
+  function findVariantFromOption(payload, optionEl, listEl) {
+    if (!payload || !Array.isArray(payload.variants) || !payload.variants.length || !optionEl) {
+      return null;
+    }
+
+    var rawId =
+      optionEl.getAttribute('data-variant-id') ||
+      optionEl.getAttribute('data-id') ||
+      optionEl.value ||
+      '';
+
+    if (!rawId) {
+      var nestedInput = optionEl.querySelector('input[type="radio"], input[type="hidden"]');
+      if (nestedInput) {
+        rawId = nestedInput.value || nestedInput.getAttribute('data-variant-id') || '';
+      }
+    }
+
+    var numId = parseInt(rawId, 10);
+    if (numId > 0) {
+      for (var i = 0; i < payload.variants.length; i++) {
+        var vId = parseInt(payload.variants[i].id || payload.variants[i].id_varian_produk || 0, 10);
+        if (vId === numId) {
+          return payload.variants[i];
+        }
+      }
+    }
+
+    if (listEl) {
+      var idx = Array.prototype.indexOf.call(listEl.children, optionEl);
+      if (idx >= 0 && payload.variants[idx]) {
+        return payload.variants[idx];
+      }
+    }
+
+    return null;
+  }
+
+  function initVariantImageSync() {
+    if (variantSyncBound) return;
+    variantSyncBound = true;
+
+    // 1. Tangkap data produk saat tombol "Tambahkan" ([data-open-variant-modal]) diklik
+    document.addEventListener('click', function (e) {
+      var trigger = e.target.closest('[data-open-variant-modal]');
+      if (!trigger) return;
+
+      var raw = trigger.getAttribute('data-product');
+      if (!raw) return;
+
+      try {
+        currentVariantPayload = JSON.parse(raw);
+      } catch (err) {
+        currentVariantPayload = null;
+        return;
+      }
+
+      var activePill = document.querySelector('.gk-detail-variant-pill.is-active');
+      var activePillImg = activePill ? activePill.getAttribute('data-variant-img') : '';
+      var activePillIdx = -1;
+
+      if (activePill) {
+        var allPills = document.querySelectorAll('.gk-detail-variant-pill');
+        activePillIdx = Array.prototype.indexOf.call(allPills, activePill);
+      }
+
+      // Jalankan setelah script modal selesai merender #gk-variant-list
+      setTimeout(function () {
+        if (!currentVariantPayload) return;
+        var listEl = document.getElementById('gk-variant-list');
+
+        if (listEl && Array.isArray(currentVariantPayload.variants)) {
+          for (var i = 0; i < listEl.children.length; i++) {
+            var v = currentVariantPayload.variants[i];
+            if (v) {
+              listEl.children[i].setAttribute('data-variant-img', resolveVariantImage(currentVariantPayload, v));
+            }
+          }
+
+          // Jika pembeli sudah memilih pil varian di halaman detail, pilih opsi yang sama di modal
+          if (activePillIdx > 0 && listEl.children[activePillIdx]) {
+            listEl.children[activePillIdx].click();
+          }
+        }
+
+        var initialVariant =
+          (activePillIdx >= 0 && currentVariantPayload.variants[activePillIdx]) ||
+          (currentVariantPayload.variants && currentVariantPayload.variants[0]) ||
+          null;
+
+        var initialImg = activePillImg || resolveVariantImage(currentVariantPayload, initialVariant);
+        applyVariantThumb(initialImg);
+      }, 0);
+    }, true);
+
+    // 2. Ubah foto thumbnail modal setiap kali opsi varian di dalam #gk-variant-list diklik
+    document.addEventListener('click', function (e) {
+      var listEl = document.getElementById('gk-variant-list');
+      if (!listEl || !listEl.contains(e.target)) return;
+
+      var optionEl = e.target;
+      while (optionEl && optionEl.parentElement !== listEl) {
+        optionEl = optionEl.parentElement;
+      }
+      if (!optionEl) return;
+
+      var attrImg = optionEl.getAttribute('data-variant-img');
+      if (attrImg) {
+        applyVariantThumb(attrImg);
+        return;
+      }
+
+      var matched = findVariantFromOption(currentVariantPayload, optionEl, listEl);
+      var resolvedImg = resolveVariantImage(currentVariantPayload, matched);
+      applyVariantThumb(resolvedImg);
+    });
+  }
+
   $(function () {
     var saved = false;
     try {
@@ -390,6 +533,7 @@
     initGuestNav();
     initDashboardNotif();
     initMidtransSnap();
+    initVariantImageSync();
   });
 
   document.addEventListener('swup:contentReplaced', function () {
@@ -403,5 +547,6 @@
     closeNotifPanel();
     initDashboardNotif();
     initMidtransSnap();
+    initVariantImageSync();
   });
 })(jQuery);

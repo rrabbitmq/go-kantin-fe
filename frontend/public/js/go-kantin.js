@@ -439,6 +439,49 @@
     if (variantSyncBound) return;
     variantSyncBound = true;
 
+    // 0. Ganti gambar, harga, dan stok saat pil varian di detail-product diklik
+    document.addEventListener('click', function (e) {
+      var pill = e.target.closest('.gk-detail-variant-pill');
+      if (!pill) return;
+
+      document.querySelectorAll('.gk-detail-variant-pill').forEach(function (el) {
+        el.classList.remove('is-active');
+        el.style.borderColor = '#e5e6ec';
+        el.style.background = '#fff';
+      });
+      pill.classList.add('is-active');
+      pill.style.borderColor = '#f5c332';
+      pill.style.background = '#fff9e6';
+
+      var mainImg = document.getElementById('gk-detail-product-img');
+      var newImg = pill.getAttribute('data-variant-img');
+      if (mainImg && newImg) {
+        mainImg.src = newImg;
+      }
+
+      var priceEl = document.querySelector('.gk-product-price');
+      var newPrice = pill.getAttribute('data-variant-price');
+      if (priceEl && newPrice) {
+        priceEl.innerHTML = '<sub>Rp</sub> ' + newPrice;
+      }
+
+      var stockEl = document.querySelector('.gk-stock-text');
+      var addBtn = document.querySelector('[data-open-variant-modal]');
+      var newStock = parseInt(pill.getAttribute('data-variant-stock') || '0', 10);
+      if (stockEl) {
+        if (newStock > 0) {
+          stockEl.classList.remove('is-empty');
+          stockEl.innerHTML = '<i class="fas fa-box"></i> Stok tersedia: ' + newStock;
+        } else {
+          stockEl.classList.add('is-empty');
+          stockEl.innerHTML = '<i class="fas fa-box"></i> Stok habis';
+        }
+      }
+      if (addBtn) {
+        addBtn.disabled = newStock <= 0;
+      }
+    });
+
     // 1. Tangkap data produk saat tombol "Tambahkan" ([data-open-variant-modal]) diklik
     document.addEventListener('click', function (e) {
       var trigger = e.target.closest('[data-open-variant-modal]');

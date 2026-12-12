@@ -64,16 +64,16 @@ final class Produk {
                        v.nama_produk AS name,
                        COALESCE(v.deskripsi, '') AS description,
                        COALESCE(
-                           NULLIF(v.gambar, ''),
                            (
                                SELECT vp2.gambar
                                FROM varian_produk vp2
                                WHERE vp2.id_produk = v.id_produk
-                                 AND vp2.status_aktif = TRUE
-                                 AND NULLIF(vp2.gambar, '') IS NOT NULL
+                                 AND vp2.status_aktif IS NOT FALSE
+                                 AND NULLIF(TRIM(vp2.gambar), '') IS NOT NULL
                                ORDER BY vp2.harga_satuan ASC, vp2.id_varian_produk ASC
                                LIMIT 1
-                           )
+                           ),
+                           NULLIF(TRIM(v.gambar), '')
                        ) AS image_path,
                        COALESCE(MIN(v.harga_satuan), 0) AS price,
                        v.nama_kategori AS category_name,

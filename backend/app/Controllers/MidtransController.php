@@ -6,7 +6,8 @@ use App\Core\Database;
 use App\Services\MidtransService;
 use App\Services\NotificationService;
 
-final class MidtransController {
+final class MidtransController
+{
     private static function sendJson(array $data, int $status = 200): void {
         http_response_code($status);
         header('Content-Type: application/json; charset=utf-8');
@@ -154,20 +155,40 @@ final class MidtransController {
 
             $pdo->commit();
 
+            // Kirim notifikasi email non-blocking ke pembeli + seluruh penjual produk terkait
             try {
                 $pStmt = $pdo->prepare('SELECT id_user, username, email FROM users WHERE id_user = :id LIMIT 1');
                 $pStmt->execute([':id' => (int) $trx['id_pembeli']]);
                 $pembeli = $pStmt->fetch(\PDO::FETCH_ASSOC) ?: null;
 
-                $sStmt = $pdo->prepare(
+                // Kumpulkan semua penjual (pemilik stan + setiap penjual dari produk yang dibeli)
+                $sellersMap = [];
+
+                $stanStmt = $pdo->prepare(
                     'SELECT u.id_user, u.username, u.email
                      FROM profil_penjual pp
                      JOIN users u ON u.id_user = pp.id_user
                      WHERE pp.id_profil_penjual = :pp
                      LIMIT 1'
                 );
-                $sStmt->execute([':pp' => (int) $trx['id_profil_penjual']]);
-                $penjual = $sStmt->fetch(\PDO::FETCH_ASSOC) ?: null;
+                $stanStmt->execute([':pp' => (int) $trx['id_profil_penjual']]);
+                if ($stanUser = $stanStmt->fetch(\PDO::FETCH_ASSOC)) {
+                    $sellersMap[(int) $stanUser['id_user']] = $stanUser;
+                }
+
+                $prodSellerStmt = $pdo->prepare(
+                    'SELECT DISTINCT u.id_user, u.username, u.email
+                     FROM detail_transaksi dt
+                     JOIN varian_produk vp ON vp.id_varian_produk = dt.id_varian_produk
+                     JOIN produk p ON p.id_produk = vp.id_produk
+                     JOIN users u ON u.id_user = p.id_penjual
+                     WHERE dt.id_transaksi = :id
+                       AND p.id_penjual IS NOT NULL'
+                );
+                $prodSellerStmt->execute([':id' => $idTransaksi]);
+                foreach ($prodSellerStmt->fetchAll(\PDO::FETCH_ASSOC) as $ps) {
+                    $sellersMap[(int) $ps['id_user']] = $ps;
+                }
 
                 $trxPayload = [
                     'kode_transaksi' => $orderId,
@@ -175,8 +196,19 @@ final class MidtransController {
                 ];
 
                 if ($trxStatus === 'settlement' || ($trxStatus === 'capture' && $fraudStatus === 'accept')) {
-                    if ($pembeli && $penjual) {
-                        NotificationService::notifyPaymentSuccess($pembeli, $penjual, $trxPayload);
+                    $sellers = array_values($sellersMap);
+                    if ($pembeli && !empty($sellers)) {
+                        // Panggilan pertama mengirim email ke pembeli + penjual pertama
+                        NotificationService::notifyPaymentSuccess($pembeli, $sellers[0], $trxPayload);
+
+                        // Jika ada penjual produk lain di transaksi yang sama, kirimkan notifikasi juga
+                        for ($i = 1; $i < count($sellers); $i++) {
+                            NotificationService::notifyPaymentSuccess(
+                                ['id_user' => 0, 'username' => '', 'email' => ''],
+                                $sellers[$i],
+                                $trxPayload
+                            );
+                        }
                     }
                 } elseif (in_array($trxStatus, ['deny', 'cancel', 'expire'], true)) {
                     if ($pembeli) {

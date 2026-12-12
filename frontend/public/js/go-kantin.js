@@ -3,6 +3,7 @@
   'use strict';
 
   var STORAGE_KEY = 'gk-sidebar-collapsed';
+  var API_BASE = 'https://api.go-kantin.id';
 
   function isDesktop() {
     return $(window).width() > 992;
@@ -86,7 +87,6 @@
     $('#gk-notif-toggle').attr('aria-expanded', 'false');
   }
 
-
   function initDashboardNotif() {
     var $modal = $('#gk-notif-modal');
 
@@ -119,7 +119,6 @@
         }
       });
   }
-
 
   $(document).on('click', '.gk-menu-toggle', function (e) {
     e.preventDefault();
@@ -328,25 +327,85 @@
       });
   }
 
-  function openMidtransPopup(snapToken, onDoneUrl) {
+  function syncMidtransOrder(orderId, done) {
+    if (!orderId) {
+      if (typeof done === 'function') done(null);
+      return;
+    }
+
+    fetch(API_BASE + '/api/midtrans/sync', {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        'Accept': 'application/json'
+      },
+      body: JSON.stringify({ order_id: orderId })
+    })
+      .then(function (res) {
+        return res.json().catch(function () {
+          return null;
+        });
+      })
+      .then(function (data) {
+        if (typeof done === 'function') done(data);
+      })
+      .catch(function () {
+        if (typeof done === 'function') done(null);
+      });
+  }
+
+  function extractOrderCodeFromContext($el) {
+    if ($el && $el.length) {
+      var explicit = $el.attr('data-order-id') || $el.attr('data-kode-transaksi') || '';
+      if (explicit) return explicit.trim();
+
+      var $card = $el.closest('.gk-order-card, .card, article, tr, [data-order-id]');
+      if ($card.length) {
+        var cardAttr = $card.attr('data-order-id') || $card.attr('data-kode-transaksi') || '';
+        if (cardAttr) return cardAttr.trim();
+
+        var match = $card.text().match(/#?(GK-\d{6}-\d{6})/i);
+        if (match && match[1]) return match[1].toUpperCase();
+      }
+    }
+
+    var pageMatch = document.body ? document.body.innerText.match(/#?(GK-\d{6}-\d{6})/i) : null;
+    return pageMatch && pageMatch[1] ? pageMatch[1].toUpperCase() : '';
+  }
+
+  function openMidtransPopup(snapToken, onDoneUrl, orderId) {
     if (!snapToken) return;
     if (typeof window.snap === 'undefined') {
       window.alert('Layanan pembayaran Midtrans belum siap. Muat ulang halaman.');
       return;
     }
 
+    var targetUrl = onDoneUrl || '/user/status-pesanan.php';
+
     window.snap.pay(snapToken, {
-      onSuccess: function () {
-        window.location.href = onDoneUrl || '/user/status-pesanan.php';
+      onSuccess: function (result) {
+        var kode = (result && result.order_id) || orderId || '';
+        syncMidtransOrder(kode, function () {
+          window.location.href = targetUrl;
+        });
       },
-      onPending: function () {
-        window.location.href = onDoneUrl || '/user/status-pesanan.php';
+      onPending: function (result) {
+        var kode = (result && result.order_id) || orderId || '';
+        syncMidtransOrder(kode, function () {
+          window.location.href = targetUrl;
+        });
       },
       onError: function () {
         window.alert('Pembayaran gagal. Silakan klik tombol Bayar Sekarang untuk mencoba lagi.');
       },
       onClose: function () {
-        // Tetap di halaman status/riwayat pesanan agar user bisa klik Bayar Sekarang kapan saja
+        if (orderId) {
+          syncMidtransOrder(orderId, function (data) {
+            if (data && data.ok) {
+              window.location.reload();
+            }
+          });
+        }
       }
     });
   }
@@ -357,8 +416,9 @@
     if ($auto.length) {
       var token = $auto.attr('data-auto-snap-token');
       var redirectUrl = $auto.attr('data-snap-redirect') || '/user/status-pesanan.php';
+      var autoOrderId = extractOrderCodeFromContext($auto);
       $auto.removeAttr('data-auto-snap-token');
-      openMidtransPopup(token, redirectUrl);
+      openMidtransPopup(token, redirectUrl, autoOrderId);
     }
 
     // 2. Klik tombol "Bayar Sekarang" pada kartu pesanan
@@ -366,10 +426,26 @@
       .off('click.gkMidtrans', '.btn-bayar-snap')
       .on('click.gkMidtrans', '.btn-bayar-snap', function (e) {
         e.preventDefault();
-        var token = $(this).attr('data-snap-token');
-        var redirectUrl = $(this).attr('data-snap-redirect') || window.location.pathname;
-        openMidtransPopup(token, redirectUrl);
+        var $btn = $(this);
+        var token = $btn.attr('data-snap-token');
+        var redirectUrl = $btn.attr('data-snap-redirect') || window.location.pathname;
+        var orderId = extractOrderCodeFromContext($btn);
+        openMidtransPopup(token, redirectUrl, orderId);
       });
+
+    // 3. Auto-sync pesanan tertunda di latar belakang jika pembeli sudah bayar di simulator
+    var syncedCodes = {};
+    $('.btn-bayar-snap').each(function () {
+      var kode = extractOrderCodeFromContext($(this));
+      if (!kode || syncedCodes[kode]) return;
+      syncedCodes[kode] = true;
+
+      syncMidtransOrder(kode, function (data) {
+        if (data && data.ok && data.message === 'Notifikasi diproses.') {
+          window.location.reload();
+        }
+      });
+    });
   }
 
   var currentVariantPayload = null;

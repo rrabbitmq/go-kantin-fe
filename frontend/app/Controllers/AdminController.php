@@ -60,7 +60,7 @@ final class AdminController extends Controller {
             'categories' => $data['categories'],
             'weeklyRevenue' => $data['weeklyRevenue'],
             'bestsellers' => $data['bestsellers'],
-            'queueBadge' => (int) ($data['antiran_aktif'] ?? 0),
+            'queueBadge' => (int) ($data['antrian_aktif'] ?? 0),
 
             // Data popup notifikasi
             'notifications' => $notifications,

@@ -13,7 +13,8 @@ $canAntrian = Auth::canAny('katalog.lihat', 'pesanan.lihat_milik');
 ?>
     <aside class="gk-sidebar" aria-label="Menu utama">
       <a href="/user/beranda.php" class="gk-sidebar-brand">
-        <img src="/img/ui/logo.svg?v=2" alt="Go Kantin">
+        <img class="gk-sidebar-logo" src="/img/ui/logo.svg?v=2" alt="Go Kantin">
+        <img class="gk-sidebar-icon" src="/img/ui/icon.svg" alt="Go Kantin">
       </a>
       <ul class="gk-sidebar-nav">
         <?php if ($canKatalog): ?>

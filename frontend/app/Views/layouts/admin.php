@@ -90,7 +90,7 @@ $showDashboardNotif = (bool) ($showDashboardNotif ?? false);
   <script src="/js/go-kantin.js"></script>
   <script src="/js/admin-datatable.js"></script>
   <script src="/js/admin.js"></script>
-  <script src="/js/admin-menu.js?v=2"></script>
+  <script src="/js/admin-menu.js?v=3"></script>
   <?php if ($showDashboardNotif && $firstNotification !== null && $activeNav !== 'dashboard'): ?>
     <script>
       $(function () { $('#gkLoginNotifModal').modal('show'); });

@@ -5,9 +5,17 @@ namespace App\Services;
 use App\Core\HttpException;
 
 final class MidtransService {
+    private static function readEnv(string $name): string {
+        $raw = $_ENV[$name] ?? $_SERVER[$name] ?? getenv($name);
+        if ($raw === false || $raw === null) {
+            return '';
+        }
+
+        return trim((string) $raw, " \t\n\r\0\x0B\"'");
+    }
+
     private static function serverKey(): string {
-        $raw = (string) ($_ENV['MIDTRANS_SERVER_KEY'] ?? getenv('MIDTRANS_SERVER_KEY') ?: '');
-        $key = trim($raw, " \t\n\r\0\x0B\"'");
+        $key = self::readEnv('MIDTRANS_SERVER_KEY');
         if ($key === '') {
             throw new HttpException(500, 'MIDTRANS_SERVER_KEY belum dikonfigurasi di .env.');
         }
@@ -16,14 +24,13 @@ final class MidtransService {
     }
 
     private static function signatureKey(): string {
-        $raw = (string) ($_ENV['MIDTRANS_SIGNATURE_KEY'] ?? getenv('MIDTRANS_SIGNATURE_KEY') ?: '');
-        $key = trim($raw, " \t\n\r\0\x0B\"'");
+        $key = self::readEnv('MIDTRANS_SIGNATURE_KEY');
 
         return $key !== '' ? $key : self::serverKey();
     }
 
     private static function isProduction(): bool {
-        $val = strtolower((string) ($_ENV['MIDTRANS_IS_PRODUCTION'] ?? getenv('MIDTRANS_IS_PRODUCTION') ?: 'false'));
+        $val = strtolower(self::readEnv('MIDTRANS_IS_PRODUCTION') ?: 'false');
 
         return in_array($val, ['1', 'true', 'yes'], true);
     }
@@ -121,7 +128,6 @@ final class MidtransService {
 
     /**
      * Validasi signature_key dari Webhook Notification Midtrans.
-     * Rumus resmi Midtrans: SHA512(order_id + status_code + gross_amount + SignatureSecretKey)
      */
     public static function verifySignature(
         string $orderId,
@@ -129,8 +135,14 @@ final class MidtransService {
         string $grossAmount,
         string $signatureKey
     ): bool {
-        $expected = hash('sha512', $orderId . $statusCode . $grossAmount . self::signatureKey());
+        $base = $orderId . $statusCode . $grossAmount;
 
-        return hash_equals($expected, $signatureKey);
+        $expectedSig = hash('sha512', $base . self::signatureKey());
+        if (hash_equals($expectedSig, $signatureKey)) {
+            return true;
+        }
+
+        $expectedSrv = hash('sha512', $base . self::serverKey());
+        return hash_equals($expectedSrv, $signatureKey);
     }
 }

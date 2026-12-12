@@ -5,6 +5,7 @@ namespace App\Controllers;
 use App\Core\Database;
 use App\Helpers\Response;
 use App\Services\MidtransService;
+use App\Services\NotificationService;
 
 final class MidtransController
 {
@@ -15,7 +16,6 @@ final class MidtransController
     public static function notification(array $payload): void {
         $orderId     = (string) ($payload['order_id'] ?? '');
         $statusCode  = (string) ($payload['status_code'] ?? '');
-        // Gunakan gross_amount apa adanya (string desimal dari Midtrans, mis. "15000.00")
         $grossAmount = (string) ($payload['gross_amount'] ?? '');
         $signature   = (string) ($payload['signature_key'] ?? '');
         $trxStatus   = (string) ($payload['transaction_status'] ?? '');
@@ -151,42 +151,42 @@ final class MidtransController
             }
 
             $pdo->commit();
-            $pdo->commit();
 
-            // Ambil data pembeli & penjual untuk notifikasi email
-            $pStmt = $pdo->prepare('SELECT id_user, username, email FROM users WHERE id_user = :id LIMIT 1');
-            $pStmt->execute([':id' => (int) $trx['id_pembeli']]);
-            $pembeli = $pStmt->fetch(\PDO::FETCH_ASSOC) ?: null;
+            // Kirim notifikasi email non-blocking setelah transaksi database selesai
+            try {
+                $pStmt = $pdo->prepare('SELECT id_user, username, email FROM users WHERE id_user = :id LIMIT 1');
+                $pStmt->execute([':id' => (int) $trx['id_pembeli']]);
+                $pembeli = $pStmt->fetch(\PDO::FETCH_ASSOC) ?: null;
 
-            $sStmt = $pdo->prepare(
-                'SELECT u.id_user, u.username, u.email
-                 FROM profil_penjual pp
-                 JOIN users u ON u.id_user = pp.id_user
-                 WHERE pp.id_profil_penjual = :pp
-                 LIMIT 1'
-            );
-            $sStmt->execute([':pp' => (int) $trx['id_profil_penjual']]);
-            $penjual = $sStmt->fetch(\PDO::FETCH_ASSOC) ?: null;
+                $sStmt = $pdo->prepare(
+                    'SELECT u.id_user, u.username, u.email
+                     FROM profil_penjual pp
+                     JOIN users u ON u.id_user = pp.id_user
+                     WHERE pp.id_profil_penjual = :pp
+                     LIMIT 1'
+                );
+                $sStmt->execute([':pp' => (int) $trx['id_profil_penjual']]);
+                $penjual = $sStmt->fetch(\PDO::FETCH_ASSOC) ?: null;
 
-            $trxPayload = [
-                'kode_transaksi' => $orderId,
-                'total_harga'    => $trx['total_harga'],
-            ];
+                $trxPayload = [
+                    'kode_transaksi' => $orderId,
+                    'total_harga'    => $trx['total_harga'],
+                ];
 
-            if ($trxStatus === 'settlement' || ($trxStatus === 'capture' && $fraudStatus === 'accept')) {
-                if ($pembeli && $penjual) {
-                    NotificationService::notifyPaymentSuccess($pembeli, $penjual, $trxPayload);
+                if ($trxStatus === 'settlement' || ($trxStatus === 'capture' && $fraudStatus === 'accept')) {
+                    if ($pembeli && $penjual) {
+                        NotificationService::notifyPaymentSuccess($pembeli, $penjual, $trxPayload);
+                    }
+                } elseif (in_array($trxStatus, ['deny', 'cancel', 'expire'], true)) {
+                    if ($pembeli) {
+                        NotificationService::notifyPaymentExpired($pembeli, $trxPayload);
+                    }
                 }
-            } elseif (in_array($trxStatus, ['deny', 'cancel', 'expire'], true)) {
-                if ($pembeli) {
-                    NotificationService::notifyPaymentExpired($pembeli, $trxPayload);
-                }
+            } catch (\Throwable $mailErr) {
+                error_log('Midtrans Email Notification Error: ' . $mailErr->getMessage());
             }
 
             Response::json(['ok' => true, 'message' => 'Notifikasi diproses.'], 200);
-            Response::json(['ok' => true, 'message' => 'Notifikasi diproses.'], 200);
-
-           
         } catch (\Throwable $e) {
             if ($pdo->inTransaction()) {
                 $pdo->rollBack();

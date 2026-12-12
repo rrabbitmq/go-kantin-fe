@@ -25,12 +25,13 @@ final class MidtransService {
      * @return array{token: string, redirect_url: string}
      */
     public static function createSnapToken(array $payload): array {
-        if (!empty($payload['enabled_payments']) && is_array($payloadp['enabled_payments'])) {
-            $payload['enabled_payments'] = array_values(array_unique(array_map (
+        if (!empty($payload['enabled_payments']) && is_array($payload['enabled_payments'])) {
+            $payload['enabled_payments'] = array_values(array_unique(array_map(
                 static fn($ch) => $ch === 'qris' ? 'other_qris' : $ch,
                 $payload['enabled_payments']
             )));
         }
+
         $baseUrl = self::isProduction()
             ? 'https://app.midtrans.com/snap/v1/transactions'
             : 'https://app.sandbox.midtrans.com/snap/v1/transactions';

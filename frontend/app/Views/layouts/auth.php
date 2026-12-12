@@ -1,7 +1,5 @@
 <?php
 
-use App\Core\View;
-
 $pageTitle = $pageTitle ?? 'Go Kantin';
 $contentView = $contentView ?? '';
 ?>
@@ -30,12 +28,6 @@ $contentView = $contentView ?? '';
     }
     .gk-auth-page .gk-auth-card {
       margin: auto;
-    }
-    .gk-auth-page .gk-footer {
-      width: 100%;
-      margin-top: 32px;
-      background: transparent;
-      border-top: none;
     }
     .gk-auth-card {
       width: 100%;
@@ -143,7 +135,6 @@ $contentView = $contentView ?? '';
     <?php if (is_file($contentView)) {
         require $contentView;
     } ?>
-    <?php View::partial('layouts/footer'); ?>
   </div>
 </body>
 <script>

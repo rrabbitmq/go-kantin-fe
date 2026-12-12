@@ -53,7 +53,7 @@ $roleLabel = $standMeta['role_label']
       </li>
     <?php endif; ?>
 
-    <?php if ($canDashboardToko || $canDashboardProduk): ?>
+    <?php if (!$canUsers && ($canDashboardToko || $canDashboardProduk)): ?>
       <li>
         <a href="/admin/dashboard.php" class="<?= $activeNav === 'dashboard' ? 'gk-active' : '' ?>">
           <i class="fas fa-chart-pie"></i><span><?= gk_h($dashboardLabel) ?></span>

@@ -18,7 +18,7 @@ jobs:
           server: ${{ secrets.FTP_SERVER }}
           username: ${{ secrets.FTP_USERNAME }}
           password: ${{ secrets.FTP_PASSWORD }}
-          local-dir: ./frontend/
+          local-dir: ./frontend/public/
           server-dir: /public_html/
           exclude: |
             **/.git*
@@ -29,21 +29,6 @@ jobs:
             **/error_log
             .htaccess
             .well-known/**
-            app/**
-            config/**
-            public/**
-
-      - name: Deploy Frontend Img to public_html/img
-        uses: SamKirkland/FTP-Deploy-Action@v4.3.5
-        with:
-          server: ${{ secrets.FTP_SERVER }}
-          username: ${{ secrets.FTP_USERNAME }}
-          password: ${{ secrets.FTP_PASSWORD }}
-          local-dir: ./frontend/public/img/
-          server-dir: /public_html/img/
-          exclude: |
-            */.git
-            */.git/**
 
       - name: Deploy Frontend App to /app
         uses: SamKirkland/FTP-Deploy-Action@v4.3.5

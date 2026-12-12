@@ -100,17 +100,32 @@ $wajibGanti = !empty($_GET['ganti_password']) || !empty($account['wajib_ganti_pa
                 <?php if (!$wajibGanti): ?>
                 <div class="gk-account-field">
                   <label for="profil-current-password">Password saat ini</label>
-                  <input type="password" id="profil-current-password" name="current_password" required autocomplete="current-password">
+                  <div class="gk-password">
+                    <input type="password" id="profil-current-password" name="current_password" required autocomplete="current-password">
+                    <button type="button" class="gk-password-toggle" aria-label="Tampilkan password">
+                      <i class="far fa-eye" aria-hidden="true"></i>
+                    </button>
+                  </div>
                 </div>
                 <?php endif; ?>
                 <div class="gk-account-field">
                   <label for="profil-new-password">Password baru</label>
-                  <input type="password" id="profil-new-password" name="new_password" required minlength="8" autocomplete="new-password">
+                  <div class="gk-password">
+                    <input type="password" id="profil-new-password" name="new_password" required minlength="8" autocomplete="new-password">
+                    <button type="button" class="gk-password-toggle" aria-label="Tampilkan password">
+                      <i class="far fa-eye" aria-hidden="true"></i>
+                    </button>
+                  </div>
                   <small class="gk-account-hint">Minimal 8 karakter.</small>
                 </div>
                 <div class="gk-account-field">
                   <label for="profil-new-password-confirm">Konfirmasi password baru</label>
-                  <input type="password" id="profil-new-password-confirm" name="new_password_confirm" required minlength="8" autocomplete="new-password">
+                  <div class="gk-password">
+                    <input type="password" id="profil-new-password-confirm" name="new_password_confirm" required minlength="8" autocomplete="new-password">
+                    <button type="button" class="gk-password-toggle" aria-label="Tampilkan password">
+                      <i class="far fa-eye" aria-hidden="true"></i>
+                    </button>
+                  </div>
                 </div>
               </div>
               <button type="submit" class="gk-btn-primary gk-btn-inline">Ganti Password</button>

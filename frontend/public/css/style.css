@@ -9921,3 +9921,32 @@ a.gk-account-meta {
     justify-content: center;
   }
 }
+
+.gk-password {
+  position: relative;
+}
+
+.gk-password input {
+  padding-right: 44px;
+}
+
+.gk-account-field .gk-password input {
+  padding-right: 44px;
+}
+
+.gk-password-toggle {
+  position: absolute;
+  top: 50%;
+  right: 6px;
+  transform: translateY(-50%);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 36px;
+  height: 36px;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: #6f6f87;
+  cursor: pointer;
+}

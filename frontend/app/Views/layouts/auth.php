@@ -85,6 +85,9 @@ $contentView = $contentView ?? '';
       font-size: 1rem;
       background: #fff;
     }
+    .gk-auth-field .gk-password input {
+      padding-right: 44px;
+    }
     .gk-auth-actions {
       margin-top: 22px;
       display: grid;
@@ -120,4 +123,20 @@ $contentView = $contentView ?? '';
     } ?>
   </div>
 </body>
+<script>
+  document.querySelectorAll('.gk-password-toggle').forEach(function (btn) {
+    btn.addEventListener('click', function () {
+      var input = btn.parentElement.querySelector('input');
+      if (!input) return;
+      var show = input.type === 'password';
+      input.type = show ? 'text' : 'password';
+      var icon = btn.querySelector('i');
+      if (icon) {
+        icon.classList.toggle('fa-eye', !show);
+        icon.classList.toggle('fa-eye-slash', show);
+      }
+      btn.setAttribute('aria-label', show ? 'Sembunyikan password' : 'Tampilkan password');
+    });
+  });
+</script>
 </html>

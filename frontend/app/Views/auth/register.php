@@ -31,11 +31,21 @@
     </div>
     <div class="gk-auth-field">
       <label for="password">Password</label>
-      <input type="password" id="password" name="password" minlength="8" required>
+      <div class="gk-password">
+        <input type="password" id="password" name="password" minlength="8" required>
+        <button type="button" class="gk-password-toggle" aria-label="Tampilkan password">
+          <i class="far fa-eye" aria-hidden="true"></i>
+        </button>
+      </div>
     </div>
     <div class="gk-auth-field">
       <label for="password_confirm">Konfirmasi Password</label>
-      <input type="password" id="password_confirm" name="password_confirm" minlength="8" required>
+      <div class="gk-password">
+        <input type="password" id="password_confirm" name="password_confirm" minlength="8" required>
+        <button type="button" class="gk-password-toggle" aria-label="Tampilkan password">
+          <i class="far fa-eye" aria-hidden="true"></i>
+        </button>
+      </div>
     </div>
     <div class="gk-auth-actions">
       <button type="submit" class="sb-btn">

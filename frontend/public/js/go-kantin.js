@@ -634,6 +634,25 @@
     });
   }
 
+  function initPasswordToggles() {
+    document.querySelectorAll('.gk-password-toggle').forEach(function (btn) {
+      if (btn.dataset.bound === '1') return;
+      btn.dataset.bound = '1';
+      btn.addEventListener('click', function () {
+        var input = btn.parentElement.querySelector('input');
+        if (!input) return;
+        var show = input.type === 'password';
+        input.type = show ? 'text' : 'password';
+        var icon = btn.querySelector('i');
+        if (icon) {
+          icon.classList.toggle('fa-eye', !show);
+          icon.classList.toggle('fa-eye-slash', show);
+        }
+        btn.setAttribute('aria-label', show ? 'Sembunyikan password' : 'Tampilkan password');
+      });
+    });
+  }
+
   $(function () {
     var saved = false;
     try {
@@ -653,6 +672,7 @@
     initDashboardNotif();
     initMidtransSnap();
     initVariantImageSync();
+    initPasswordToggles();
   });
 
   document.addEventListener('swup:contentReplaced', function () {
@@ -667,5 +687,6 @@
     initDashboardNotif();
     initMidtransSnap();
     initVariantImageSync();
+    initPasswordToggles();
   });
 })(jQuery);

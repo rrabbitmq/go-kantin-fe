@@ -6,7 +6,8 @@ use App\Core\HttpException;
 
 final class MidtransService {
     private static function serverKey(): string {
-        $key = (string) ($_ENV['MIDTRANS_SERVER_KEY'] ?? getenv('MIDTRANS_SERVER_KEY') ?: '');
+        $raw = (string) ($_ENV['MIDTRANS_SERVER_KEY'] ?? getenv('MIDTRANS_SERVER_KEY') ?: '');
+        $key = trim($raw, " \t\n\r\0\x0B\"'");
         if ($key === '') {
             throw new HttpException(500, 'MIDTRANS_SERVER_KEY belum dikonfigurasi di .env.');
         }

@@ -15,6 +15,7 @@ final class SuperAdminController extends Controller
     private const USERS_PATH = '/admin/pengguna.php';
     private const ROLES_PATH = '/admin/hak-akses.php';
     private const DASHBOARD_PATH = '/admin/dashboard-super.php';
+    private const PENDAPATAN_PATH = '/admin/pendapatan.php';
 
     /** @var array<int, array<string, mixed>>|null */
     private ?array $cachedApiUsers = null;
@@ -391,6 +392,117 @@ final class SuperAdminController extends Controller
 
         $data['notifCount'] = count($data['notifications']);
         parent::renderAdmin($view, $data);
+    }
+
+    public function pendapatan(): void
+    {
+        $this->requirePermission('keuangan.pendapatan');
+
+        $jenis = (string) ($_GET['jenis'] ?? 'bulanan');
+        if (!in_array($jenis, ['harian', 'bulanan'], true)) {
+            $jenis = 'bulanan';
+        }
+        $tanggal = (string) ($_GET['tanggal'] ?? date('Y-m-d'));
+        $bulan = (string) ($_GET['bulan'] ?? date('Y-m'));
+
+        $query = ['jenis' => $jenis];
+        if ($jenis === 'harian') {
+            $query['tanggal'] = $tanggal;
+        } else {
+            $query['bulan'] = $bulan;
+        }
+
+        $rasio = [
+            'persen_pemasok' => 70.0,
+            'persen_stand' => 20.0,
+            'persen_platform' => 10.0,
+        ];
+        $ringkasan = [
+            'mulai' => $jenis === 'harian' ? $tanggal : ($bulan . '-01'),
+            'selesai' => $jenis === 'harian' ? $tanggal : date('Y-m-t', strtotime($bulan . '-01') ?: time()),
+            'omzet' => 0.0,
+            'bagian_pemasok' => 0.0,
+            'bagian_stand' => 0.0,
+            'bagian_platform' => 0.0,
+            'pemasok' => [],
+            'rasio' => $rasio,
+        ];
+        $periode = [];
+
+        $res = SuperAdmin::pendapatan($query);
+        if (!empty($res['ok']) && is_array($res['data'] ?? null)) {
+            $data = $res['data'];
+            $rasio = is_array($data['rasio'] ?? null) ? array_merge($rasio, $data['rasio']) : $rasio;
+            $ringkasan = is_array($data['ringkasan'] ?? null) ? array_merge($ringkasan, $data['ringkasan']) : $ringkasan;
+            $periode = is_array($data['periode'] ?? null) ? $data['periode'] : [];
+            if (!empty($data['jenis_periode'])) {
+                $jenis = (string) $data['jenis_periode'];
+            }
+        } else {
+            $this->flash('error', $res['message'] ?? 'Data pendapatan tidak dapat dimuat. Pastikan migrasi 010_pendapatan.sql sudah dijalankan.');
+        }
+
+        $this->renderAdmin('admin/pendapatan', [
+            'pageTitle' => 'Pendapatan — Go Kantin',
+            'activeNav' => 'pendapatan',
+            'jenis' => $jenis,
+            'tanggal' => $tanggal,
+            'bulan' => $bulan,
+            'rasio' => $rasio,
+            'ringkasan' => $ringkasan,
+            'periode' => $periode,
+        ]);
+    }
+
+    public function handlePendapatan(): void
+    {
+        $this->requirePermission('keuangan.pendapatan');
+        if (!gk_csrf_valid()) {
+            $this->fail(self::PENDAPATAN_PATH, 'Sesi formulir kedaluwarsa. Silakan coba lagi.');
+        }
+
+        $aksi = (string) ($_POST['action'] ?? '');
+        $jenis = (string) ($_POST['jenis_periode'] ?? 'bulanan');
+        $tanggal = (string) ($_POST['tanggal'] ?? date('Y-m-d'));
+        $bulan = (string) ($_POST['bulan'] ?? date('Y-m'));
+        $backQs = http_build_query(
+            $jenis === 'harian'
+                ? ['jenis' => 'harian', 'tanggal' => $tanggal]
+                : ['jenis' => 'bulanan', 'bulan' => $bulan]
+        );
+        $back = self::PENDAPATAN_PATH . '?' . $backQs;
+
+        $body = match ($aksi) {
+            'simpan_rasio' => [
+                'aksi' => 'simpan_rasio',
+                'persen_pemasok' => (float) ($_POST['persen_pemasok'] ?? 0),
+                'persen_stand' => (float) ($_POST['persen_stand'] ?? 0),
+                'persen_platform' => (float) ($_POST['persen_platform'] ?? 0),
+            ],
+            'kunci' => [
+                'aksi' => 'kunci',
+                'jenis_periode' => $jenis,
+                'tanggal' => $tanggal,
+                'bulan' => $bulan,
+            ],
+            'bayar' => [
+                'aksi' => 'bayar',
+                'id_periode' => (int) ($_POST['id_periode'] ?? 0),
+            ],
+            default => null,
+        };
+
+        if ($body === null) {
+            $this->fail($back, 'Aksi tidak dikenal.');
+        }
+
+        $res = SuperAdmin::pendapatanAksi($body);
+        if (empty($res['ok'])) {
+            $this->fail($back, $res['message'] ?? 'Gagal memproses pendapatan.');
+        }
+
+        $this->flash('success', $res['message'] ?? 'Berhasil.');
+        $this->redirect($back);
     }
 
     private function requireSuperAdmin(): void

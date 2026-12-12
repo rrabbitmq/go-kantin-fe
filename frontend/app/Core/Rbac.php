@@ -48,6 +48,7 @@ final class Rbac
             'pesanan.kelola_toko',
             'pos.kelola',
             'stand.kelola',
+            'keuangan.pendapatan',
         ];
     }
 

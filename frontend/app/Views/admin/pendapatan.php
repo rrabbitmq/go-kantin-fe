@@ -10,140 +10,172 @@
 $jenis = $jenis ?? 'bulanan';
 $tanggal = $tanggal ?? date('Y-m-d');
 $bulan = $bulan ?? date('Y-m');
-$rasio = $rasio ?? ['persen_pemasok' => 70, 'persen_stand' => 20, 'persen_platform' => 10];
+$rasio = $rasio ?? ['persen_pemasok' => 70, 'persen_kantin' => 30, 'persen_stand' => 0, 'persen_platform' => 30];
 $ringkasan = $ringkasan ?? [
     'omzet' => 0,
     'bagian_pemasok' => 0,
+    'bagian_kantin' => 0,
     'bagian_stand' => 0,
     'bagian_platform' => 0,
     'pemasok' => [],
     'mulai' => $tanggal,
     'selesai' => $tanggal,
 ];
+$persenPemasok = (float) ($rasio['persen_pemasok'] ?? 70);
+$persenKantin = (float) ($rasio['persen_kantin'] ?? ((float) ($rasio['persen_stand'] ?? 0) + (float) ($rasio['persen_platform'] ?? 30)));
+$bagianKantin = (float) ($ringkasan['bagian_kantin'] ?? ((float) ($ringkasan['bagian_stand'] ?? 0) + (float) ($ringkasan['bagian_platform'] ?? 0)));
 $periode = $periode ?? [];
+$pemasokRows = $ringkasan['pemasok'] ?? [];
+$jumlahPemasok = count($pemasokRows);
 $statusLabel = [
     'draft' => 'Draft',
     'dikunci' => 'Terkunci',
     'dibayar' => 'Dibayar',
 ];
+
+$bulanNama = [
+    1 => 'Januari', 2 => 'Februari', 3 => 'Maret', 4 => 'April',
+    5 => 'Mei', 6 => 'Juni', 7 => 'Juli', 8 => 'Agustus',
+    9 => 'September', 10 => 'Oktober', 11 => 'November', 12 => 'Desember',
+];
+$bulanPendek = [
+    1 => 'Jan', 2 => 'Feb', 3 => 'Mar', 4 => 'Apr', 5 => 'Mei', 6 => 'Jun',
+    7 => 'Jul', 8 => 'Agu', 9 => 'Sep', 10 => 'Okt', 11 => 'Nov', 12 => 'Des',
+];
+
+$mulai = (string) ($ringkasan['mulai'] ?? $tanggal);
+$selesai = (string) ($ringkasan['selesai'] ?? $tanggal);
+$mulaiTs = strtotime($mulai) ?: time();
+$selesaiTs = strtotime($selesai) ?: time();
+
+if ($jenis === 'bulanan') {
+    $labelPeriode = ($bulanNama[(int) date('n', $mulaiTs)] ?? '') . ' ' . date('Y', $mulaiTs);
+    $labelRentang = date('d', $mulaiTs) . '–' . date('d', $selesaiTs) . ' ' . ($bulanPendek[(int) date('n', $mulaiTs)] ?? '') . ' ' . date('Y', $mulaiTs);
+    $prevBulan = date('Y-m', strtotime($bulan . '-01 -1 month') ?: time());
+    $nextBulan = date('Y-m', strtotime($bulan . '-01 +1 month') ?: time());
+    $prevUrl = '/admin/pendapatan.php?' . http_build_query(['jenis' => 'bulanan', 'bulan' => $prevBulan]);
+    $nextUrl = '/admin/pendapatan.php?' . http_build_query(['jenis' => 'bulanan', 'bulan' => $nextBulan]);
+} elseif ($jenis === 'mingguan') {
+    $labelPeriode = 'Minggu ' . date('d', $mulaiTs) . '–' . date('d', $selesaiTs) . ' ' . ($bulanPendek[(int) date('n', $selesaiTs)] ?? '');
+    $labelRentang = date('d', $mulaiTs) . ' ' . ($bulanPendek[(int) date('n', $mulaiTs)] ?? '') . ' – ' . date('d', $selesaiTs) . ' ' . ($bulanPendek[(int) date('n', $selesaiTs)] ?? '') . ' ' . date('Y', $selesaiTs);
+    $prevTanggal = date('Y-m-d', strtotime($tanggal . ' -7 days') ?: time());
+    $nextTanggal = date('Y-m-d', strtotime($tanggal . ' +7 days') ?: time());
+    $prevUrl = '/admin/pendapatan.php?' . http_build_query(['jenis' => 'mingguan', 'tanggal' => $prevTanggal]);
+    $nextUrl = '/admin/pendapatan.php?' . http_build_query(['jenis' => 'mingguan', 'tanggal' => $nextTanggal]);
+} else {
+    $labelPeriode = date('d', $mulaiTs) . ' ' . ($bulanNama[(int) date('n', $mulaiTs)] ?? '') . ' ' . date('Y', $mulaiTs);
+    $labelRentang = date('d', $mulaiTs) . ' ' . ($bulanPendek[(int) date('n', $mulaiTs)] ?? '') . ' ' . date('Y', $mulaiTs);
+    $prevTanggal = date('Y-m-d', strtotime($tanggal . ' -1 day') ?: time());
+    $nextTanggal = date('Y-m-d', strtotime($tanggal . ' +1 day') ?: time());
+    $prevUrl = '/admin/pendapatan.php?' . http_build_query(['jenis' => 'harian', 'tanggal' => $prevTanggal]);
+    $nextUrl = '/admin/pendapatan.php?' . http_build_query(['jenis' => 'harian', 'tanggal' => $nextTanggal]);
+}
 ?>
+<div class="gk-pendapatan-page">
 <div class="gk-admin-page-head">
   <div>
     <h1>Pendapatan</h1>
-    <p>Distribusi omzet harga jual ke pemasok, admin stand, dan platform. Hitung dari transaksi selesai.</p>
+    <p>Distribusi omzet harga jual ke pemasok dan kantin.</p>
   </div>
 </div>
 
-<div class="gk-admin-card" style="margin-bottom:18px;">
-  <h2 style="margin:0 0 12px;font-size:16px;">Rasio distribusi</h2>
-  <form method="post" action="/admin/pendapatan.php" class="gk-admin-toolbar" style="align-items:flex-end;flex-wrap:wrap;gap:12px;">
-    <?= gk_csrf_field() ?>
-    <input type="hidden" name="action" value="simpan_rasio">
-    <input type="hidden" name="jenis_periode" value="<?= gk_h($jenis) ?>">
-    <input type="hidden" name="tanggal" value="<?= gk_h($tanggal) ?>">
-    <input type="hidden" name="bulan" value="<?= gk_h($bulan) ?>">
-    <label style="display:grid;gap:4px;font-size:13px;">
-      <span>Pemasok (%)</span>
-      <input class="gk-admin-select" type="number" name="persen_pemasok" min="0" max="100" step="0.01"
-             value="<?= gk_h((string) $rasio['persen_pemasok']) ?>" required style="width:110px;">
-    </label>
-    <label style="display:grid;gap:4px;font-size:13px;">
-      <span>Admin stand (%)</span>
-      <input class="gk-admin-select" type="number" name="persen_stand" min="0" max="100" step="0.01"
-             value="<?= gk_h((string) $rasio['persen_stand']) ?>" required style="width:110px;">
-    </label>
-    <label style="display:grid;gap:4px;font-size:13px;">
-      <span>Platform (%)</span>
-      <input class="gk-admin-select" type="number" name="persen_platform" min="0" max="100" step="0.01"
-             value="<?= gk_h((string) $rasio['persen_platform']) ?>" required style="width:110px;">
-    </label>
-    <button type="submit" class="gk-btn gk-btn-primary">Simpan rasio</button>
-  </form>
-  <p class="gk-admin-stat-meta" style="margin-top:8px;">Total harus 100%. Perubahan berlaku untuk hitungan berikutnya.</p>
+<div class="gk-pendapatan-bar">
+  <div class="gk-pendapatan-bar-left">
+    <button type="button" class="gk-pendapatan-settings" data-toggle="modal" data-target="#modal-rasio" title="Atur rasio" aria-label="Atur rasio">
+      <i class="fas fa-cog"></i>
+      <span>Rasio</span>
+    </button>
+  </div>
+  <div class="gk-pendapatan-bar-right">
+    <div class="gk-pendapatan-tabs" role="tablist">
+      <a href="/admin/pendapatan.php?<?= gk_h(http_build_query(['jenis' => 'harian', 'tanggal' => $tanggal])) ?>"
+         class="gk-pendapatan-tab<?= $jenis === 'harian' ? ' is-active' : '' ?>">Harian</a>
+      <a href="/admin/pendapatan.php?<?= gk_h(http_build_query(['jenis' => 'mingguan', 'tanggal' => $tanggal])) ?>"
+         class="gk-pendapatan-tab<?= $jenis === 'mingguan' ? ' is-active' : '' ?>">Mingguan</a>
+      <a href="/admin/pendapatan.php?<?= gk_h(http_build_query(['jenis' => 'bulanan', 'bulan' => $bulan])) ?>"
+         class="gk-pendapatan-tab<?= $jenis === 'bulanan' ? ' is-active' : '' ?>">Bulanan</a>
+    </div>
+    <div class="gk-pendapatan-nav">
+      <a href="<?= gk_h($prevUrl) ?>" class="gk-pendapatan-nav-btn" aria-label="Periode sebelumnya"><i class="fas fa-chevron-left"></i></a>
+      <div class="gk-pendapatan-nav-label">
+        <strong><?= gk_h($labelPeriode) ?></strong>
+        <span><?= gk_h($labelRentang) ?></span>
+      </div>
+      <a href="<?= gk_h($nextUrl) ?>" class="gk-pendapatan-nav-btn" aria-label="Periode berikutnya"><i class="fas fa-chevron-right"></i></a>
+    </div>
+  </div>
 </div>
 
-<div class="gk-admin-card" style="margin-bottom:18px;">
-  <h2 style="margin:0 0 12px;font-size:16px;">Filter periode</h2>
-  <form method="get" action="/admin/pendapatan.php" class="gk-admin-toolbar" style="align-items:flex-end;flex-wrap:wrap;gap:12px;">
-    <label style="display:grid;gap:4px;font-size:13px;">
-      <span>Jenis</span>
-      <select name="jenis" id="gk-pendapatan-jenis" class="gk-admin-select" style="min-width:140px;">
-        <option value="harian" <?= $jenis === 'harian' ? 'selected' : '' ?>>Harian</option>
-        <option value="bulanan" <?= $jenis === 'bulanan' ? 'selected' : '' ?>>Bulanan</option>
-      </select>
-    </label>
-    <label id="gk-pendapatan-tanggal-wrap" style="display:grid;gap:4px;font-size:13px;<?= $jenis === 'bulanan' ? 'display:none;' : '' ?>">
-      <span>Tanggal</span>
-      <input class="gk-admin-select" type="date" name="tanggal" value="<?= gk_h($tanggal) ?>">
-    </label>
-    <label id="gk-pendapatan-bulan-wrap" style="display:grid;gap:4px;font-size:13px;<?= $jenis === 'harian' ? 'display:none;' : '' ?>">
-      <span>Bulan</span>
-      <input class="gk-admin-select" type="month" name="bulan" value="<?= gk_h($bulan) ?>">
-    </label>
-    <button type="submit" class="gk-btn gk-btn-outline">Tampilkan</button>
-  </form>
-  <p class="gk-admin-stat-meta" style="margin-top:8px;">
-    Rentang: <?= gk_h(($ringkasan['mulai'] ?? '') . ' s/d ' . ($ringkasan['selesai'] ?? '')) ?>
-  </p>
-</div>
-
-<div class="gk-admin-stats">
+<div class="gk-admin-stats gk-pendapatan-stats">
   <div class="gk-admin-card">
-    <span class="gk-admin-stat-label">Omzet selesai</span>
+    <span class="gk-admin-stat-label">Total omzet</span>
     <span class="gk-admin-stat-value"><?= gk_h(gk_format_rupiah($ringkasan['omzet'] ?? 0)) ?></span>
+    <span class="gk-admin-stat-meta"><?= (int) $jumlahPemasok ?> pemasok aktif · 100%</span>
   </div>
   <div class="gk-admin-card">
-    <span class="gk-admin-stat-label">Bagian pemasok (<?= gk_h((string) ($rasio['persen_pemasok'] ?? 0)) ?>%)</span>
+    <span class="gk-admin-stat-label">Bagian pemasok</span>
     <span class="gk-admin-stat-value"><?= gk_h(gk_format_rupiah($ringkasan['bagian_pemasok'] ?? 0)) ?></span>
+    <span class="gk-admin-stat-meta"><?= gk_h((string) $persenPemasok) ?>%</span>
   </div>
   <div class="gk-admin-card">
-    <span class="gk-admin-stat-label">Bagian admin stand (<?= gk_h((string) ($rasio['persen_stand'] ?? 0)) ?>%)</span>
-    <span class="gk-admin-stat-value"><?= gk_h(gk_format_rupiah($ringkasan['bagian_stand'] ?? 0)) ?></span>
-  </div>
-  <div class="gk-admin-card">
-    <span class="gk-admin-stat-label">Bagian platform (<?= gk_h((string) ($rasio['persen_platform'] ?? 0)) ?>%)</span>
-    <span class="gk-admin-stat-value"><?= gk_h(gk_format_rupiah($ringkasan['bagian_platform'] ?? 0)) ?></span>
+    <span class="gk-admin-stat-label">Bagian kantin</span>
+    <span class="gk-admin-stat-value"><?= gk_h(gk_format_rupiah($bagianKantin)) ?></span>
+    <span class="gk-admin-stat-meta"><?= gk_h((string) $persenKantin) ?>%</span>
   </div>
 </div>
 
-<div class="gk-admin-card" style="margin:18px 0;">
-  <div style="display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:12px;">
+<div class="gk-admin-card" style="margin-bottom:18px;">
+  <div class="gk-pendapatan-table-head">
     <h2 style="margin:0;font-size:16px;">Rincian per pemasok</h2>
-    <form method="post" action="/admin/pendapatan.php">
-      <?= gk_csrf_field() ?>
-      <input type="hidden" name="action" value="kunci">
-      <input type="hidden" name="jenis_periode" value="<?= gk_h($jenis) ?>">
-      <input type="hidden" name="tanggal" value="<?= gk_h($tanggal) ?>">
-      <input type="hidden" name="bulan" value="<?= gk_h($bulan) ?>">
-      <button type="submit" class="gk-btn gk-btn-primary"
-              onclick="return confirm('Kunci periode ini? Data akan disimpan sebagai settlement.');">
-        Kunci periode
-      </button>
-    </form>
+    <div class="gk-pendapatan-table-actions">
+      <form method="post" action="/admin/pendapatan.php" style="margin:0;">
+        <?= gk_csrf_field() ?>
+        <input type="hidden" name="action" value="kunci">
+        <input type="hidden" name="jenis_periode" value="<?= gk_h($jenis) ?>">
+        <input type="hidden" name="tanggal" value="<?= gk_h($tanggal) ?>">
+        <input type="hidden" name="bulan" value="<?= gk_h($bulan) ?>">
+        <button type="submit" class="gk-btn gk-btn-primary gk-btn-sm"
+                onclick="return confirm('Kunci periode ini? Snapshot akan disimpan ke riwayat.');">
+          <i class="fas fa-lock"></i> Kunci periode
+        </button>
+      </form>
+    </div>
   </div>
   <div class="gk-admin-table-wrap">
-    <table class="table table-striped table-hover w-100">
+    <table id="dt-pendapatan" class="table table-striped table-hover w-100">
       <thead>
         <tr>
           <th>Pemasok</th>
           <th>Omzet</th>
-          <th>Bagian</th>
+          <th>Pemasok (<?= (int) $persenPemasok ?>%)</th>
+          <th>Kantin (<?= (int) $persenKantin ?>%)</th>
         </tr>
       </thead>
       <tbody>
-        <?php foreach (($ringkasan['pemasok'] ?? []) as $row): ?>
+        <?php foreach ($pemasokRows as $row): ?>
+          <?php
+            $omzet = (float) ($row['omzet_dasar'] ?? 0);
+            $bagPemasok = (float) ($row['nominal'] ?? 0);
+            $bagKantinRow = round($omzet - $bagPemasok, 2);
+          ?>
           <tr>
             <td><?= gk_h($row['username'] ?? '-') ?></td>
-            <td><?= gk_h(gk_format_rupiah($row['omzet_dasar'] ?? 0)) ?></td>
-            <td><?= gk_h(gk_format_rupiah($row['nominal'] ?? 0)) ?></td>
+            <td data-order="<?= gk_h((string) $omzet) ?>"><?= gk_h(gk_format_rupiah($omzet)) ?></td>
+            <td data-order="<?= gk_h((string) $bagPemasok) ?>"><?= gk_h(gk_format_rupiah($bagPemasok)) ?></td>
+            <td data-order="<?= gk_h((string) $bagKantinRow) ?>"><?= gk_h(gk_format_rupiah($bagKantinRow)) ?></td>
           </tr>
         <?php endforeach; ?>
-        <?php if (($ringkasan['pemasok'] ?? []) === []): ?>
-          <tr>
-            <td colspan="3">Belum ada transaksi selesai pada periode ini.</td>
-          </tr>
-        <?php endif; ?>
       </tbody>
+      <?php if ($pemasokRows !== []): ?>
+      <tfoot>
+        <tr class="gk-pendapatan-total">
+          <th>Total</th>
+          <th><?= gk_h(gk_format_rupiah($ringkasan['omzet'] ?? 0)) ?></th>
+          <th><?= gk_h(gk_format_rupiah($ringkasan['bagian_pemasok'] ?? 0)) ?></th>
+          <th><?= gk_h(gk_format_rupiah($bagianKantin)) ?></th>
+        </tr>
+      </tfoot>
+      <?php endif; ?>
     </table>
   </div>
 </div>
@@ -151,36 +183,42 @@ $statusLabel = [
 <div class="gk-admin-card">
   <h2 style="margin:0 0 12px;font-size:16px;">Riwayat periode</h2>
   <div class="gk-admin-table-wrap">
-    <table class="table table-striped table-hover w-100">
+    <table id="dt-pendapatan-riwayat" class="table table-striped table-hover w-100">
       <thead>
         <tr>
-          <th>Jenis</th>
           <th>Periode</th>
+          <th>Jenis</th>
+          <th>Rasio</th>
           <th>Omzet</th>
           <th>Pemasok</th>
-          <th>Stand</th>
-          <th>Platform</th>
+          <th>Kantin</th>
           <th>Status</th>
           <th>Aksi</th>
         </tr>
       </thead>
       <tbody>
         <?php foreach ($periode as $p): ?>
+          <?php
+            $rowKantin = (float) ($p['bagian_kantin'] ?? ((float) ($p['bagian_stand'] ?? 0) + (float) ($p['bagian_platform'] ?? 0)));
+            $rasioHist = (int) ($p['persen_pemasok'] ?? 0) . '/' . (int) (($p['persen_kantin'] ?? ((float) ($p['persen_stand'] ?? 0) + (float) ($p['persen_platform'] ?? 0))));
+            $periodeOrder = (string) ($p['mulai'] ?? '');
+          ?>
           <tr>
-            <td><?= gk_h(ucfirst((string) ($p['jenis_periode'] ?? ''))) ?></td>
-            <td>
+            <td data-order="<?= gk_h($periodeOrder) ?>">
               <?php if (($p['jenis_periode'] ?? '') === 'harian'): ?>
                 <?= gk_h((string) ($p['mulai'] ?? '')) ?>
               <?php else: ?>
                 <?= gk_h((string) ($p['mulai'] ?? '') . ' s/d ' . ($p['selesai'] ?? '')) ?>
               <?php endif; ?>
             </td>
-            <td><?= gk_h(gk_format_rupiah($p['omzet'] ?? 0)) ?></td>
-            <td><?= gk_h(gk_format_rupiah($p['bagian_pemasok'] ?? 0)) ?></td>
-            <td><?= gk_h(gk_format_rupiah($p['bagian_stand'] ?? 0)) ?></td>
-            <td><?= gk_h(gk_format_rupiah($p['bagian_platform'] ?? 0)) ?></td>
-            <td>
+            <td><?= gk_h(ucfirst((string) ($p['jenis_periode'] ?? ''))) ?></td>
+            <td><?= gk_h($rasioHist) ?></td>
+            <td data-order="<?= gk_h((string) ((float) ($p['omzet'] ?? 0))) ?>"><?= gk_h(gk_format_rupiah($p['omzet'] ?? 0)) ?></td>
+            <td data-order="<?= gk_h((string) ((float) ($p['bagian_pemasok'] ?? 0))) ?>"><?= gk_h(gk_format_rupiah($p['bagian_pemasok'] ?? 0)) ?></td>
+            <td data-order="<?= gk_h((string) $rowKantin) ?>"><?= gk_h(gk_format_rupiah($rowKantin)) ?></td>
+            <td data-search="<?= gk_h((string) ($p['status'] ?? '')) ?>">
               <span class="gk-admin-status-chip is-<?= ($p['status'] ?? '') === 'dibayar' ? 'selesai' : 'diproses' ?>">
+                <?php if (($p['status'] ?? '') === 'dikunci'): ?><i class="fas fa-lock" style="margin-right:4px;font-size:10px;"></i><?php endif; ?>
                 <?= gk_h($statusLabel[$p['status'] ?? ''] ?? (string) ($p['status'] ?? '')) ?>
               </span>
             </td>
@@ -204,28 +242,44 @@ $statusLabel = [
             </td>
           </tr>
         <?php endforeach; ?>
-        <?php if ($periode === []): ?>
-          <tr>
-            <td colspan="8">Belum ada periode yang dikunci.</td>
-          </tr>
-        <?php endif; ?>
       </tbody>
     </table>
   </div>
 </div>
 
-<script>
-(function () {
-  var jenis = document.getElementById('gk-pendapatan-jenis');
-  var tanggalWrap = document.getElementById('gk-pendapatan-tanggal-wrap');
-  var bulanWrap = document.getElementById('gk-pendapatan-bulan-wrap');
-  if (!jenis || !tanggalWrap || !bulanWrap) return;
-  function sync() {
-    var harian = jenis.value === 'harian';
-    tanggalWrap.style.display = harian ? 'grid' : 'none';
-    bulanWrap.style.display = harian ? 'none' : 'grid';
-  }
-  jenis.addEventListener('change', sync);
-  sync();
-})();
-</script>
+<div class="modal fade" id="modal-rasio" tabindex="-1" role="dialog" aria-labelledby="modal-rasio-title" aria-hidden="true">
+  <div class="modal-dialog" role="document">
+    <form class="modal-content" method="post" action="/admin/pendapatan.php">
+      <?= gk_csrf_field() ?>
+      <input type="hidden" name="action" value="simpan_rasio">
+      <input type="hidden" name="jenis_periode" value="<?= gk_h($jenis) ?>">
+      <input type="hidden" name="tanggal" value="<?= gk_h($tanggal) ?>">
+      <input type="hidden" name="bulan" value="<?= gk_h($bulan) ?>">
+      <div class="modal-header">
+        <h5 class="modal-title" id="modal-rasio-title">Atur rasio distribusi</h5>
+        <button type="button" class="close" data-dismiss="modal" aria-label="Tutup"><span>&times;</span></button>
+      </div>
+      <div class="modal-body">
+        <p class="gk-admin-stat-meta" style="margin-bottom:14px;">Total harus 100%. Kantin mencakup bagian platform (stand digabung).</p>
+        <div class="gk-admin-form-grid">
+          <div class="gk-admin-field">
+            <label for="form-rasio-pemasok">Pemasok (%)</label>
+            <input type="number" name="persen_pemasok" id="form-rasio-pemasok" class="gk-admin-input"
+                   min="0" max="100" step="0.01" value="<?= gk_h((string) $persenPemasok) ?>" required>
+          </div>
+          <div class="gk-admin-field">
+            <label for="form-rasio-kantin">Kantin (%)</label>
+            <input type="number" name="persen_kantin" id="form-rasio-kantin" class="gk-admin-input"
+                   min="0" max="100" step="0.01" value="<?= gk_h((string) $persenKantin) ?>" required>
+          </div>
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="gk-btn gk-btn-outline" data-dismiss="modal">Batal</button>
+        <button type="submit" class="gk-btn gk-btn-primary">Simpan rasio</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+</div>

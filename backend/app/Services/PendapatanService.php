@@ -8,7 +8,12 @@ use PDO;
 
 final class PendapatanService
 {
-    /** @return array{persen_pemasok:float,persen_stand:float,persen_platform:float,berlaku_dari:?string} */
+    /**
+     * Rasio aktif. UI memakai pemasok + kantin (platform); persen_stand disimpan 0
+     * agar nanti bisa dipisah lagi tanpa ubah skema.
+     *
+     * @return array{persen_pemasok:float,persen_stand:float,persen_platform:float,persen_kantin:float,berlaku_dari:?string}
+     */
     public static function rasioAktif(): array
     {
         $pdo = Database::connection();
@@ -22,16 +27,22 @@ final class PendapatanService
         if (!$row) {
             return [
                 'persen_pemasok' => 70.0,
-                'persen_stand' => 20.0,
-                'persen_platform' => 10.0,
+                'persen_stand' => 0.0,
+                'persen_platform' => 30.0,
+                'persen_kantin' => 30.0,
                 'berlaku_dari' => null,
             ];
         }
 
+        $persenPlatform = (float) $row['persen_platform'];
+        $persenStand = (float) $row['persen_stand'];
+
         return [
             'persen_pemasok' => (float) $row['persen_pemasok'],
-            'persen_stand' => (float) $row['persen_stand'],
-            'persen_platform' => (float) $row['persen_platform'],
+            'persen_stand' => $persenStand,
+            'persen_platform' => $persenPlatform,
+            // Kantin = stand + platform (mode gabungan; stand biasanya 0)
+            'persen_kantin' => round($persenStand + $persenPlatform, 2),
             'berlaku_dari' => $row['berlaku_dari'] ?? null,
         ];
     }
@@ -41,13 +52,15 @@ final class PendapatanService
      */
     public static function rentangDariInput(string $jenis, ?string $tanggal, ?string $bulan): array
     {
+        $tz = new \DateTimeZone('Asia/Jakarta');
+
         if ($jenis === 'bulanan') {
             $bulan = $bulan ?: date('Y-m');
             if (!preg_match('/^\d{4}-\d{2}$/', $bulan)) {
                 throw new HttpException(422, 'Format bulan tidak valid (YYYY-MM).');
             }
             $mulai = $bulan . '-01';
-            $dt = \DateTimeImmutable::createFromFormat('Y-m-d', $mulai, new \DateTimeZone('Asia/Jakarta'));
+            $dt = \DateTimeImmutable::createFromFormat('Y-m-d', $mulai, $tz);
             if ($dt === false) {
                 throw new HttpException(422, 'Bulan tidak valid.');
             }
@@ -61,6 +74,21 @@ final class PendapatanService
         if (!preg_match('/^\d{4}-\d{2}-\d{2}$/', $tanggal)) {
             throw new HttpException(422, 'Format tanggal tidak valid (YYYY-MM-DD).');
         }
+        $dt = \DateTimeImmutable::createFromFormat('Y-m-d', $tanggal, $tz);
+        if ($dt === false) {
+            throw new HttpException(422, 'Tanggal tidak valid.');
+        }
+
+        if ($jenis === 'mingguan') {
+            // Senin–Minggu (1=Mon .. 7=Sun)
+            $n = (int) $dt->format('N');
+            $senin = $dt->modify('-' . ($n - 1) . ' days');
+            return [
+                'mulai' => $senin->format('Y-m-d'),
+                'selesai' => $senin->modify('+6 days')->format('Y-m-d'),
+            ];
+        }
+
         return ['mulai' => $tanggal, 'selesai' => $tanggal];
     }
 
@@ -80,9 +108,8 @@ final class PendapatanService
         }
         $omzetTotal = round($omzetTotal, 2);
 
-        $pctPemasok = (float) $rasio['persen_pemasok'];
-        $pctStand = (float) $rasio['persen_stand'];
-        $pctPlatform = (float) $rasio['persen_platform'];
+        $pctPemasok = (float) ($rasio['persen_pemasok'] ?? 70);
+        $pctKantin = (float) ($rasio['persen_kantin'] ?? ((float) ($rasio['persen_stand'] ?? 0) + (float) ($rasio['persen_platform'] ?? 30)));
 
         $pemasokList = [];
         $bagianPemasok = 0.0;
@@ -98,56 +125,54 @@ final class PendapatanService
             ];
         }
         $bagianPemasok = round($bagianPemasok, 2);
-        $bagianStand = round($omzetTotal * $pctStand / 100, 2);
-        $bagianPlatform = round($omzetTotal - $bagianPemasok - $bagianStand, 2);
-        if ($bagianPlatform < 0) {
-            $bagianPlatform = 0.0;
+        // Kantin = sisa omzet (pembulatan); stand terpisah = 0 di mode gabungan
+        $bagianKantin = round($omzetTotal - $bagianPemasok, 2);
+        if ($bagianKantin < 0) {
+            $bagianKantin = 0.0;
         }
-
-        $standUserId = self::idAdminStand();
 
         return [
             'mulai' => $mulai,
             'selesai' => $selesai,
             'rasio' => [
                 'persen_pemasok' => $pctPemasok,
-                'persen_stand' => $pctStand,
-                'persen_platform' => $pctPlatform,
+                'persen_stand' => 0.0,
+                'persen_platform' => $pctKantin,
+                'persen_kantin' => $pctKantin,
             ],
             'omzet' => $omzetTotal,
             'bagian_pemasok' => $bagianPemasok,
-            'bagian_stand' => $bagianStand,
-            'bagian_platform' => $bagianPlatform,
+            'bagian_stand' => 0.0,
+            'bagian_platform' => $bagianKantin,
+            'bagian_kantin' => $bagianKantin,
             'pemasok' => $pemasokList,
-            'stand_user_id' => $standUserId,
         ];
     }
 
-    public static function simpanRasio(float $pemasok, float $stand, float $platform, int $userId): array
+    /** Simpan rasio 2 pihak: pemasok + kantin (disimpan sebagai platform, stand = 0). */
+    public static function simpanRasio(float $pemasok, float $kantin, int $userId): array
     {
         $pemasok = round($pemasok, 2);
-        $stand = round($stand, 2);
-        $platform = round($platform, 2);
-        $sum = round($pemasok + $stand + $platform, 2);
+        $kantin = round($kantin, 2);
+        $sum = round($pemasok + $kantin, 2);
         if (abs($sum - 100.0) > 0.001) {
             throw new HttpException(422, 'Total rasio harus 100%.', [
-                'rasio' => 'Jumlah persen pemasok + stand + platform harus 100.',
+                'rasio' => 'Jumlah persen pemasok + kantin harus 100.',
             ]);
         }
-        if ($pemasok < 0 || $stand < 0 || $platform < 0) {
+        if ($pemasok < 0 || $kantin < 0) {
             throw new HttpException(422, 'Persentase tidak boleh negatif.');
         }
 
         $pdo = Database::connection();
         $stmt = $pdo->prepare(
             'INSERT INTO pendapatan_rasio (persen_pemasok, persen_stand, persen_platform, updated_by)
-             VALUES (:p, :s, :pl, :u)
+             VALUES (:p, 0, :k, :u)
              RETURNING id_rasio, persen_pemasok, persen_stand, persen_platform, berlaku_dari'
         );
         $stmt->execute([
             ':p' => $pemasok,
-            ':s' => $stand,
-            ':pl' => $platform,
+            ':k' => $kantin,
             ':u' => $userId,
         ]);
         $row = $stmt->fetch();
@@ -156,14 +181,15 @@ final class PendapatanService
             'persen_pemasok' => (float) $row['persen_pemasok'],
             'persen_stand' => (float) $row['persen_stand'],
             'persen_platform' => (float) $row['persen_platform'],
+            'persen_kantin' => (float) $row['persen_platform'],
             'berlaku_dari' => $row['berlaku_dari'],
         ];
     }
 
     public static function kunciPeriode(string $jenis, string $mulai, string $selesai, int $userId): array
     {
-        if (!in_array($jenis, ['harian', 'bulanan'], true)) {
-            throw new HttpException(422, 'Jenis periode harus harian atau bulanan.');
+        if (!in_array($jenis, ['harian', 'mingguan', 'bulanan'], true)) {
+            throw new HttpException(422, 'Jenis periode harus harian, mingguan, atau bulanan.');
         }
 
         $ringkas = self::ringkasan($mulai, $selesai);
@@ -195,11 +221,11 @@ final class PendapatanService
                 ':s' => $selesai,
                 ':omzet' => $ringkas['omzet'],
                 ':bp' => $ringkas['bagian_pemasok'],
-                ':bs' => $ringkas['bagian_stand'],
-                ':bpl' => $ringkas['bagian_platform'],
+                ':bs' => 0,
+                ':bpl' => $ringkas['bagian_kantin'],
                 ':pp' => $ringkas['rasio']['persen_pemasok'],
-                ':ps' => $ringkas['rasio']['persen_stand'],
-                ':ppl' => $ringkas['rasio']['persen_platform'],
+                ':ps' => 0,
+                ':ppl' => $ringkas['rasio']['persen_kantin'],
                 ':u' => $userId,
             ]);
             $idPeriode = (int) $ins->fetchColumn();
@@ -219,20 +245,13 @@ final class PendapatanService
                 ]);
             }
 
-            $insRinci->execute([
-                ':p' => $idPeriode,
-                ':jenis' => 'stand',
-                ':u' => $ringkas['stand_user_id'],
-                ':omzet' => $ringkas['omzet'],
-                ':nominal' => $ringkas['bagian_stand'],
-            ]);
-
+            // Kantin disimpan sebagai jenis platform (stand digabung)
             $insRinci->execute([
                 ':p' => $idPeriode,
                 ':jenis' => 'platform',
                 ':u' => null,
                 ':omzet' => $ringkas['omzet'],
-                ':nominal' => $ringkas['bagian_platform'],
+                ':nominal' => $ringkas['bagian_kantin'],
             ]);
 
             $pdo->commit();
@@ -300,6 +319,8 @@ final class PendapatanService
         $stmt->execute();
         $rows = $stmt->fetchAll();
         return array_map(static function (array $r): array {
+            $bagianStand = (float) $r['bagian_stand'];
+            $bagianPlatform = (float) $r['bagian_platform'];
             return [
                 'id_periode' => (int) $r['id_periode'],
                 'jenis_periode' => (string) $r['jenis_periode'],
@@ -307,11 +328,13 @@ final class PendapatanService
                 'selesai' => (string) $r['selesai'],
                 'omzet' => (float) $r['omzet'],
                 'bagian_pemasok' => (float) $r['bagian_pemasok'],
-                'bagian_stand' => (float) $r['bagian_stand'],
-                'bagian_platform' => (float) $r['bagian_platform'],
+                'bagian_stand' => $bagianStand,
+                'bagian_platform' => $bagianPlatform,
+                'bagian_kantin' => round($bagianStand + $bagianPlatform, 2),
                 'persen_pemasok' => (float) $r['persen_pemasok'],
                 'persen_stand' => (float) $r['persen_stand'],
                 'persen_platform' => (float) $r['persen_platform'],
+                'persen_kantin' => round((float) $r['persen_stand'] + (float) $r['persen_platform'], 2),
                 'status' => (string) $r['status'],
                 'created_at' => $r['created_at'] ?? null,
             ];
@@ -340,6 +363,9 @@ final class PendapatanService
         );
         $rinci->execute([':id' => $idPeriode]);
 
+        $bagianStand = (float) $p['bagian_stand'];
+        $bagianPlatform = (float) $p['bagian_platform'];
+
         return [
             'id_periode' => (int) $p['id_periode'],
             'jenis_periode' => (string) $p['jenis_periode'],
@@ -347,16 +373,20 @@ final class PendapatanService
             'selesai' => (string) $p['selesai'],
             'omzet' => (float) $p['omzet'],
             'bagian_pemasok' => (float) $p['bagian_pemasok'],
-            'bagian_stand' => (float) $p['bagian_stand'],
-            'bagian_platform' => (float) $p['bagian_platform'],
+            'bagian_stand' => $bagianStand,
+            'bagian_platform' => $bagianPlatform,
+            'bagian_kantin' => round($bagianStand + $bagianPlatform, 2),
             'persen_pemasok' => (float) $p['persen_pemasok'],
             'persen_stand' => (float) $p['persen_stand'],
             'persen_platform' => (float) $p['persen_platform'],
+            'persen_kantin' => round((float) $p['persen_stand'] + (float) $p['persen_platform'], 2),
             'status' => (string) $p['status'],
             'created_at' => $p['created_at'] ?? null,
             'rincian' => array_map(static function (array $r): array {
+                $jenis = (string) $r['jenis'];
                 return [
-                    'jenis' => (string) $r['jenis'],
+                    'jenis' => $jenis,
+                    'label' => $jenis === 'platform' ? 'kantin' : $jenis,
                     'id_user' => $r['id_user'] !== null ? (int) $r['id_user'] : null,
                     'username' => $r['username'] ?? null,
                     'omzet_dasar' => (float) $r['omzet_dasar'],
@@ -396,19 +426,4 @@ final class PendapatanService
         }, $stmt->fetchAll());
     }
 
-    private static function idAdminStand(): ?int
-    {
-        $pdo = Database::connection();
-        $id = $pdo->query(
-            "SELECT pp.id_user
-             FROM profil_penjual pp
-             JOIN user_roles ur ON ur.id_user = pp.id_user
-             JOIN roles r ON r.id_role = ur.id_role
-             WHERE r.nama_role = 'admin_penjual'
-             ORDER BY pp.id_profil_penjual ASC
-             LIMIT 1"
-        )->fetchColumn();
-
-        return $id !== false ? (int) $id : null;
-    }
 }

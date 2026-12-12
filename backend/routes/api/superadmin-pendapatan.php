@@ -18,7 +18,7 @@ $method = $_SERVER['REQUEST_METHOD'] ?? 'GET';
 try {
     if ($method === 'GET') {
         $jenis = (string) ($_GET['jenis'] ?? 'bulanan');
-        if (!in_array($jenis, ['harian', 'bulanan'], true)) {
+        if (!in_array($jenis, ['harian', 'mingguan', 'bulanan'], true)) {
             $jenis = 'bulanan';
         }
         $rentang = PendapatanService::rentangDariInput(
@@ -47,10 +47,10 @@ try {
     $aksi = (string) ($in['aksi'] ?? '');
 
     if ($aksi === 'simpan_rasio') {
+        $kantin = $in['persen_kantin'] ?? $in['persen_platform'] ?? 0;
         $hasil = PendapatanService::simpanRasio(
             (float) ($in['persen_pemasok'] ?? 0),
-            (float) ($in['persen_stand'] ?? 0),
-            (float) ($in['persen_platform'] ?? 0),
+            (float) $kantin,
             $userId
         );
         jsonResponse(200, ['success' => true, 'message' => 'Rasio pendapatan disimpan.', 'data' => $hasil]);

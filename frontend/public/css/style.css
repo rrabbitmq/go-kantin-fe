@@ -10091,3 +10091,166 @@ a.gk-account-meta {
   color: #6f6f87;
   cursor: pointer;
 }
+
+/* ---------- Pendapatan toolbar ---------- */
+.gk-pendapatan-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  flex-wrap: wrap;
+  margin-bottom: 16px;
+  padding: 0;
+  background: transparent;
+  border: none;
+  box-shadow: none;
+}
+
+.gk-pendapatan-bar-left,
+.gk-pendapatan-bar-right {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+.gk-pendapatan-bar-right {
+  margin-left: auto;
+}
+
+.gk-pendapatan-settings {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 12px;
+  border: 1px solid rgba(35, 30, 65, 0.12);
+  border-radius: 10px;
+  background: transparent;
+  color: var(--gk-text);
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.gk-pendapatan-settings i {
+  color: #6F6F87;
+}
+
+.gk-pendapatan-settings em {
+  font-style: normal;
+  font-weight: 700;
+  color: #9a7400;
+  background: rgba(245, 195, 50, 0.18);
+  padding: 2px 8px;
+  border-radius: 999px;
+  font-size: 12px;
+}
+
+.gk-pendapatan-tabs {
+  display: inline-flex;
+  padding: 4px;
+  background: #F4F5F7;
+  border-radius: 10px;
+  gap: 2px;
+}
+
+.gk-pendapatan-tab {
+  display: inline-flex;
+  align-items: center;
+  padding: 8px 14px;
+  border-radius: 8px;
+  color: var(--gk-muted);
+  font-size: 13px;
+  font-weight: 600;
+  text-decoration: none;
+}
+
+.gk-pendapatan-tab:hover {
+  color: var(--gk-text);
+}
+
+.gk-pendapatan-tab.is-active {
+  background: rgba(245, 195, 50, 0.22);
+  color: var(--gk-text);
+  box-shadow: none;
+}
+
+.gk-pendapatan-nav {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.gk-pendapatan-nav-btn {
+  width: 34px;
+  height: 34px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 8px;
+  border: 1px solid rgba(35, 30, 65, 0.1);
+  color: var(--gk-muted);
+  text-decoration: none;
+  background: transparent;
+}
+
+.gk-pendapatan-nav-btn:hover {
+  color: var(--gk-text);
+  background: rgba(35, 30, 65, 0.04);
+}
+
+.gk-pendapatan-nav-label {
+  min-width: 140px;
+  text-align: center;
+}
+
+.gk-pendapatan-nav-label strong {
+  display: block;
+  font-size: 14px;
+  color: var(--gk-text);
+}
+
+.gk-pendapatan-nav-label span {
+  display: block;
+  font-size: 12px;
+  color: var(--gk-muted);
+}
+
+.gk-pendapatan-stats {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+
+.gk-pendapatan-table-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+  margin-bottom: 12px;
+}
+
+.gk-pendapatan-table-actions {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.gk-pendapatan-total th,
+.gk-pendapatan-total td {
+  border-top: 2px solid rgba(35, 30, 65, 0.1);
+  background: transparent;
+  font-weight: 700;
+}
+
+@media (max-width: 992px) {
+  .gk-pendapatan-stats {
+    grid-template-columns: 1fr;
+  }
+
+  .gk-pendapatan-bar-right {
+    width: 100%;
+    margin-left: 0;
+    justify-content: space-between;
+  }
+}

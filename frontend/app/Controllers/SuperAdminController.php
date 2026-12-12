@@ -399,31 +399,33 @@ final class SuperAdminController extends Controller
         $this->requirePermission('keuangan.pendapatan');
 
         $jenis = (string) ($_GET['jenis'] ?? 'bulanan');
-        if (!in_array($jenis, ['harian', 'bulanan'], true)) {
+        if (!in_array($jenis, ['harian', 'mingguan', 'bulanan'], true)) {
             $jenis = 'bulanan';
         }
         $tanggal = (string) ($_GET['tanggal'] ?? date('Y-m-d'));
         $bulan = (string) ($_GET['bulan'] ?? date('Y-m'));
 
         $query = ['jenis' => $jenis];
-        if ($jenis === 'harian') {
-            $query['tanggal'] = $tanggal;
-        } else {
+        if ($jenis === 'bulanan') {
             $query['bulan'] = $bulan;
+        } else {
+            $query['tanggal'] = $tanggal;
         }
 
         $rasio = [
             'persen_pemasok' => 70.0,
-            'persen_stand' => 20.0,
-            'persen_platform' => 10.0,
+            'persen_stand' => 0.0,
+            'persen_platform' => 30.0,
+            'persen_kantin' => 30.0,
         ];
         $ringkasan = [
-            'mulai' => $jenis === 'harian' ? $tanggal : ($bulan . '-01'),
-            'selesai' => $jenis === 'harian' ? $tanggal : date('Y-m-t', strtotime($bulan . '-01') ?: time()),
+            'mulai' => $jenis === 'bulanan' ? ($bulan . '-01') : $tanggal,
+            'selesai' => $jenis === 'bulanan' ? date('Y-m-t', strtotime($bulan . '-01') ?: time()) : $tanggal,
             'omzet' => 0.0,
             'bagian_pemasok' => 0.0,
             'bagian_stand' => 0.0,
             'bagian_platform' => 0.0,
+            'bagian_kantin' => 0.0,
             'pemasok' => [],
             'rasio' => $rasio,
         ];
@@ -463,21 +465,21 @@ final class SuperAdminController extends Controller
 
         $aksi = (string) ($_POST['action'] ?? '');
         $jenis = (string) ($_POST['jenis_periode'] ?? 'bulanan');
+        if (!in_array($jenis, ['harian', 'mingguan', 'bulanan'], true)) {
+            $jenis = 'bulanan';
+        }
         $tanggal = (string) ($_POST['tanggal'] ?? date('Y-m-d'));
         $bulan = (string) ($_POST['bulan'] ?? date('Y-m'));
-        $backQs = http_build_query(
-            $jenis === 'harian'
-                ? ['jenis' => 'harian', 'tanggal' => $tanggal]
-                : ['jenis' => 'bulanan', 'bulan' => $bulan]
-        );
+        $backQs = $jenis === 'bulanan'
+            ? http_build_query(['jenis' => 'bulanan', 'bulan' => $bulan])
+            : http_build_query(['jenis' => $jenis, 'tanggal' => $tanggal]);
         $back = self::PENDAPATAN_PATH . '?' . $backQs;
 
         $body = match ($aksi) {
             'simpan_rasio' => [
                 'aksi' => 'simpan_rasio',
                 'persen_pemasok' => (float) ($_POST['persen_pemasok'] ?? 0),
-                'persen_stand' => (float) ($_POST['persen_stand'] ?? 0),
-                'persen_platform' => (float) ($_POST['persen_platform'] ?? 0),
+                'persen_kantin' => (float) ($_POST['persen_kantin'] ?? 0),
             ],
             'kunci' => [
                 'aksi' => 'kunci',

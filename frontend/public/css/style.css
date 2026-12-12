@@ -5532,7 +5532,7 @@ body,
   font-size: 13px;
   color: var(--gk-muted);
   background: #f9fafb;
-  border: 1px solid var(--gk-border);
+  /* border: 1px solid var(--gk-border); */
   border-radius: 999px;
   padding: 8px 14px;
   white-space: nowrap;
@@ -8764,6 +8764,10 @@ a.gk-account-meta {
   gap: 10px;
   align-items: center;
   margin-bottom: 16px;
+}
+
+.gk-admin-toolbar .gk-admin-pills {
+  margin-bottom: 0;
 }
 
 .gk-admin-input,

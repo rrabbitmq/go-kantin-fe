@@ -96,15 +96,35 @@ if ($jenis === 'bulanan') {
          class="gk-pendapatan-tab<?= $jenis === 'bulanan' ? ' is-active' : '' ?>">Bulanan</a>
     </div>
     <div class="gk-pendapatan-nav">
-      <a href="<?= gk_h($prevUrl) ?>" class="gk-pendapatan-nav-btn" aria-label="Periode sebelumnya"><i class="fas fa-chevron-left"></i></a>
-      <div class="gk-pendapatan-nav-label">
-        <strong><?= gk_h($labelPeriode) ?></strong>
-        <span><?= gk_h($labelRentang) ?></span>
-      </div>
-      <a href="<?= gk_h($nextUrl) ?>" class="gk-pendapatan-nav-btn" aria-label="Periode berikutnya"><i class="fas fa-chevron-right"></i></a>
+      <?php if ($jenis === 'bulanan'): ?>
+        <input type="month" id="gk-pendapatan-periode" class="gk-admin-input gk-pendapatan-date"
+               value="<?= gk_h($bulan) ?>" aria-label="Pilih bulan">
+      <?php else: ?>
+        <input type="date" id="gk-pendapatan-periode" class="gk-admin-input gk-pendapatan-date"
+               value="<?= gk_h($tanggal) ?>" aria-label="Pilih tanggal">
+      <?php endif; ?>
     </div>
   </div>
 </div>
+<script>
+(function () {
+  var input = document.getElementById('gk-pendapatan-periode');
+  if (!input) return;
+  var jenis = <?= json_encode($jenis, JSON_UNESCAPED_UNICODE) ?>;
+  input.addEventListener('change', function () {
+    var value = (input.value || '').trim();
+    if (!value) return;
+    var params = new URLSearchParams();
+    params.set('jenis', jenis);
+    if (jenis === 'bulanan') {
+      params.set('bulan', value);
+    } else {
+      params.set('tanggal', value);
+    }
+    window.location.href = '/admin/pendapatan.php?' + params.toString();
+  });
+})();
+</script>
 
 <div class="gk-admin-stats gk-pendapatan-stats">
   <div class="gk-admin-card">

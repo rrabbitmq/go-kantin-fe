@@ -26,6 +26,9 @@ jobs:
             **/.env*
             **/.vscode/**
             **/node_modules/**
+            **/error_log
+            .htaccess
+            .well-known/**
             app/**
             config/**
             public/**

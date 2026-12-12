@@ -33,15 +33,8 @@ final class OrderController extends Controller
             'done' => ['title' => 'Selesai', 'desc' => 'Menunggu', 'icon' => 'fas fa-check'],
         ];
         $statusOrder = ['received', 'processing', 'ready', 'done'];
-        $currentStatus = $order['status'] ?? 'processing';
- 
-        if ($currentStatus === 'ready') {
-            $currentIndex = 2;
-        } elseif ($currentStatus === 'done') {
-            $currentIndex = 3;
-        } else {
-            $currentIndex = 1;
-        }
+        $currentStatus = gk_normalize_order_status((string) ($order['status'] ?? 'processing'));
+        $currentIndex = gk_order_step_index($currentStatus);
  
         $this->render('pembeli/status-pesanan', [
             'pageTitle' => 'Status Pesanan — Go Kantin',

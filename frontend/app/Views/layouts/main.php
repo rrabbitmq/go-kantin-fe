@@ -20,9 +20,9 @@ $jamOperasional = $jamOps['label'];
 
 $readyOrders = [];
 if ($userId > 0) {
-    foreach (Transaksi::forUser($userId) as $order) {
-        if (($order['status'] ?? '') === 'ready') {
-            $readyOrders[] = $order;
+    foreach (Transaksi::forUser($userId) as $historyOrder) {
+        if (($historyOrder['status'] ?? '') === 'ready') {
+            $readyOrders[] = $historyOrder;
         }
     }
 }

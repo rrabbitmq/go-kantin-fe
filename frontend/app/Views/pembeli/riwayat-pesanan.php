@@ -18,9 +18,10 @@
         <div class="gk-history-list">
           <?php foreach ($orders as $order): ?>
           <?php
-            $status = $order['status'];
-            $btnClass = $status === 'done' ? 'gk-btn gk-btn-ghost' : 'gk-btn gk-btn-primary';
-            $btnLabel = $status === 'done' ? 'Lihat Detail' : 'Lihat Status';
+            $status = gk_normalize_order_status((string) $order['status']);
+            $isFinished = in_array($status, ['done', 'cancelled'], true);
+            $btnClass = $isFinished ? 'gk-btn gk-btn-ghost' : 'gk-btn gk-btn-primary';
+            $btnLabel = $isFinished ? 'Lihat Detail' : 'Lihat Status';
           ?>
           <article class="gk-panel gk-history-card" data-order-id="<?= (int) $order['id'] ?>">
             <div class="gk-history-card-top">
@@ -43,7 +44,7 @@
             $isUnpaidQris = !empty($order['snap_token'])
                 && (($order['payment_method'] ?? '') === 'qris')
                 && (($order['payment_status'] ?? 'pending') === 'pending')
-                && !in_array($status, ['done', 'selesai', 'dibatalkan', 'cancelled'], true);
+                && !in_array($status, ['done', 'cancelled'], true);
           ?>
           <div class="gk-history-card-foot">
             <div>

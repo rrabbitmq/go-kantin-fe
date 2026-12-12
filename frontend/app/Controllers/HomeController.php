@@ -38,7 +38,7 @@ public function index(): void
     foreach ($orders as $order) {
         $status = gk_normalize_order_status((string) ($order['status'] ?? ''));
 
-        if ($status !== 'done' && $activeOrder === null) {
+        if (!in_array($status, ['done', 'cancelled'], true) && $activeOrder === null) {
             $activeOrder = $order;
         }
 

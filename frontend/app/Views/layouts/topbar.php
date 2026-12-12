@@ -12,12 +12,12 @@ $notifications = $notifications ?? [];
 
 // Fallback notifikasi pembeli jika controller belum mengirim
 if ($notifications === []) {
-    foreach ($readyOrders as $order) {
+    foreach ($readyOrders as $readyOrder) {
         $notifications[] = [
             'title' => 'Pesanan siap diambil',
-            'message' => '#' . ($order['order_code'] ?? $order['id'])
-                . ' · ' . gk_format_rupiah($order['total_amount'] ?? 0),
-            'href' => '/user/status-pesanan.php?id=' . (int) $order['id'],
+            'message' => '#' . ($readyOrder['order_code'] ?? $readyOrder['id'])
+                . ' · ' . gk_format_rupiah($readyOrder['total_amount'] ?? 0),
+            'href' => '/user/status-pesanan.php?id=' . (int) $readyOrder['id'],
         ];
     }
 

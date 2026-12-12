@@ -20,10 +20,12 @@
         </div>
         <?php else: ?>
           <?php
+        $orderStatus = gk_normalize_order_status((string) ($order['status'] ?? ''));
+        $currentIndex = gk_order_step_index($orderStatus);
         $isUnpaidQris = !empty($order['snap_token'])
             && (($order['payment_method'] ?? '') === 'qris')
             && (($order['payment_status'] ?? 'pending') === 'pending')
-            && !in_array($order['status'] ?? '', ['done', 'selesai', 'dibatalkan', 'cancelled'], true);
+            && !in_array($orderStatus, ['done', 'cancelled'], true);
 
         $autoSnapToken = $_SESSION['auto_snap_token'] ?? (!empty($_GET['pay']) ? ($order['snap_token'] ?? '') : '');
         if (!empty($_SESSION['auto_snap_token'])) {
@@ -45,10 +47,14 @@
             <div>
               <span class="gk-label">Estimasi Siap Ambil</span>
               <strong>
-                <?php if ($order['status'] === 'done'): ?>
+                <?php if ($orderStatus === 'cancelled'): ?>
+                  Dibatalkan
+                <?php elseif ($orderStatus === 'done'): ?>
                   Selesai
-                <?php elseif ($order['status'] === 'ready'): ?>
+                <?php elseif ($orderStatus === 'ready'): ?>
                   Siap diambil
+                <?php elseif ($orderStatus === 'menunggu_pembayaran'): ?>
+                  Menunggu pembayaran
                 <?php else: ?>
                   <?= (int) ($order['eta_minutes'] ?? 15) ?> Menit lagi
                 <?php endif; ?>
@@ -58,24 +64,30 @@
         </div>
 
         <div class="gk-panel gk-stepper-card">
-          <h2>Proses Pembuatan</h2>
           <ol class="gk-stepper">
             <?php foreach ($statusOrder as $i => $key): ?>
             <?php
               $step = $statusSteps[$key];
               $class = '';
-              if ($i < $currentIndex) {
+              if ($currentIndex < 0) {
+                  $step['desc'] = 'Dibatalkan';
+              } elseif ($i < $currentIndex) {
                   $class = 'gk-done';
-                  $step['desc'] = $key === 'received' ? 'Pesanan diterima' : 'Selesai';
+                  $step['desc'] = match ($key) {
+                      'received' => 'Pesanan diterima',
+                      'processing' => 'Selesai diproses',
+                      'ready' => 'Siap diambil',
+                      default => 'Selesai',
+                  };
               } elseif ($i === $currentIndex) {
                   $class = 'gk-current';
-                  if ($key === 'processing') {
-                      $step['desc'] = 'Sedang diproses';
-                  } elseif ($key === 'ready') {
-                      $step['desc'] = 'Siap diambil';
-                  } elseif ($key === 'done') {
-                      $step['desc'] = 'Pesanan selesai';
-                  }
+                  $step['desc'] = match ($key) {
+                      'received' => $orderStatus === 'menunggu_pembayaran' ? 'Menunggu pembayaran' : 'Pesanan diterima',
+                      'processing' => 'Sedang diproses',
+                      'ready' => 'Siap diambil',
+                      'done' => 'Pesanan selesai',
+                      default => $step['desc'],
+                  };
               }
             ?>
             <li class="gk-step <?= $class ?>">
@@ -155,10 +167,6 @@
             </button>
           <?php endif; ?>
             <a href="/user/riwayat-pesanan.php" class="gk-btn gk-btn-primary gk-btn-lg">Lihat Riwayat Pesanan</a>
-            <div class="gk-summary-foot">
-              <i class="fas fa-map-marker-alt"></i>
-              <span><?= gk_h($order['pickup_location']) ?></span>
-            </div>
           </aside>
         </div>
         <?php endif; ?>

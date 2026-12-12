@@ -67,45 +67,64 @@ function gk_queue_density_tone(string $label): string
 function gk_normalize_order_status(string $status): string
 {
     $map = [
-        'menunggu_pembayaran' => 'processing',
-        'dibayar' => 'processing',
+        'menunggu_pembayaran' => 'menunggu_pembayaran',
+        'dibayar' => 'received',
         'diproses' => 'processing',
         'siap_diambil' => 'ready',
         'selesai' => 'done',
-        'dibatalkan' => 'done',
+        'dibatalkan' => 'cancelled',
+        'received' => 'received',
         'processing' => 'processing',
         'ready' => 'ready',
         'done' => 'done',
+        'cancelled' => 'cancelled',
     ];
 
     return $map[$status] ?? $status;
+}
+
+/** Index stepper: Diterima=0, Dibuat=1, Siap Ambil=2, Selesai=3. Batal = -1. */
+function gk_order_step_index(string $status): int
+{
+    return match (gk_normalize_order_status($status)) {
+        'menunggu_pembayaran', 'received' => 0,
+        'processing' => 1,
+        'ready' => 2,
+        'done' => 3,
+        default => -1,
+    };
 }
 
 function gk_order_status_label(string $status): string
 {
     $normalized = gk_normalize_order_status($status);
     $map = [
-        'processing' => 'Sedang Diproses',
-        'ready' => 'Siap Ambil',
-        'done' => 'Selesai',
         'menunggu_pembayaran' => 'Menunggu Pembayaran',
-        'dibayar' => 'Dibayar',
+        'received' => 'Diterima',
+        'dibayar' => 'Diterima',
+        'processing' => 'Sedang Diproses',
         'diproses' => 'Sedang Diproses',
+        'ready' => 'Siap Ambil',
         'siap_diambil' => 'Siap Ambil',
+        'done' => 'Selesai',
         'selesai' => 'Selesai',
+        'cancelled' => 'Dibatalkan',
         'dibatalkan' => 'Dibatalkan',
     ];
 
-    return $map[$status] ?? ($map[$normalized] ?? $status);
+    return $map[$normalized] ?? ($map[$status] ?? $status);
 }
 
 function gk_order_badge_class(string $status): string
 {
     $normalized = gk_normalize_order_status($status);
     $map = [
+        'menunggu_pembayaran' => 'gk-badge-warn',
+        'received' => 'gk-badge-warn',
         'processing' => 'gk-badge-warn',
         'ready' => 'gk-badge-ready',
         'done' => 'gk-badge-done',
+        'cancelled' => 'gk-badge-cancel',
     ];
 
     return $map[$normalized] ?? 'gk-badge-warn';

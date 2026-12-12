@@ -31,7 +31,7 @@ $roleLabel = $standMeta['role_label']
 ?>
 <aside class="gk-sidebar" aria-label="Menu admin">
   <a href="<?= gk_h($brandHref) ?>" class="gk-sidebar-brand">
-    <img src="/img/ui/logo.svg" alt="Go Kantin">
+    <img src="/img/ui/logoo.svg?v=2" alt="Go Kantin">
   </a>
   <ul class="gk-sidebar-nav">
     <?php if ($canUsers): ?>

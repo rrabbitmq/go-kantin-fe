@@ -5701,7 +5701,10 @@ body,
 }
 
 .gk-app .gk-footer .sb-copy {
-  margin: 0;
+  width: auto;
+  max-width: 100%;
+  margin: 0 auto;
+  text-align: center;
 }
 
 /* Desktop collapsed sidebar (icons only) */

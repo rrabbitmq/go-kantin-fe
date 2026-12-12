@@ -48,7 +48,7 @@
       </div>
     </div>
     <div class="gk-auth-actions">
-      <button type="submit" class="sb-btn">
+      <button type="submit" class="gk-btn gk-btn-primary gk-btn-block">
         <span>Daftar</span>
       </button>
     </div>

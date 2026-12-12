@@ -25,7 +25,7 @@
                       <p>Sekarang ada <span data-gk-queue-count><?= (int) $currentQueue ?></span> orang di antrian
                         (slot <span data-gk-queue-slot><?= gk_h($currentSlot['slot_label'] ?? '-') ?></span>). Mau jadwalkan aja?</p>
                     </div>
-                    <button type="button" class="gk-btn-primary gk-btn-inline" id="gk-queue-tip-cta">Jadwalkan</button>
+                    <button type="button" class="gk-btn gk-btn-primary gk-btn-inline" id="gk-queue-tip-cta">Jadwalkan</button>
                   </div>
 
                   <div class="sb-mb-30">

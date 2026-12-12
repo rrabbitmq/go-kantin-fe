@@ -1,3 +1,12 @@
+<?php
+/**
+ * @var array|null $order
+ * @var array $items
+ * @var array $statusSteps
+ * @var array $statusOrder
+ * @var int $currentIndex
+ */
+?>
         <section class="gk-page-head">
           <h1>Status Pesanan</h1>
           <p>Pantau proses pesanan dan informasi pengambilan kamu.</p>
@@ -7,7 +16,7 @@
         <div class="gk-panel">
           <h2>Pesanan tidak ditemukan</h2>
           <p>ID pesanan tidak valid.</p>
-          <a href="/user/riwayat-pesanan.php" class="gk-btn-primary gk-btn-inline">Lihat Riwayat</a>
+          <a href="/user/riwayat-pesanan.php" class="gk-btn gk-btn-primary gk-btn-inline">Lihat Riwayat</a>
         </div>
         <?php else: ?>
           <?php
@@ -138,14 +147,14 @@
             </div>
             <?php if ($isUnpaidQris): ?>
             <button type="button"
-                    class="gk-btn-primary btn-bayar-snap"
+                    class="gk-btn gk-btn-primary gk-btn-lg btn-bayar-snap"
                     data-snap-token="<?= gk_h($order['snap_token']) ?>"
                     data-snap-redirect="/user/status-pesanan.php?id=<?= (int) $order['id'] ?>"
                     style="margin-bottom: 10px; width: 100%;">
               Bayar Sekarang
             </button>
           <?php endif; ?>
-            <a href="/user/riwayat-pesanan.php" class="gk-btn-primary">Lihat Riwayat Pesanan</a>
+            <a href="/user/riwayat-pesanan.php" class="gk-btn gk-btn-primary gk-btn-lg">Lihat Riwayat Pesanan</a>
             <div class="gk-summary-foot">
               <i class="fas fa-map-marker-alt"></i>
               <span><?= gk_h($order['pickup_location']) ?></span>

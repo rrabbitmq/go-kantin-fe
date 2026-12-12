@@ -41,7 +41,7 @@ $priceFmt = number_format($priceInt, 0, ',', '.');
     <div class="gk-panel">
       <h2>Produk tidak ditemukan</h2>
       <p>ID produk tidak valid atau belum tersedia.</p>
-      <a href="/user/menu.php" class="gk-btn-primary gk-btn-inline">Kembali ke Menu</a>
+      <a href="/user/menu.php" class="gk-btn gk-btn-primary gk-btn-inline">Kembali ke Menu</a>
     </div>
   </div>
 </section>

@@ -12,7 +12,7 @@ $canManageMenu = (bool) ($canManageMenu ?? false);
               : 'Lihat katalog produk stand. Anda tidak memiliki izin mengubah menu.' ?></p>
           </div>
           <?php if ($canManageMenu): ?>
-          <button type="button" class="gk-admin-btn" id="btn-tambah-produk">
+          <button type="button" class="gk-btn gk-btn-primary" id="btn-tambah-produk">
             <i class="fas fa-plus"></i> Tambah Menu
           </button>
           <?php endif; ?>
@@ -72,7 +72,7 @@ $canManageMenu = (bool) ($canManageMenu ?? false);
                   <div class="gk-admin-actions">
                     <button
                       type="button"
-                      class="gk-admin-btn gk-admin-btn-ghost gk-admin-btn-sm"
+                      class="gk-btn gk-btn-ghost gk-btn-sm"
                       data-edit-product
                       data-id="<?= (int) $p['id'] ?>"
                       data-nama="<?= gk_h($p['nama']) ?>"
@@ -86,7 +86,7 @@ $canManageMenu = (bool) ($canManageMenu ?? false);
                     <?php if ($variants !== []): ?>
                     <button
                       type="button"
-                      class="gk-admin-btn gk-admin-btn-outline gk-admin-btn-sm"
+                      class="gk-btn gk-btn-outline gk-btn-sm"
                       data-adjust-stock
                       data-nama="<?= gk_h($p['nama']) ?>"
                       data-variants="<?= gk_h((string) $variantsJson) ?>">
@@ -98,7 +98,7 @@ $canManageMenu = (bool) ($canManageMenu ?? false);
                           onsubmit="return confirm('Nonaktifkan menu ini? Menu tidak akan tampil untuk pembeli.');">
                       <input type="hidden" name="aksi" value="nonaktif">
                       <input type="hidden" name="id" value="<?= (int) $p['id'] ?>">
-                      <button type="submit" class="gk-admin-btn gk-admin-btn-outline gk-admin-btn-sm">Nonaktifkan</button>
+                      <button type="submit" class="gk-btn gk-btn-outline gk-btn-sm">Nonaktifkan</button>
                     </form>
                     <?php endif; ?>
                   </div>
@@ -151,7 +151,7 @@ $canManageMenu = (bool) ($canManageMenu ?? false);
                   <div class="gk-admin-field" style="grid-column:1 / -1;">
                     <div class="gk-admin-varian-head">
                       <label>Varian (nama, harga, stok, foto)</label>
-                      <button type="button" class="gk-admin-btn gk-admin-btn-outline gk-admin-btn-sm" id="btn-tambah-varian">
+                      <button type="button" class="gk-btn gk-btn-outline gk-btn-sm" id="btn-tambah-varian">
                         <i class="fas fa-plus"></i> Tambah varian
                       </button>
                     </div>
@@ -166,8 +166,8 @@ $canManageMenu = (bool) ($canManageMenu ?? false);
                 </div>
               </div>
               <div class="modal-footer">
-                <button type="button" class="gk-admin-btn gk-admin-btn-ghost" data-dismiss="modal">Batal</button>
-                <button type="submit" class="gk-admin-btn">Simpan</button>
+                <button type="button" class="gk-btn gk-btn-ghost" data-dismiss="modal">Batal</button>
+                <button type="submit" class="gk-btn gk-btn-primary">Simpan</button>
               </div>
             </form>
           </div>
@@ -210,8 +210,8 @@ $canManageMenu = (bool) ($canManageMenu ?? false);
                 </div>
               </div>
               <div class="modal-footer">
-                <button type="button" class="gk-admin-btn gk-admin-btn-ghost" data-dismiss="modal">Batal</button>
-                <button type="submit" class="gk-admin-btn">Terapkan</button>
+                <button type="button" class="gk-btn gk-btn-ghost" data-dismiss="modal">Batal</button>
+                <button type="submit" class="gk-btn gk-btn-primary">Terapkan</button>
               </div>
             </form>
           </div>

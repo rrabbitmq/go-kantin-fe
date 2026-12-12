@@ -81,7 +81,7 @@ $statusLabels = [
                         ], $row['items']),
                     ];
                   ?>
-                  <button type="button" class="gk-admin-btn gk-admin-btn-ghost gk-admin-btn-sm" data-toggle="modal" data-target="#modal-laporan" data-laporan="<?= gk_h(json_encode($detail, JSON_UNESCAPED_UNICODE)) ?>">
+                  <button type="button" class="gk-btn gk-btn-ghost gk-btn-sm" data-toggle="modal" data-target="#modal-laporan" data-laporan="<?= gk_h(json_encode($detail, JSON_UNESCAPED_UNICODE)) ?>">
                     Detail
                   </button>
                 </td>
@@ -105,7 +105,7 @@ $statusLabels = [
                 <div class="gk-admin-bill-total" id="laporan-detail-total"></div>
               </div>
               <div class="modal-footer">
-                <button type="button" class="gk-admin-btn gk-admin-btn-outline" data-dismiss="modal">Tutup</button>
+                <button type="button" class="gk-btn gk-btn-outline" data-dismiss="modal">Tutup</button>
               </div>
             </div>
           </div>

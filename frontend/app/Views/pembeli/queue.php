@@ -1,3 +1,12 @@
+<?php
+/**
+ * @var array $currentSlot
+ * @var string $currentLabel
+ * @var int $currentCount
+ * @var array $slots
+ * @var int $queueThreshold
+ */
+?>
         <section class="gk-page-head">
           <h1>Antrian Kantin</h1>
           <p>Pantau kepadatan antrian per slot pengambilan hari ini.</p>
@@ -41,7 +50,7 @@
             Antrian di atas <?= (int) $queueThreshold ?> orang dianggap ramai. Pertimbangkan jadwalkan pesanan di checkout.
           </p>
           <div style="margin-top:16px;display:flex;gap:10px;flex-wrap:wrap">
-            <a href="/user/checkout.php" class="gk-btn-primary gk-btn-inline">Ke Checkout</a>
-            <a href="/user/menu.php" class="gk-btn-ghost gk-btn-inline">Lihat Menu</a>
+            <a href="/user/checkout.php" class="gk-btn gk-btn-primary gk-btn-inline">Ke Checkout</a>
+            <a href="/user/menu.php" class="gk-btn gk-btn-ghost gk-btn-inline">Lihat Menu</a>
           </div>
         </div>

@@ -6,7 +6,7 @@
             <h1>Mutasi Stok</h1>
             <p>Riwayat perubahan stok: masuk, keluar, penyesuaian, dan pembatalan.</p>
           </div>
-          <a href="/admin/menu.php" class="gk-admin-btn gk-admin-btn-outline">Kelola Menu</a>
+          <a href="/admin/menu.php" class="gk-btn gk-btn-outline">Kelola Menu</a>
         </div>
 
         <div class="gk-admin-table-wrap">
@@ -40,7 +40,7 @@
                 <td><?= gk_h($log['petugas']) ?></td>
                 <td><?= gk_h($log['keterangan']) ?></td>
                 <td>
-                  <button type="button" class="gk-admin-btn gk-admin-btn-ghost gk-admin-btn-sm" data-toggle="modal" data-target="#modal-mutasi" data-mutasi="<?= gk_h(json_encode($log, JSON_UNESCAPED_UNICODE)) ?>">
+                  <button type="button" class="gk-btn gk-btn-ghost gk-btn-sm" data-toggle="modal" data-target="#modal-mutasi" data-mutasi="<?= gk_h(json_encode($log, JSON_UNESCAPED_UNICODE)) ?>">
                     Detail
                   </button>
                 </td>
@@ -59,7 +59,7 @@
               </div>
               <div class="modal-body" id="mutasi-detail-body"></div>
               <div class="modal-footer">
-                <button type="button" class="gk-admin-btn gk-admin-btn-outline" data-dismiss="modal">Tutup</button>
+                <button type="button" class="gk-btn gk-btn-outline" data-dismiss="modal">Tutup</button>
               </div>
             </div>
           </div>

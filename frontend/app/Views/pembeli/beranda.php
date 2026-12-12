@@ -11,8 +11,9 @@
  * @var float       $cartTotal
  * @var array       $queueDensity
  * @var array       $carousels
+ * @var bool        $showDashboardNotif
+ * @var array|null  $firstNotification
  */
-use App\Core\View;
 
 $queueDensity = $queueDensity ?? [
     'aktif' => 0,
@@ -72,7 +73,7 @@ $queueBusy = in_array($queueTone, ['ramai', 'penuh'], true);
     </div>
     <?php if (!$activeOrder): ?>
       <p class="gk-order-meta">Belum ada pesanan yang sedang diproses.</p>
-      <a href="/user/menu.php" class="gk-btn-primary">Pesan sekarang</a>
+      <a href="/user/menu.php" class="gk-btn gk-btn-primary gk-btn-lg">Pesan sekarang</a>
     <?php else: ?>
       <p class="gk-order-meta">#<?= gk_h($activeOrder['order_code']) ?> · <?= gk_h($activeOrder['pickup_label'] ?? 'Ambil di kantin') ?></p>
       <div class="gk-eta">
@@ -80,7 +81,7 @@ $queueBusy = in_array($queueTone, ['ramai', 'penuh'], true);
           <span>Total pesanan</span>
           <strong><?= gk_h(gk_format_rupiah($activeOrder['total_amount'])) ?></strong>
         </div>
-        <a href="/user/status-pesanan.php?id=<?= (int) $activeOrder['id'] ?>" class="gk-btn-ghost">Lihat status</a>
+        <a href="/user/status-pesanan.php?id=<?= (int) $activeOrder['id'] ?>" class="gk-btn gk-btn-ghost">Lihat status</a>
       </div>
     <?php endif; ?>
   </div>
@@ -102,13 +103,13 @@ $queueBusy = in_array($queueTone, ['ramai', 'penuh'], true);
         <span><?= gk_h(gk_format_rupiah($cartTotal)) ?></span>
       </div>
     <?php endif; ?>
-    <a href="/user/cart.php" class="gk-btn-primary">Buka keranjang</a>
+    <a href="/user/cart.php" class="gk-btn gk-btn-primary gk-btn-lg">Buka keranjang</a>
   </div>
 </div>
 
 <?php foreach ($carousels as $carousel): ?>
   <?php
-  View::partial('pembeli/partials/menu-carousel', [
+  \App\Core\View::partial('pembeli/partials/menu-carousel', [
       'title' => (string) ($carousel['title'] ?? 'Menu'),
       'subtitle' => (string) ($carousel['subtitle'] ?? ''),
       'products' => $carousel['products'] ?? [],
@@ -119,40 +120,9 @@ $queueBusy = in_array($queueTone, ['ramai', 'penuh'], true);
 <?php endforeach; ?>
 
 
-<?php if (!empty($showDashboardNotif) && !empty($firstNotification)): ?>
-  <div class="gk-notif-modal" id="gk-notif-modal">
-    <div class="gk-notif-modal-content">
-
-      <button
-        type="button"
-        class="gk-notif-modal-close"
-        id="gk-notif-modal-close"
-        aria-label="Tutup notifikasi">
-        &times;
-      </button>
-
-      <div class="gk-notif-modal-icon">
-        <i class="far fa-bell"></i>
-      </div>
-
-      <h2>Notifikasi</h2>
-
-      <h3>
-        <?= gk_h($firstNotification['title'] ?? 'Informasi') ?>
-      </h3>
-
-      <p>
-        <?= gk_h($firstNotification['message'] ?? '') ?>
-      </p>
-
-      <div class="gk-notif-modal-actions">
-        <a
-          href="<?= gk_h($firstNotification['href'] ?? '#') ?>"
-          class="gk-btn-primary">
-          Lihat detail
-        </a>
-      </div>
-
-    </div>
-  </div>
-<?php endif; ?>
+<?php
+\App\Core\View::partial('layouts/partials/notif-modal', [
+    'showDashboardNotif' => $showDashboardNotif ?? false,
+    'firstNotification' => $firstNotification ?? null,
+]);
+?>

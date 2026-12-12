@@ -108,7 +108,7 @@ $wajibGanti = !empty($_GET['ganti_password'])
                   <?php endif; ?>
                 </div>
               </div>
-              <button type="submit" class="gk-admin-btn">Simpan Data Akun</button>
+              <button type="submit" class="gk-btn gk-btn-primary">Simpan Data Akun</button>
             </form>
           </section>
 
@@ -149,7 +149,7 @@ $wajibGanti = !empty($_GET['ganti_password'])
                   </div>
                 </div>
               </div>
-              <button type="submit" class="gk-admin-btn">Ganti Password</button>
+              <button type="submit" class="gk-btn gk-btn-primary">Ganti Password</button>
             </form>
           </section>
         </div>

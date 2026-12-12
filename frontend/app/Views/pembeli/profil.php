@@ -85,7 +85,7 @@ $wajibGanti = !empty($_GET['ganti_password']) || !empty($account['wajib_ganti_pa
                   <small class="gk-account-hint">Wajib menggunakan @gmail.com untuk notifikasi pesanan &amp; pemulihan akun.</small>
                 </div>
               </div>
-              <button type="submit" class="gk-btn-primary gk-btn-inline">Simpan Data Akun</button>
+              <button type="submit" class="gk-btn gk-btn-primary gk-btn-inline">Simpan Data Akun</button>
             </form>
           </section>
 
@@ -128,7 +128,7 @@ $wajibGanti = !empty($_GET['ganti_password']) || !empty($account['wajib_ganti_pa
                   </div>
                 </div>
               </div>
-              <button type="submit" class="gk-btn-primary gk-btn-inline">Ganti Password</button>
+              <button type="submit" class="gk-btn gk-btn-primary gk-btn-inline">Ganti Password</button>
             </form>
           </section>
         </div>

@@ -14,7 +14,7 @@ $totalUsers = array_sum(array_map(
             <h1>Manajemen Hak Akses</h1>
             <p>Kelola izin dan batasan akses untuk setiap role pengguna dalam sistem Go Kantin.</p>
           </div>
-          <button type="button" class="gk-admin-btn" data-toggle="modal" data-target="#modal-role">
+          <button type="button" class="gk-btn gk-btn-primary" data-toggle="modal" data-target="#modal-role">
             <i class="fas fa-plus"></i> Tambah Role
           </button>
         </div>
@@ -82,7 +82,7 @@ $totalUsers = array_sum(array_map(
                     <input type="hidden" name="id_role" value="<?= $idRole ?>">
                     <button
                       type="submit"
-                      class="gk-admin-btn gk-admin-btn-ghost gk-admin-btn-sm"
+                      class="gk-btn gk-btn-ghost gk-btn-sm"
                       <?= $userCount > 0 ? 'disabled title="Masih digunakan pengguna"' : '' ?>
                     >
                       <i class="fas fa-trash-alt"></i> Hapus Role
@@ -103,10 +103,10 @@ $totalUsers = array_sum(array_map(
                     placeholder="Cari permission..."
                     autocomplete="off"
                   >
-                  <button type="button" class="gk-admin-btn gk-admin-btn-ghost gk-admin-btn-sm gk-access-select-all">
+                  <button type="button" class="gk-btn gk-btn-ghost gk-btn-sm gk-access-select-all">
                     Pilih Semua
                   </button>
-                  <button type="button" class="gk-admin-btn gk-admin-btn-ghost gk-admin-btn-sm gk-access-clear-all">
+                  <button type="button" class="gk-btn gk-btn-ghost gk-btn-sm gk-access-clear-all">
                     Hapus Semua
                   </button>
                 </div>
@@ -153,7 +153,7 @@ $totalUsers = array_sum(array_map(
                     <i class="fas fa-info-circle"></i>
                     Perubahan langsung berlaku pada request berikutnya.
                   </span>
-                  <button type="submit" class="gk-admin-btn">
+                  <button type="submit" class="gk-btn gk-btn-primary">
                     <i class="fas fa-save"></i> Simpan Hak Akses
                   </button>
                 </div>
@@ -202,8 +202,8 @@ $totalUsers = array_sum(array_map(
                 </div>
               </div>
               <div class="modal-footer">
-                <button type="button" class="gk-admin-btn gk-admin-btn-ghost" data-dismiss="modal">Batal</button>
-                <button type="submit" class="gk-admin-btn">
+                <button type="button" class="gk-btn gk-btn-ghost" data-dismiss="modal">Batal</button>
+                <button type="submit" class="gk-btn gk-btn-primary">
                   <i class="fas fa-plus"></i> Buat Role
                 </button>
               </div>

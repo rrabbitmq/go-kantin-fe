@@ -31,7 +31,7 @@ $backLoginUrl = $isPenjual ? '/auth/penjual/login.php' : '/auth/login.php';
     </div>
 
     <div class="gk-auth-actions">
-      <button type="submit" class="sb-btn">
+      <button type="submit" class="gk-btn gk-btn-primary gk-btn-block">
         <span>Kirim Password Sementara</span>
       </button>
     </div>

@@ -42,7 +42,7 @@ $old = $old ?? [];
     </a>
 </div>
     <div class="gk-auth-actions">
-      <button type="submit" class="sb-btn">
+      <button type="submit" class="gk-btn gk-btn-primary gk-btn-block">
         <span>Masuk</span>
       </button>
     </div>
@@ -53,7 +53,7 @@ $old = $old ?? [];
       Belum punya akun? <a href="/auth/register.php">Daftar pembeli</a>
     </div>
     <div class="gk-auth-switch">
-      <a class="sb-btn sb-btn-2 sb-btn-gray" href="/auth/penjual/login.php">
+      <a class="gk-btn gk-btn-secondary gk-btn-block" href="/auth/penjual/login.php">
         <span>Login sebagai penjual</span>
       </a>
     </div>
@@ -102,7 +102,7 @@ $old = $old ?? [];
     </div>
     <h3 style="font-size: 1.2rem; margin-bottom: 6px; color: #1f1f2e;">Notifikasi</h3>
     <p style="color: #6f6f87; font-size: 0.95rem; margin-bottom: 22px;">Silahkan login dulu!</p>
-    <button type="button" id="btn-close-notif" class="sb-btn" style="width: 100%; justify-content: center;">
+    <button type="button" id="btn-close-notif" class="gk-btn gk-btn-primary gk-btn-block">
       <span>OK</span>
     </button>
   </div>

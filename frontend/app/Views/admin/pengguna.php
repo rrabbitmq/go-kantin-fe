@@ -16,7 +16,7 @@ $statusChip = [
             <h1>Manajemen Pengguna</h1>
             <p>Tambah, ubah, dan hapus akun pengguna beserta role-nya.</p>
           </div>
-          <button type="button" class="gk-admin-btn" id="btn-tambah-pengguna">
+          <button type="button" class="gk-btn gk-btn-primary" id="btn-tambah-pengguna">
             <i class="fas fa-plus"></i> Tambah Pengguna
           </button>
         </div>
@@ -76,7 +76,7 @@ $statusChip = [
                   <div class="gk-admin-actions">
                     <button
                       type="button"
-                      class="gk-admin-btn gk-admin-btn-ghost gk-admin-btn-sm"
+                      class="gk-btn gk-btn-ghost gk-btn-sm"
                       data-edit-user
                       data-id="<?= (int) $u['id_user'] ?>"
                       data-username="<?= gk_h($u['username']) ?>"
@@ -90,7 +90,7 @@ $statusChip = [
                       <?= gk_csrf_field() ?>
                       <input type="hidden" name="action" value="delete">
                       <input type="hidden" name="id_user" value="<?= (int) $u['id_user'] ?>">
-                      <button type="submit" class="gk-admin-btn gk-admin-btn-danger gk-admin-btn-sm">Hapus</button>
+                      <button type="submit" class="gk-btn gk-btn-danger gk-btn-sm">Hapus</button>
                     </form>
                     <?php endif; ?>
                   </div>
@@ -159,8 +159,8 @@ $statusChip = [
                 </div>
               </div>
               <div class="modal-footer">
-                <button type="button" class="gk-admin-btn gk-admin-btn-ghost" data-dismiss="modal">Batal</button>
-                <button type="submit" class="gk-admin-btn">Simpan</button>
+                <button type="button" class="gk-btn gk-btn-ghost" data-dismiss="modal">Batal</button>
+                <button type="submit" class="gk-btn gk-btn-primary">Simpan</button>
               </div>
             </form>
           </div>

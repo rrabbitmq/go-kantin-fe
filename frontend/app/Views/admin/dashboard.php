@@ -12,7 +12,7 @@ $maxRevenue = max(1, max(array_column($weeklyRevenue, 'value') ?: [1]));
     <h1>Dashboard Admin — Stand Kantin JTI</h1>
     <p>Ringkasan pendapatan, transaksi, katalog, dan peringatan stok hari ini.</p>
   </div>
-  <a href="/admin/pos.php" class="gk-admin-btn"><i class="fas fa-plus"></i> Transaksi Kasir POS Baru</a>
+  <a href="/admin/pos.php" class="gk-btn gk-btn-primary"><i class="fas fa-plus"></i> Transaksi Kasir POS Baru</a>
 </div>
 
 <div class="gk-admin-stats">
@@ -42,7 +42,7 @@ $maxRevenue = max(1, max(array_column($weeklyRevenue, 'value') ?: [1]));
         </li>
       <?php endforeach; ?>
     </ul>
-    <a href="/admin/menu.php" class="gk-admin-btn gk-admin-btn-outline gk-admin-btn-sm" style="margin-top:10px;">Kelola stok</a>
+    <a href="/admin/menu.php" class="gk-btn gk-btn-outline gk-btn-sm" style="margin-top:10px;">Kelola stok</a>
   </div>
 </div>
 
@@ -87,28 +87,9 @@ $maxRevenue = max(1, max(array_column($weeklyRevenue, 'value') ?: [1]));
   </div>
 </div>
 
-<?php if (!empty($showDashboardNotif) && !empty($firstNotification)): ?>
-  <div class="gk-notif-modal" id="gk-notif-modal">
-    <div class="gk-notif-modal-content">
-      <button
-        type="button"
-        class="gk-notif-modal-close"
-        id="gk-notif-modal-close"
-        aria-label="Tutup notifikasi">&times;</button>
-
-      <div class="gk-notif-modal-icon">
-        <i class="far fa-bell"></i>
-      </div>
-
-      <h2>Notifikasi</h2>
-      <h3><?= gk_h($firstNotification['title']) ?></h3>
-      <p><?= gk_h($firstNotification['message']) ?></p>
-
-      <div class="gk-notif-modal-actions">
-        <a href="<?= gk_h($firstNotification['href']) ?>" class="gk-btn-primary">
-          Lihat detail
-        </a>
-      </div>
-    </div>
-  </div>
-<?php endif; ?>
+<?php
+\App\Core\View::partial('layouts/partials/notif-modal', [
+    'showDashboardNotif' => $showDashboardNotif ?? false,
+    'firstNotification' => $firstNotification ?? null,
+]);
+?>

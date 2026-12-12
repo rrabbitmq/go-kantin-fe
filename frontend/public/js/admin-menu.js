@@ -64,7 +64,7 @@
           '<img class="js-varian-preview" src="' + escapeHtml(gambarLama) + '" alt="Pratinjau varian" ' +
             'style="' + (gambarLama ? 'display:block;' : 'display:none;') + 'margin-top:6px;width:52px;height:52px;object-fit:cover;border-radius:8px;">' +
         '</div>' +
-        '<button type="button" class="gk-admin-btn gk-admin-btn-ghost gk-admin-btn-sm js-varian-remove" title="Hapus varian">' +
+        '<button type="button" class="gk-btn gk-btn-ghost gk-btn-sm js-varian-remove" title="Hapus varian">' +
           '<i class="fas fa-trash"></i>' +
         '</button>' +
       '</div>'

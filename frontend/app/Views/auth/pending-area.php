@@ -11,11 +11,11 @@
   </p>
 
   <div class="gk-auth-actions">
-    <a href="/auth/logout.php" class="sb-btn">
+    <a href="/auth/logout.php" class="gk-btn gk-btn-primary gk-btn-block">
       <span>Logout</span>
     </a>
     <?php if (($primaryRole ?? '') === 'super_admin'): ?>
-      <a href="/auth/login.php" class="sb-btn sb-btn-2 sb-btn-gray">
+      <a href="/auth/login.php" class="gk-btn gk-btn-secondary gk-btn-block">
         <span>Ke login pembeli</span>
       </a>
     <?php endif; ?>

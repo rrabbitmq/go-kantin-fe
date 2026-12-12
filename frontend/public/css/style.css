@@ -6909,7 +6909,95 @@ body.gk-variant-modal-open {
   margin-bottom: 18px;
 }
 
+/* Tombol aksi: satu komponen .gk-btn + varian warna/ukuran (nilai menyalin tampilan lama) */
+.gk-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  border: 1px solid transparent;
+  border-radius: 12px;
+  padding: 11px 16px;
+  font-weight: 600;
+  font-size: 14px;
+  line-height: 1.2;
+  text-decoration: none;
+  cursor: pointer;
+  background: #fff;
+  color: var(--gk-text);
+  box-sizing: border-box;
+}
+
+.gk-btn:hover {
+  filter: brightness(0.97);
+}
+
+.gk-btn:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
 .gk-btn-primary {
+  background: var(--gk-accent);
+  color: var(--gk-text);
+  border-color: transparent;
+}
+
+.gk-btn-primary:hover {
+  filter: brightness(1.03);
+}
+
+.gk-btn-secondary,
+.gk-btn-ghost {
+  background: var(--gk-surface);
+  color: var(--gk-text);
+  border: 1px solid var(--gk-border);
+}
+
+.gk-btn-outline {
+  background: #fff;
+  color: var(--gk-text);
+  border: 1px solid var(--gk-accent-mid);
+}
+
+.gk-btn-danger {
+  background: var(--gk-red);
+  color: #fff;
+  border-color: transparent;
+}
+
+.gk-btn-danger:hover {
+  filter: brightness(0.95);
+}
+
+.gk-btn-sm {
+  padding: 7px 12px;
+  border-radius: 10px;
+  font-size: 13px;
+}
+
+.gk-btn-lg {
+  display: flex;
+  width: 100%;
+  padding: 14px 18px;
+  border-radius: var(--gk-radius);
+  font-size: 15px;
+}
+
+.gk-btn-block {
+  display: flex;
+  width: 100%;
+}
+
+.gk-btn-inline {
+  width: auto;
+  min-width: 140px;
+  padding: 12px 18px;
+}
+
+/* Alias tampilan lama: .gk-btn-primary tanpa .gk-btn tetap full-width seperti sebelumnya */
+a.gk-btn-primary:not(.gk-btn),
+button.gk-btn-primary:not(.gk-btn) {
   display: flex;
   align-items: center;
   justify-content: center;
@@ -6925,11 +7013,8 @@ body.gk-variant-modal-open {
   cursor: pointer;
 }
 
-.gk-btn-primary:hover {
-  filter: brightness(1.03);
-}
-
-.gk-btn-ghost {
+a.gk-btn-ghost:not(.gk-btn),
+button.gk-btn-ghost:not(.gk-btn) {
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -8205,18 +8290,21 @@ body.gk-variant-modal-open {
   max-width: 640px;
 }
 
+/* Alias admin → .gk-btn (tampilan sama) */
 .gk-admin-btn {
   display: inline-flex;
   align-items: center;
   justify-content: center;
   gap: 8px;
-  border: none;
+  border: 1px solid transparent;
   border-radius: 12px;
   padding: 11px 16px;
   font-weight: 600;
   cursor: pointer;
   background: var(--gk-accent);
   color: var(--gk-text);
+  text-decoration: none;
+  box-sizing: border-box;
 }
 
 .gk-admin-btn:hover {
@@ -8247,6 +8335,7 @@ body.gk-variant-modal-open {
 }
 
 .gk-admin-btn-block {
+  display: flex;
   width: 100%;
 }
 
@@ -8469,7 +8558,8 @@ a.gk-account-meta {
 }
 
 .gk-account-forms .gk-btn-primary,
-.gk-account-forms .gk-admin-btn {
+.gk-account-forms .gk-admin-btn,
+.gk-account-forms .gk-btn {
   width: auto;
 }
 
@@ -8780,8 +8870,7 @@ a.gk-account-meta {
   color: var(--gk-text);
 }
 
-.gk-admin-input,
-.gk-admin-select {
+.gk-admin-input {
   border: 1px solid var(--gk-border);
   border-radius: 10px;
   padding: 10px 12px;
@@ -9079,8 +9168,7 @@ a.gk-account-meta {
   margin-bottom: 6px;
 }
 
-.gk-admin-field .gk-admin-input,
-.gk-admin-field .gk-admin-select {
+.gk-admin-field .gk-admin-input {
   width: 100%;
 }
 
@@ -9506,7 +9594,8 @@ a.gk-account-meta {
     align-items: stretch;
   }
 
-  .gk-access-form-footer .gk-admin-btn {
+  .gk-access-form-footer .gk-admin-btn,
+  .gk-access-form-footer .gk-btn {
     width: 100%;
   }
 }
@@ -9823,13 +9912,15 @@ a.gk-account-meta {
   gap: 10px;
 }
 
-.gk-hero-actions .gk-btn-ghost {
+.gk-hero-actions .gk-btn-ghost,
+.gk-hero-actions .gk-btn.gk-btn-ghost {
   background: rgba(255, 255, 255, 0.12);
   border-color: rgba(255, 255, 255, 0.28);
   color: #fff;
 }
 
-.gk-hero-actions .gk-btn-ghost:hover {
+.gk-hero-actions .gk-btn-ghost:hover,
+.gk-hero-actions .gk-btn.gk-btn-ghost:hover {
   background: rgba(255, 255, 255, 0.2);
   color: #fff;
 }
@@ -9930,7 +10021,8 @@ a.gk-account-meta {
   }
 
   .gk-hero-actions .gk-btn-primary,
-  .gk-hero-actions .gk-btn-ghost {
+  .gk-hero-actions .gk-btn-ghost,
+  .gk-hero-actions .gk-btn {
     width: 100%;
     justify-content: center;
   }

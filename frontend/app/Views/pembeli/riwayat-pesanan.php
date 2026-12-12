@@ -1,3 +1,8 @@
+<?php
+/**
+ * @var array $orders
+ */
+?>
         <section class="gk-page-head">
           <h1>Riwayat Pesanan</h1>
           <p>Lihat pesanan aktif dan riwayat pengambilan kamu di kantin.</p>
@@ -14,7 +19,7 @@
           <?php foreach ($orders as $order): ?>
           <?php
             $status = $order['status'];
-            $btnClass = $status === 'done' ? 'gk-btn-ghost' : 'gk-btn-primary';
+            $btnClass = $status === 'done' ? 'gk-btn gk-btn-ghost' : 'gk-btn gk-btn-primary';
             $btnLabel = $status === 'done' ? 'Lihat Detail' : 'Lihat Status';
           ?>
           <article class="gk-panel gk-history-card" data-order-id="<?= (int) $order['id'] ?>">
@@ -48,13 +53,13 @@
             <div style="display: flex; gap: 8px; flex-wrap: wrap;">
               <?php if ($isUnpaidQris): ?>
                 <button type="button"
-                        class="gk-btn-primary gk-btn-inline btn-bayar-snap"
+                        class="gk-btn gk-btn-primary gk-btn-inline btn-bayar-snap"
                         data-snap-token="<?= gk_h($order['snap_token']) ?>"
                         data-snap-redirect="/user/status-pesanan.php?id=<?= (int) $order['id'] ?>">
                   Bayar Sekarang
                 </button>
               <?php endif; ?>
-              <a href="/user/status-pesanan.php?id=<?= (int) $order['id'] ?>" class="<?= $isUnpaidQris ? 'gk-btn-ghost' : $btnClass ?> gk-btn-inline"><?= gk_h($btnLabel) ?></a>
+              <a href="/user/status-pesanan.php?id=<?= (int) $order['id'] ?>" class="<?= $isUnpaidQris ? 'gk-btn gk-btn-ghost' : $btnClass ?> gk-btn-inline"><?= gk_h($btnLabel) ?></a>
             </div>
           </div>
           </article>

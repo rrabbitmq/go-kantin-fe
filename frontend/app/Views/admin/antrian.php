@@ -94,14 +94,14 @@ $slots = array_values(array_unique(array_map(static fn ($o) => $o['slot'], $orde
               <form method="post" action="/admin/antrian.php">
                 <input type="hidden" name="id" value="<?= (int) ($order['id'] ?? 0) ?>">
                 <input type="hidden" name="aksi" value="<?= gk_h($action['aksi']) ?>">
-                <button type="submit" class="gk-admin-btn"><?= gk_h($action['label']) ?></button>
+                <button type="submit" class="gk-btn gk-btn-primary"><?= gk_h($action['label']) ?></button>
               </form>
               <?php endif; ?>
               <?php if ($canManageOrders && in_array($status, ['menunggu_pembayaran', 'dibayar', 'diproses'], true)): ?>
               <form method="post" action="/admin/antrian.php" onsubmit="return confirm('Batalkan pesanan ini? Stok akan dikembalikan.');">
                 <input type="hidden" name="id" value="<?= (int) ($order['id'] ?? 0) ?>">
                 <input type="hidden" name="aksi" value="batal">
-                <button type="submit" class="gk-admin-btn gk-admin-btn-outline gk-admin-btn-sm">Batalkan</button>
+                <button type="submit" class="gk-btn gk-btn-outline gk-btn-sm">Batalkan</button>
               </form>
               <?php endif; ?>
             </div>

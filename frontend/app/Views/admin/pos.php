@@ -27,7 +27,7 @@ $canOperatePos = (bool) ($canOperatePos ?? true);
             <div class="sub" style="font-size:12px;color:#6b7280;">Masukkan nomor tiket / scan QR pesanan online</div>
           </div>
           <input type="text" id="gk-qr-input" class="gk-admin-input" placeholder="Contoh: ABC-123-XYZ atau A-014">
-          <button type="button" class="gk-admin-btn" id="gk-scan-qr">
+          <button type="button" class="gk-btn gk-btn-primary" id="gk-scan-qr">
             <i class="fas fa-qrcode"></i> Scan / Verifikasi QR Pick-Up
           </button>
         </div>
@@ -66,7 +66,7 @@ $canOperatePos = (bool) ($canOperatePos ?? true);
                   <?php if ($canOperatePos): ?>
                   <button
                     type="button"
-                    class="gk-admin-btn gk-admin-btn-outline gk-admin-btn-sm"
+                    class="gk-btn gk-btn-outline gk-btn-sm"
                     data-add-pos
                     data-id="<?= $varianId ?>"
                     data-nama="<?= gk_h($p['nama'] ?? '') ?>"
@@ -105,7 +105,7 @@ $canOperatePos = (bool) ($canOperatePos ?? true);
             </div>
 
             <div class="gk-admin-bill-total">Total: <span id="gk-pos-total">Rp0</span></div>
-            <button type="button" class="gk-admin-btn gk-admin-btn-block" id="gk-pos-save">
+            <button type="button" class="gk-btn gk-btn-primary gk-btn-block" id="gk-pos-save">
               Simpan Transaksi POS &amp; Cetak Nota
             </button>
           </aside>
@@ -129,8 +129,8 @@ $canOperatePos = (bool) ($canOperatePos ?? true);
                 <div class="gk-admin-order-items" id="gk-qr-items"></div>
               </div>
               <div class="modal-footer">
-                <button type="button" class="gk-admin-btn gk-admin-btn-ghost" data-dismiss="modal">Batal</button>
-                <button type="button" class="gk-admin-btn" id="gk-qr-handover" hidden>Serahkan / Selesai</button>
+                <button type="button" class="gk-btn gk-btn-ghost" data-dismiss="modal">Batal</button>
+                <button type="button" class="gk-btn gk-btn-primary" id="gk-qr-handover" hidden>Serahkan / Selesai</button>
               </div>
             </div>
           </div>

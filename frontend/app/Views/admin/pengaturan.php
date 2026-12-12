@@ -40,7 +40,7 @@
               </div>
             </div>
             <div style="margin-top:18px;">
-              <button type="submit" class="gk-admin-btn">Simpan Pengaturan</button>
+              <button type="submit" class="gk-btn gk-btn-primary">Simpan Pengaturan</button>
             </div>
           </form>
         </div>

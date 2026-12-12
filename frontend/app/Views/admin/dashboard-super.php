@@ -45,7 +45,7 @@ $maxRevenue = max(1, max(array_column($weeklyRevenue, 'value') ?: [1]));
     <span class="gk-admin-stat-value"><?= (int) $users['pending'] ?> Pending</span>
     <span class="gk-admin-stat-meta">Ditolak <?= (int) $users['ditolak'] ?> · Nonaktif <?= (int) $users['nonaktif'] ?></span>
     <?php if ((int) $users['pending'] > 0): ?>
-      <a href="/admin/pengguna.php" class="gk-admin-btn gk-admin-btn-outline gk-admin-btn-sm" style="margin-top:10px;">Tinjau sekarang</a>
+      <a href="/admin/pengguna.php" class="gk-btn gk-btn-outline gk-btn-sm" style="margin-top:10px;">Tinjau sekarang</a>
     <?php endif; ?>
   </div>
   <div class="gk-admin-card">
@@ -64,7 +64,7 @@ $maxRevenue = max(1, max(array_column($weeklyRevenue, 'value') ?: [1]));
   <div class="gk-admin-card">
     <span class="gk-admin-stat-label">Antrian Aktif</span>
     <span class="gk-admin-stat-value"><?= (int) ($queueBadge ?? 0) ?> Pesanan</span>
-    <a href="/admin/antrian.php" class="gk-admin-btn gk-admin-btn-outline gk-admin-btn-sm" style="margin-top:10px;">Buka antrian</a>
+    <a href="/admin/antrian.php" class="gk-btn gk-btn-outline gk-btn-sm" style="margin-top:10px;">Buka antrian</a>
   </div>
   <div class="gk-admin-card">
     <span class="gk-admin-stat-label">Menu Aktif</span>
@@ -85,7 +85,7 @@ $maxRevenue = max(1, max(array_column($weeklyRevenue, 'value') ?: [1]));
         <li><span>Tidak ada peringatan stok.</span></li>
       <?php endif; ?>
     </ul>
-    <a href="/admin/menu.php" class="gk-admin-btn gk-admin-btn-outline gk-admin-btn-sm" style="margin-top:10px;">Kelola stok</a>
+    <a href="/admin/menu.php" class="gk-btn gk-btn-outline gk-btn-sm" style="margin-top:10px;">Kelola stok</a>
   </div>
 </div>
 

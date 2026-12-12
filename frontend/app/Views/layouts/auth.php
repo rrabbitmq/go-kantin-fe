@@ -94,9 +94,18 @@ $contentView = $contentView ?? '';
       display: grid;
       gap: 12px;
     }
-    .gk-auth-actions .sb-btn {
-      justify-content: center;
+    .gk-auth-actions .gk-btn {
       width: 100%;
+      height: 55px;
+      border-radius: 0;
+      font-size: 14px;
+      font-weight: 500;
+      justify-content: center;
+    }
+    .gk-auth-actions .gk-btn-secondary {
+      background: #F9FAFC;
+      border-color: transparent;
+      box-shadow: 0 0 0 2px #FFFFFF;
     }
     .gk-auth-links {
       margin-top: 18px;

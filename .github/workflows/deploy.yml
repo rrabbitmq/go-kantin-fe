@@ -70,3 +70,5 @@ jobs:
             **/.env*
             **/.vscode/**
             **/node_modules/**
+            **/error_log
+            public/uploads/**

@@ -19,15 +19,20 @@ $variants = array_map(static function (array $v) use ($defaultImg): array {
     $v['image'] = $resolvedImg;
     return $v;
 }, $rawVariants);
+$firstVariant = $variants[0] ?? null;
+$initialImg = $firstVariant ? (string) ($firstVariant['gambar'] ?? $defaultImg) : $defaultImg;
 $stockTotal = (int) ($product['stock_total'] ?? 0);
+$initialStock = $firstVariant ? (int) ($firstVariant['stock'] ?? $firstVariant['stok'] ?? $stockTotal) : $stockTotal;
 $modalPayload = $product ? [
     'id' => (int) $product['id'],
     'name' => (string) $product['name'],
-    'image' => $defaultImg,
+    'image' => $initialImg,
     'price' => (float) $product['price'],
     'variants' => $variants,
 ] : null;
-$priceInt = $product ? (int) round((float) $product['price']) : 0;
+$priceInt = $firstVariant
+    ? (int) round((float) ($firstVariant['price'] ?? $firstVariant['harga'] ?? $product['price']))
+    : ($product ? (int) round((float) $product['price']) : 0);
 $priceFmt = number_format($priceInt, 0, ',', '.');
 ?>
 <?php if (!$product): ?>
@@ -45,7 +50,7 @@ $priceFmt = number_format($priceInt, 0, ',', '.');
   <div class="container">
     <div class="gk-product-detail-layout">
       <div class="gk-product-media">
-        <img id="gk-detail-product-img" src="<?= gk_h($product['image_path']) ?>" alt="<?= gk_h($product['name']) ?>">
+        <img id="gk-detail-product-img" src="<?= gk_h($initialImg) ?>" alt="<?= gk_h($product['name']) ?>">
         <?php if (!empty($product['is_vegan'])): ?>
           <div class="gk-product-badge"><i class="fas fa-leaf"></i> Nabati</div>
         <?php endif; ?>
@@ -56,16 +61,15 @@ $priceFmt = number_format($priceInt, 0, ',', '.');
           <div class="gk-product-price"><sub>Rp</sub> <?= gk_h($priceFmt) ?></div>
         </div>
 
-        <p class="gk-product-desc">
-          <?php if (count($variants) > 1): ?>
+        <?php if (count($variants) > 1): ?>
           <div class="gk-detail-variants" style="margin:14px 0 18px;">
             <div style="font-size:13px;font-weight:700;color:#231e41;margin-bottom:8px;">Pilihan Varian:</div>
             <div style="display:flex;flex-wrap:wrap;gap:8px;">
               <?php foreach ($variants as $idx => $v): ?>
                 <?php
-                  $vHarga = (int) round((float) ($v['harga'] ?? $v['price'] ?? $priceInt));
-                  $vStok = (int) ($v['stok'] ?? $v['stock'] ?? 0);
-                  $vNama = (string) ($v['nama'] ?? $v['name'] ?? 'Varian');
+                  $vHarga = (int) round((float) ($v['price'] ?? $v['harga'] ?? $priceInt));
+                  $vStok = (int) ($v['stock'] ?? $v['stok'] ?? 0);
+                  $vNama = (string) ($v['name'] ?? $v['nama'] ?? 'Varian');
                   $vImg = (string) ($v['gambar'] ?? $defaultImg);
                 ?>
                 <button
@@ -81,15 +85,17 @@ $priceFmt = number_format($priceInt, 0, ',', '.');
             </div>
           </div>
         <?php endif; ?>
+
+        <p class="gk-product-desc">
           <?= !empty($product['description'])
             ? gk_h((string) $product['description'])
             : 'Tidak ada deskripsi.' ?>
         </p>
         <div class="gk-product-actions">
-          <p class="gk-stock-text<?= $stockTotal <= 0 ? ' is-empty' : '' ?>">
+          <p class="gk-stock-text<?= $initialStock <= 0 ? ' is-empty' : '' ?>">
             <i class="fas fa-box"></i>
-            <?php if ($stockTotal > 0): ?>
-              Stok tersedia: <?= $stockTotal ?>
+            <?php if ($initialStock > 0): ?>
+              Stok tersedia: <?= $initialStock ?>
             <?php else: ?>
               Stok habis
             <?php endif; ?>
@@ -100,7 +106,7 @@ $priceFmt = number_format($priceInt, 0, ',', '.');
               class="gk-product-cart-btn"
               data-open-variant-modal
               data-product="<?= gk_h(json_encode($modalPayload, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES)) ?>"
-              <?= $stockTotal <= 0 ? 'disabled' : '' ?>>
+              <?= $initialStock <= 0 ? 'disabled' : '' ?>>
               <span class="gk-product-cart-icon">
                 <i class="fas fa-plus"></i>
               </span>
@@ -159,27 +165,43 @@ $priceFmt = number_format($priceInt, 0, ',', '.');
 <script>
 document.addEventListener('click', function (e) {
   var pill = e.target.closest('.gk-detail-variant-pill');
-  if (pill) {
-    document.querySelectorAll('.gk-detail-variant-pill').forEach(function (el) {
-      el.classList.remove('is-active');
-      el.style.borderColor = '#e5e6ec';
-      el.style.background = '#fff';
-    });
-    pill.classList.add('is-active');
-    pill.style.borderColor = '#f5c332';
-    pill.style.background = '#fff9e6';
+  if (!pill) return;
 
-    var mainImg = document.getElementById('gk-detail-product-img');
-    var newImg = pill.getAttribute('data-variant-img');
-    if (mainImg && newImg) {
-      mainImg.src = newImg;
-    }
+  document.querySelectorAll('.gk-detail-variant-pill').forEach(function (el) {
+    el.classList.remove('is-active');
+    el.style.borderColor = '#e5e6ec';
+    el.style.background = '#fff';
+  });
+  pill.classList.add('is-active');
+  pill.style.borderColor = '#f5c332';
+  pill.style.background = '#fff9e6';
 
-    var priceEl = document.querySelector('.gk-product-price');
-    var newPrice = pill.getAttribute('data-variant-price');
-    if (priceEl && newPrice) {
-      priceEl.innerHTML = '<sub>Rp</sub> ' + newPrice;
+  var mainImg = document.getElementById('gk-detail-product-img');
+  var newImg = pill.getAttribute('data-variant-img');
+  if (mainImg && newImg) {
+    mainImg.src = newImg;
+  }
+
+  var priceEl = document.querySelector('.gk-product-price');
+  var newPrice = pill.getAttribute('data-variant-price');
+  if (priceEl && newPrice) {
+    priceEl.innerHTML = '<sub>Rp</sub> ' + newPrice;
+  }
+
+  var stockEl = document.querySelector('.gk-stock-text');
+  var addBtn = document.querySelector('[data-open-variant-modal]');
+  var newStock = parseInt(pill.getAttribute('data-variant-stock') || '0', 10);
+  if (stockEl) {
+    if (newStock > 0) {
+      stockEl.classList.remove('is-empty');
+      stockEl.innerHTML = '<i class="fas fa-box"></i> Stok tersedia: ' + newStock;
+    } else {
+      stockEl.classList.add('is-empty');
+      stockEl.innerHTML = '<i class="fas fa-box"></i> Stok habis';
     }
+  }
+  if (addBtn) {
+    addBtn.disabled = newStock <= 0;
   }
 });
 </script>

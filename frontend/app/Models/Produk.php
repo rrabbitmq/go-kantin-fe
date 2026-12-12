@@ -10,13 +10,13 @@ final class Produk
     {
         $path = '/produk' . ($categoryId ? '?kategori=' . $categoryId : '');
         return self::fetchList($path);
-    }    
+    }
 
     public static function find(int $id): ?array
     {
         $rows = self::fetchList('/produk?id=' . $id);
         return $rows[0] ?? null;
-    }        
+    }
 
     public static function bestsellers(int $limit = 6): array
     {
@@ -63,14 +63,18 @@ final class Produk
                 }
                 $variants[] = [
                     'id' => (int) ($variant['id'] ?? 0),
-                    'name' => (string) ($variant['name'] ?? 'Reguler'),
-                    'price' => (float) ($variant['price'] ?? 0),
-                    'stock' => (int) ($variant['stock'] ?? 0),
-                    'gambar' => (string) ($v['gambar'] ?? ''),
+                    'name' => (string) ($variant['name'] ?? ($variant['nama'] ?? 'Reguler')),
+                    'price' => (float) ($variant['price'] ?? ($variant['harga'] ?? 0)),
+                    'stock' => (int) ($variant['stock'] ?? ($variant['stok'] ?? 0)),
+                    'gambar' => (string) ($variant['gambar'] ?? ($variant['image'] ?? '')),
                 ];
             }
         }
         $row['variants'] = $variants;
+
+        if (empty($row['image_path']) && !empty($variants[0]['gambar'])) {
+            $row['image_path'] = $variants[0]['gambar'];
+        }
 
         $stockTotal = 0;
         $minInStock = null;

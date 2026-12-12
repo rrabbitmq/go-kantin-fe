@@ -34,7 +34,7 @@ final class Menu {
                         AND NULLIF(v.gambar, '') IS NOT NULL
                         ORDER BY v.id_varian_produk ASC
                         LIMIT 1
-                    ) AS gambar,
+                    )) AS gambar,
                     p.status_produk AS status,
                     pp.nama_usaha AS penjual,
                     COALESCE(up.username, '-') AS pemasok,

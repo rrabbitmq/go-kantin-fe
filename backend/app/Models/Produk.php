@@ -31,18 +31,24 @@ final class Produk {
  
     public static function variants(int $productId): array {
         $stmt = Database::connection()->prepare(
-            'SELECT id_varian_produk AS id, nama_varian AS name, harga_satuan AS price, stok AS stock
-             FROM v_katalog_produk
-             WHERE id_produk = :id
-             ORDER BY harga_satuan, id_varian_produk'
+            'SELECT v.id_varian_produk AS id,
+                    v.nama_varian AS name,
+                    v.harga_satuan AS price,
+                    v.stok AS stock,
+                    vp.gambar AS gambar
+             FROM v_katalog_produk v
+             LEFT JOIN varian_produk vp ON vp.id_varian_produk = v.id_varian_produk
+             WHERE v.id_produk = :id
+             ORDER BY v.harga_satuan, v.id_varian_produk'
         );
         $stmt->execute([':id' => $productId]);
         $rows = $stmt->fetchAll();
  
         foreach ($rows as &$row) {
-            $row['id']    = (int) $row['id'];
-            $row['price'] = (float) $row['price'];
-            $row['stock'] = (int) $row['stock'];
+            $row['id']     = (int) $row['id'];
+            $row['price']  = (float) $row['price'];
+            $row['stock']  = (int) $row['stock'];
+            $row['gambar'] = !empty($row['gambar']) ? Media::url((string) $row['gambar']) : '';
         }
         unset($row);
  
@@ -57,7 +63,18 @@ final class Produk {
                        v.id_kategori_produk AS category_id,
                        v.nama_produk AS name,
                        COALESCE(v.deskripsi, '') AS description,
-                       v.gambar AS image_path,
+                       COALESCE(
+                           NULLIF(v.gambar, ''),
+                           (
+                               SELECT vp2.gambar
+                               FROM varian_produk vp2
+                               WHERE vp2.id_produk = v.id_produk
+                                 AND vp2.status_aktif = TRUE
+                                 AND NULLIF(vp2.gambar, '') IS NOT NULL
+                               ORDER BY vp2.harga_satuan ASC, vp2.id_varian_produk ASC
+                               LIMIT 1
+                           )
+                       ) AS image_path,
                        COALESCE(MIN(v.harga_satuan), 0) AS price,
                        v.nama_kategori AS category_name,
                        v.slug_kategori AS category_slug,

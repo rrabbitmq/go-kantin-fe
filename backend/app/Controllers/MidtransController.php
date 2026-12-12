@@ -3,12 +3,17 @@
 namespace App\Controllers;
 
 use App\Core\Database;
-use App\Helpers\Response;
 use App\Services\MidtransService;
 use App\Services\NotificationService;
 
 final class MidtransController
 {
+    private static function sendJson(array $data, int $status = 200): void {
+        http_response_code($status);
+        header('Content-Type: application/json; charset=utf-8');
+        echo json_encode($data, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
+    }
+
     /**
      * POST /api/midtrans/notification
      * Endpoint publik khusus menerima webhook dari server Midtrans (tanpa AuthMiddleware).
@@ -23,7 +28,7 @@ final class MidtransController
         $midtransId  = (string) ($payload['transaction_id'] ?? $orderId);
 
         if ($orderId === '' || !MidtransService::verifySignature($orderId, $statusCode, $grossAmount, $signature)) {
-            Response::json(['ok' => false, 'message' => 'Signature tidak valid.'], 403);
+            self::sendJson(['ok' => false, 'message' => 'Signature tidak valid.'], 403);
             return;
         }
 
@@ -42,14 +47,13 @@ final class MidtransController
 
             if (!$trx) {
                 $pdo->rollBack();
-                Response::json(['ok' => false, 'message' => 'Transaksi tidak ditemukan.'], 404);
+                self::sendJson(['ok' => false, 'message' => 'Transaksi tidak ditemukan.'], 404);
                 return;
             }
 
             $idTransaksi   = (int) $trx['id_transaksi'];
             $statusSaatIni = (string) $trx['status_transaksi'];
 
-            // 1. Tangani pengembalian dana (refund) dari dashboard Midtrans
             if ($trxStatus === 'refund') {
                 $pdo->prepare(
                     "UPDATE pembayaran
@@ -62,19 +66,17 @@ final class MidtransController
                 ]);
 
                 $pdo->commit();
-                Response::json(['ok' => true, 'message' => 'Status pembayaran diperbarui ke dikembalikan.'], 200);
+                self::sendJson(['ok' => true, 'message' => 'Status pembayaran diperbarui ke dikembalikan.'], 200);
                 return;
             }
 
-            // 2. Idempotency: abaikan jika transaksi sudah diproses final sebelumnya
             if (in_array($statusSaatIni, ['dibayar', 'diproses', 'siap_diambil', 'selesai', 'dibatalkan'], true)) {
                 $pdo->commit();
-                Response::json(['ok' => true, 'message' => 'Notifikasi sudah diproses sebelumnya.'], 200);
+                self::sendJson(['ok' => true, 'message' => 'Notifikasi sudah diproses sebelumnya.'], 200);
                 return;
             }
 
             if ($trxStatus === 'settlement' || ($trxStatus === 'capture' && $fraudStatus === 'accept')) {
-                // 3. Pembayaran lunas -> sesuai DDL: 'dibayar'
                 $pdo->prepare(
                     "UPDATE pembayaran
                      SET status_pembayaran = 'dibayar',
@@ -92,7 +94,6 @@ final class MidtransController
                      WHERE id_transaksi = :id"
                 )->execute([':id' => $idTransaksi]);
             } elseif (in_array($trxStatus, ['deny', 'cancel', 'expire'], true)) {
-                // 4. Sesuaikan nilai status_pembayaran dengan DDL ('gagal', 'kedaluwarsa', 'dibatalkan')
                 $statusPembayaran = match ($trxStatus) {
                     'expire' => 'kedaluwarsa',
                     'cancel' => 'dibatalkan',
@@ -116,7 +117,6 @@ final class MidtransController
                      WHERE id_transaksi = :id"
                 )->execute([':id' => $idTransaksi]);
 
-                // Kembalikan stok varian produk yang sebelumnya dipotong saat checkout
                 $itemsStmt = $pdo->prepare(
                     'SELECT id_varian_produk, jumlah FROM detail_transaksi WHERE id_transaksi = :id'
                 );
@@ -152,7 +152,6 @@ final class MidtransController
 
             $pdo->commit();
 
-            // Kirim notifikasi email non-blocking setelah transaksi database selesai
             try {
                 $pStmt = $pdo->prepare('SELECT id_user, username, email FROM users WHERE id_user = :id LIMIT 1');
                 $pStmt->execute([':id' => (int) $trx['id_pembeli']]);
@@ -186,13 +185,13 @@ final class MidtransController
                 error_log('Midtrans Email Notification Error: ' . $mailErr->getMessage());
             }
 
-            Response::json(['ok' => true, 'message' => 'Notifikasi diproses.'], 200);
+            self::sendJson(['ok' => true, 'message' => 'Notifikasi diproses.'], 200);
         } catch (\Throwable $e) {
             if ($pdo->inTransaction()) {
                 $pdo->rollBack();
             }
             error_log('Midtrans Notification Error: ' . $e->getMessage());
-            Response::json(['ok' => false, 'message' => 'Internal server error.'], 500);
+            self::sendJson(['ok' => false, 'message' => 'Internal server error.'], 500);
         }
     }
 }

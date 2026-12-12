@@ -1,5 +1,6 @@
 <?php
 $pageTitle = $pageTitle ?? 'Go Kantin';
+$contentView = $contentView ?? '';
 ?>
 <!DOCTYPE html>
 <html lang="id">
@@ -40,14 +41,13 @@ $pageTitle = $pageTitle ?? 'Go Kantin';
       color: inherit;
     }
     .gk-auth-brand img {
-      width: 42px;
-      height: 42px;
-    }
-    .gk-auth-brand strong {
-      font-size: 1.25rem;
+      width: 180px;
+      height: auto;
     }
     .gk-auth-card h1 {
       font-size: 1.6rem;
+      line-height: 1.45;
+      letter-spacing: 0.02em;
       margin-bottom: 8px;
     }
     .gk-auth-card .gk-auth-sub {
@@ -115,7 +115,9 @@ $pageTitle = $pageTitle ?? 'Go Kantin';
 </head>
 <body>
   <div class="gk-auth-page">
-    <?php require $contentView; ?>
+    <?php if (is_file($contentView)) {
+        require $contentView;
+    } ?>
   </div>
 </body>
 </html>

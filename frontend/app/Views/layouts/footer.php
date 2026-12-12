@@ -6,6 +6,7 @@
     </div>
   </div>
 
+  <?php $gkJsVer = @filemtime(($_SERVER['DOCUMENT_ROOT'] ?? '') . '/js/go-kantin.js') ?: '20261212'; ?>
   <script src="/js/plugins/jquery.min.js"></script>
   <script src="/js/plugins/smooth-scroll.js"></script>
   <script src="/js/plugins/swup.min.js"></script>
@@ -18,7 +19,7 @@
   <script src="/js/main.js"></script>
   <script src="https://app.sandbox.midtrans.com/snap/snap.js"
         data-client-key="Mid-client-XhAjZ-c5DqfgReI1"></script>
-  <script src="/js/go-kantin.js"></script>
+  <script src="/js/go-kantin.js?v=<?= $gkJsVer ?>"></script>
   <script src="/js/cart-action.js"></script>
 </body>
 </body>

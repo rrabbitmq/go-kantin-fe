@@ -62,11 +62,12 @@ $priceFmt = number_format($priceInt, 0, ',', '.');
         </div>
 
         <?php if (count($variants) > 1): ?>
-          <div class="gk-detail-variants" style="margin:14px 0 18px;">
+          <div class="gk-detail-variants" style="position:relative;z-index:30;margin:14px 0 18px;pointer-events:auto;">
             <div style="font-size:13px;font-weight:700;color:#231e41;margin-bottom:8px;">Pilihan Varian:</div>
             <div style="display:flex;flex-wrap:wrap;gap:8px;">
               <?php foreach ($variants as $idx => $v): ?>
                 <?php
+                  $vId = (int) ($v['id'] ?? $v['id_varian_produk'] ?? 0);
                   $vHarga = (int) round((float) ($v['price'] ?? $v['harga'] ?? $priceInt));
                   $vStok = (int) ($v['stock'] ?? $v['stok'] ?? 0);
                   $vNama = (string) ($v['name'] ?? $v['nama'] ?? 'Varian');
@@ -75,10 +76,12 @@ $priceFmt = number_format($priceInt, 0, ',', '.');
                 <button
                   type="button"
                   class="gk-detail-variant-pill<?= $idx === 0 ? ' is-active' : '' ?>"
+                  data-variant-id="<?= $vId ?>"
                   data-variant-img="<?= gk_h($vImg) ?>"
                   data-variant-price="<?= number_format($vHarga, 0, ',', '.') ?>"
                   data-variant-stock="<?= $vStok ?>"
-                  style="padding:7px 14px;border-radius:999px;border:1.5px solid <?= $idx === 0 ? '#f5c332' : '#e5e6ec' ?>;background:<?= $idx === 0 ? '#fff9e6' : '#fff' ?>;font-size:13px;font-weight:600;color:#231e41;cursor:pointer;">
+                  onclick="if(window.gkSelectDetailVariant){window.gkSelectDetailVariant(this);return;}var p=this;document.querySelectorAll('.gk-detail-variant-pill').forEach(function(el){el.classList.remove('is-active');el.style.borderColor='#e5e6ec';el.style.background='#fff';});p.classList.add('is-active');p.style.borderColor='#f5c332';p.style.background='#fff9e6';var img=document.getElementById('gk-detail-product-img');var ni=p.getAttribute('data-variant-img');if(img&&ni){img.src=ni;}var pr=document.querySelector('.gk-product-price');var np=p.getAttribute('data-variant-price');if(pr&&np){pr.innerHTML='<sub>Rp</sub> '+np;}var st=document.querySelector('.gk-stock-text');var btn=document.querySelector('[data-open-variant-modal]');var ns=parseInt(p.getAttribute('data-variant-stock')||'0',10);if(st){if(ns>0){st.classList.remove('is-empty');st.innerHTML='<i class=\x22fas fa-box\x22></i> Stok tersedia: '+ns;}else{st.classList.add('is-empty');st.innerHTML='<i class=\x22fas fa-box\x22></i> Stok habis';}}if(btn){btn.disabled=ns<=0;}"
+                  style="position:relative;z-index:31;pointer-events:auto;padding:7px 14px;border-radius:999px;border:1.5px solid <?= $idx === 0 ? '#f5c332' : '#e5e6ec' ?>;background:<?= $idx === 0 ? '#fff9e6' : '#fff' ?>;font-size:13px;font-weight:600;color:#231e41;cursor:pointer;">
                   <?= gk_h($vNama) ?>
                 </button>
               <?php endforeach; ?>

@@ -83,11 +83,12 @@ $showDashboardNotif = (bool) ($showDashboardNotif ?? false);
 
   <div class="gk-admin-toast" id="gk-admin-toast" hidden></div>
 
+  <?php $gkJsVer = @filemtime(($_SERVER['DOCUMENT_ROOT'] ?? '') . '/js/go-kantin.js') ?: '20261212'; ?>
   <script src="/js/plugins/jquery.min.js"></script>
   <script src="/js/plugins/bootstrap.bundle.min.js"></script>
   <script src="/js/plugins/jquery.dataTables.min.js"></script>
   <script src="/js/plugins/dataTables.bootstrap4.min.js"></script>
-  <script src="/js/go-kantin.js"></script>
+  <script src="/js/go-kantin.js?v=<?= $gkJsVer ?>"></script>
   <script src="/js/admin-datatable.js"></script>
   <script src="/js/admin.js"></script>
   <script src="/js/admin-menu.js?v=3"></script>

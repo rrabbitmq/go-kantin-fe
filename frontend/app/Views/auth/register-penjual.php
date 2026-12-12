@@ -42,7 +42,7 @@ $kategori = $kategori ?? [];
     </div>
     <div class="gk-auth-field">
       <label for="id_kategori_penjual">Kategori Usaha</label>
-      <select id="id_kategori_penjual" name="id_kategori_penjual" required>
+      <select id="id_kategori_penjual" name="id_kategori_penjual" class="gk-admin-select" required>
         <option value="">Pilih kategori</option>
         <?php foreach ($kategori as $k): ?>
         <option value="<?= (int) $k['id'] ?>" <?= (int) ($old['id_kategori_penjual'] ?? 0) === (int) $k['id'] ? 'selected' : '' ?>>

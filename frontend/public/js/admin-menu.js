@@ -119,7 +119,8 @@
       $('#modal-produk-title').text('Tambah Menu');
       $('#form-produk-id').val('');
       $('#form-produk-nama').val('');
-      $('#form-produk-kategori').prop('selectedIndex', 0);
+      var $kategori = $('#form-produk-kategori');
+      $kategori.val($kategori.find('option').first().val());
       $('#form-produk-status').val('aktif');
       $('#form-produk-deskripsi').val('');
       $('#form-produk-gambar').val('');

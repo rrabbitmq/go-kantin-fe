@@ -12,6 +12,7 @@ $contentView = $contentView ?? '';
   <link rel="stylesheet" href="/css/plugins/font-awesome.min.css">
   <link rel="stylesheet" href="/css/plugins/bootstrap.min.css">
   <link rel="stylesheet" href="/css/style.css">
+  <script src="/js/gk-select.js" defer></script>
   <title><?= gk_h($pageTitle) ?></title>
   <style>
     .gk-auth-page {

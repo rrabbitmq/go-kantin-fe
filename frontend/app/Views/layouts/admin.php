@@ -89,6 +89,7 @@ $showDashboardNotif = (bool) ($showDashboardNotif ?? false);
   <script src="/js/plugins/jquery.dataTables.min.js"></script>
   <script src="/js/plugins/dataTables.bootstrap4.min.js"></script>
   <script src="/js/go-kantin.js?v=<?= $gkJsVer ?>"></script>
+  <script src="/js/gk-select.js?v=<?= $gkJsVer ?>"></script>
   <script src="/js/admin-datatable.js"></script>
   <script src="/js/admin.js"></script>
   <script src="/js/admin-menu.js?v=3"></script>

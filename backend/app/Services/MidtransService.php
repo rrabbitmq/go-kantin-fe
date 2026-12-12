@@ -15,6 +15,13 @@ final class MidtransService {
         return $key;
     }
 
+    private static function signatureKey(): string {
+        $raw = (string) ($_ENV['MIDTRANS_SIGNATURE_KEY'] ?? getenv('MIDTRANS_SIGNATURE_KEY') ?: '');
+        $key = trim($raw, " \t\n\r\0\x0B\"'");
+
+        return $key !== '' ? $key : self::serverKey();
+    }
+
     private static function isProduction(): bool {
         $val = strtolower((string) ($_ENV['MIDTRANS_IS_PRODUCTION'] ?? getenv('MIDTRANS_IS_PRODUCTION') ?: 'false'));
 
@@ -76,8 +83,45 @@ final class MidtransService {
     }
 
     /**
+     * Cek status transaksi langsung ke API Midtrans (GET /v2/{order_id}/status).
+     */
+    public static function getTransactionStatus(string $orderId): array {
+        $baseUrl = self::isProduction()
+            ? 'https://api.midtrans.com/v2/' . rawurlencode($orderId) . '/status'
+            : 'https://api.sandbox.midtrans.com/v2/' . rawurlencode($orderId) . '/status';
+
+        $auth = base64_encode(self::serverKey() . ':');
+
+        $ch = curl_init($baseUrl);
+        curl_setopt_array($ch, [
+            CURLOPT_RETURNTRANSFER => true,
+            CURLOPT_HTTPHEADER     => [
+                'Accept: application/json',
+                'Authorization: Basic ' . $auth,
+            ],
+            CURLOPT_TIMEOUT        => 15,
+        ]);
+
+        $raw      = curl_exec($ch);
+        $curlErr  = curl_error($ch);
+        $httpCode = (int) curl_getinfo($ch, CURLINFO_HTTP_CODE);
+        curl_close($ch);
+
+        if ($raw === false) {
+            throw new HttpException(502, 'Gagal mengecek status Midtrans: ' . $curlErr);
+        }
+
+        $data = json_decode($raw, true);
+        if (!is_array($data) || $httpCode >= 500) {
+            throw new HttpException(502, 'Respons status Midtrans tidak valid.');
+        }
+
+        return $data;
+    }
+
+    /**
      * Validasi signature_key dari Webhook Notification Midtrans.
-     * Rumus resmi Midtrans: SHA512(order_id + status_code + gross_amount + ServerKey)
+     * Rumus resmi Midtrans: SHA512(order_id + status_code + gross_amount + SignatureSecretKey)
      */
     public static function verifySignature(
         string $orderId,
@@ -85,7 +129,7 @@ final class MidtransService {
         string $grossAmount,
         string $signatureKey
     ): bool {
-        $expected = hash('sha512', $orderId . $statusCode . $grossAmount . self::serverKey());
+        $expected = hash('sha512', $orderId . $statusCode . $grossAmount . self::signatureKey());
 
         return hash_equals($expected, $signatureKey);
     }

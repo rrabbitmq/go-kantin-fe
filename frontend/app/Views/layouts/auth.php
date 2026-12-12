@@ -1,4 +1,7 @@
 <?php
+
+use App\Core\View;
+
 $pageTitle = $pageTitle ?? 'Go Kantin';
 $contentView = $contentView ?? '';
 ?>
@@ -18,12 +21,21 @@ $contentView = $contentView ?? '';
     .gk-auth-page {
       min-height: 100vh;
       display: flex;
+      flex-direction: column;
       align-items: center;
-      justify-content: center;
-      padding: 32px 16px;
+      padding: 32px 16px 0;
       background:
         radial-gradient(circle at top left, rgba(245, 195, 50, 0.28), transparent 40%),
         linear-gradient(160deg, #fffdf6 0%, #f7f3ea 45%, #efe8d8 100%);
+    }
+    .gk-auth-page .gk-auth-card {
+      margin: auto;
+    }
+    .gk-auth-page .gk-footer {
+      width: 100%;
+      margin-top: 32px;
+      background: transparent;
+      border-top: none;
     }
     .gk-auth-card {
       width: 100%;
@@ -131,6 +143,7 @@ $contentView = $contentView ?? '';
     <?php if (is_file($contentView)) {
         require $contentView;
     } ?>
+    <?php View::partial('layouts/footer'); ?>
   </div>
 </body>
 <script>

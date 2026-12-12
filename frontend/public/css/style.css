@@ -5693,13 +5693,17 @@ body,
   margin: 0;
 }
 
+.gk-footer .sb-footer-frame,
 .gk-app .gk-footer .sb-footer-frame {
+  justify-content: center;
+  align-items: center;
   border-top: none;
   margin-top: 0;
   padding-top: 0;
   padding-bottom: 0;
 }
 
+.gk-footer .sb-copy,
 .gk-app .gk-footer .sb-copy {
   width: auto;
   max-width: 100%;

@@ -57,6 +57,7 @@ $showDashboardNotif = (bool) ($showDashboardNotif ?? false);
         <?php endif; ?>
         <?php require $contentView; ?>
       </div>
+      <?php View::partial('layouts/footer'); ?>
     </div>
   </div>
 

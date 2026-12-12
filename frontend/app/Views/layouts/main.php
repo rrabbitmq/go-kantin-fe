@@ -52,4 +52,7 @@ View::partial('layouts/head', compact('pageTitle'));
         <?php endif; ?>
         <?php require $contentView; ?>
       </div>
-<?php View::partial('layouts/footer'); ?>
+      <?php View::partial('layouts/footer'); ?>
+    </div>
+  </div>
+<?php View::partial('layouts/scripts-public'); ?>

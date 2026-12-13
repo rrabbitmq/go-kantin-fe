@@ -1,4 +1,3 @@
-
 <?php
 $currentUser = $currentUser ?? ['name' => 'Tamu'];
 $activeNav = $activeNav ?? '';
@@ -7,49 +6,68 @@ $cartCount = (int) ($cartCount ?? 0);
 $readyOrders = $readyOrders ?? [];
 $jamOperasional = $jamOperasional ?? gk_jam_operasional()['label'];
 
-// Data notifikasi dari controller
 $notifications = $notifications ?? [];
 
-// Fallback notifikasi pembeli jika controller belum mengirim
 if ($notifications === []) {
     foreach ($readyOrders as $readyOrder) {
         $notifications[] = [
-            'title' => 'Pesanan siap diambil',
+            'key'     => 'buyer_order:' . (int) $readyOrder['id'] . ':siap_diambil',
+            'title'   => 'Pesanan Siap Diambil!',
             'message' => '#' . ($readyOrder['order_code'] ?? $readyOrder['id'])
                 . ' · ' . gk_format_rupiah($readyOrder['total_amount'] ?? 0),
-            'href' => '/user/status-pesanan.php?id=' . (int) $readyOrder['id'],
-        ];
-    }
-
-    if ($cartCount > 0) {
-        $notifications[] = [
-            'title' => 'Keranjang belum di-checkout',
-            'message' => $cartCount . ' item masih ada di keranjang.',
-            'href' => '/user/cart.php',
+            'href'    => '/user/status-pesanan.php?id=' . (int) $readyOrder['id'],
         ];
     }
 }
 
 $notifCount = count($notifications);
 $hasNotif = $notifCount > 0;
-$firstNotification = $notifications[0] ?? null;
-
-$navLabels = [
-    'beranda' => 'Beranda',
-    'menu' => 'Menu Kantin',
-    'cart' => 'Keranjang',
-    'status' => 'Pesanan',
-    'queue' => 'Antrian',
-    'profil' => 'Profil',
-];
-
-$crumb = $navLabels[$activeNav]
-    ?? trim(preg_replace('/\s*[-—|].*$/u', '', (string) $pageTitle));
-
-if ($crumb === '' || strcasecmp($crumb, 'Go Kantin') === 0) {
-    $crumb = 'Beranda';
-}
 ?>
+
+<style>
+  .gk-topbar-notif { position: relative; display: inline-flex; align-items: center; gap: 8px; }
+  .gk-notif-ticker {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    background: #231E41;
+    color: #fff;
+    font-size: 12px;
+    font-weight: 600;
+    padding: 6px 12px;
+    border-radius: 999px;
+    white-space: nowrap;
+    max-width: 280px;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    box-shadow: 0 6px 18px rgba(35, 30, 65, 0.18);
+    animation: gkTickerSlideIn 0.25s ease;
+  }
+  .gk-notif-ticker[hidden] { display: none !important; }
+  .gk-notif-ticker i { color: #F5C332; }
+  @keyframes gkTickerSlideIn {
+    from { opacity: 0; transform: translateX(8px); }
+    to { opacity: 1; transform: translateX(0); }
+  }
+  .gk-notif-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+  }
+  .gk-notif-head-left { display: inline-flex; align-items: center; gap: 6px; }
+  .gk-notif-read-all {
+    background: none;
+    border: none;
+    color: #b45309;
+    font-size: 11px;
+    font-weight: 600;
+    cursor: pointer;
+    padding: 2px 6px;
+    border-radius: 6px;
+  }
+  .gk-notif-read-all:hover { background: #fef3c7; }
+</style>
 
 <header class="gk-topbar">
     <div class="gk-topbar-left">
@@ -66,6 +84,11 @@ if ($crumb === '' || strcasecmp($crumb, 'Go Kantin') === 0) {
         </span>
 
         <div class="gk-topbar-notif">
+            <span class="gk-notif-ticker" id="gk-notif-ticker" hidden role="status" aria-live="polite">
+                <i class="fas fa-bell"></i>
+                <span id="gk-notif-ticker-text"></span>
+            </span>
+
             <button
                 type="button"
                 class="gk-topbar-icon<?= $hasNotif ? ' has-notif' : '' ?>"
@@ -76,39 +99,35 @@ if ($crumb === '' || strcasecmp($crumb, 'Go Kantin') === 0) {
 
                 <i class="far fa-bell"></i>
 
-                <?php if ($hasNotif): ?>
-                    <em class="gk-dot"></em>
-                <?php endif; ?>
+                <em class="gk-dot" id="gk-notif-dot"<?= $hasNotif ? '' : ' hidden' ?>></em>
             </button>
 
             <div class="gk-notif-panel" id="gk-notif-panel" hidden>
                 <div class="gk-notif-head">
-                    Notifikasi
-                    <?php if ($hasNotif): ?>
-                        <span><?= $notifCount ?></span>
-                    <?php endif; ?>
+                    <span class="gk-notif-head-left">
+                        Notifikasi
+                        <span id="gk-notif-count"<?= $hasNotif ? '' : ' hidden' ?>><?= $notifCount ?></span>
+                    </span>
+                    <button type="button" class="gk-notif-read-all" id="gk-notif-read-all"<?= $hasNotif ? '' : ' hidden' ?>>
+                        Tandai dibaca
+                    </button>
                 </div>
 
-                <?php if (!$hasNotif): ?>
-                    <p class="gk-notif-empty">
-                        Belum ada notifikasi.
-                    </p>
-                <?php else: ?>
-                    <ul class="gk-notif-list">
-                        <?php foreach ($notifications as $notif): ?>
-                            <li>
-                                <a href="<?= gk_h($notif['href'] ?? '#') ?>">
-                                    <strong>
-                                        <?= gk_h($notif['title'] ?? 'Notifikasi') ?>
-                                    </strong>
-                                    <span>
-                                        <?= gk_h($notif['message'] ?? '') ?>
-                                    </span>
-                                </a>
-                            </li>
-                        <?php endforeach; ?>
-                    </ul>
-                <?php endif; ?>
+                <p class="gk-notif-empty" id="gk-notif-empty"<?= $hasNotif ? ' hidden' : '' ?>>
+                    Belum ada notifikasi.
+                </p>
+
+                <ul class="gk-notif-list" id="gk-notif-list"<?= $hasNotif ? '' : ' hidden' ?>>
+                    <?php foreach ($notifications as $notif): ?>
+                        <li>
+                            <a href="<?= gk_h($notif['href'] ?? '#') ?>"
+                               data-notif-key="<?= gk_h((string) ($notif['key'] ?? '')) ?>">
+                                <strong><?= gk_h($notif['title'] ?? 'Notifikasi') ?></strong>
+                                <span><?= gk_h($notif['message'] ?? '') ?></span>
+                            </a>
+                        </li>
+                    <?php endforeach; ?>
+                </ul>
             </div>
         </div>
     </div>

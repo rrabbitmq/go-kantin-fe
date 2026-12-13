@@ -120,6 +120,206 @@
       });
   }
 
+  function showBuyerBellTicker(text) {
+    var $ticker = $('#gk-notif-ticker');
+    var $label = $('#gk-notif-ticker-text');
+    if (!$ticker.length || !$label.length || !text) return;
+
+    $label.text(text);
+    $ticker.removeAttr('hidden');
+    clearTimeout(window.__gkBuyerTickerTimer);
+    window.__gkBuyerTickerTimer = setTimeout(function () {
+      $ticker.attr('hidden', true);
+    }, 2800);
+  }
+
+  function renderBuyerBellList(items) {
+    var list = Array.isArray(items) ? items : [];
+    var count = list.length;
+    var $toggle = $('#gk-notif-toggle');
+    var $dot = $('#gk-notif-dot');
+    var $count = $('#gk-notif-count');
+    var $readAll = $('#gk-notif-read-all');
+    var $empty = $('#gk-notif-empty');
+    var $ul = $('#gk-notif-list');
+
+    $toggle.toggleClass('has-notif', count > 0);
+    $dot.prop('hidden', count === 0);
+    $count.text(count).prop('hidden', count === 0);
+    $readAll.prop('hidden', count === 0);
+    $empty.prop('hidden', count > 0);
+    $ul.prop('hidden', count === 0);
+
+    if (!count) {
+      $ul.empty();
+      return;
+    }
+
+    var html = list.map(function (n) {
+      var title = $('<div>').text(n.title || 'Notifikasi').html();
+      var msg = $('<div>').text(n.message || '').html();
+      var href = $('<div>').text(n.href || '#').html();
+      var key = $('<div>').text(n.key || '').html();
+      return '<li><a href="' + href + '" data-notif-key="' + key + '"><strong>' + title + '</strong><span>' + msg + '</span></a></li>';
+    }).join('');
+    $ul.html(html);
+  }
+
+  function markBuyerNotifRead(payload) {
+    var $meta = $('#gk-session-meta');
+    var apiBase = $meta.attr('data-api-base') || API_BASE;
+    var token = $meta.attr('data-api-token') || '';
+    if (!token) return;
+
+    fetch(apiBase + '/api/notifikasi', {
+      method: 'POST',
+      keepalive: true,
+      headers: {
+        'Content-Type': 'application/json',
+        'Accept': 'application/json',
+        'Authorization': 'Bearer ' + token
+      },
+      body: JSON.stringify(payload)
+    }).catch(function () {});
+  }
+
+  function showBuyerStatusPopup(popup) {
+    if (!popup || !popup.key) return;
+    var seenKey = 'gk_buyer_popup_seen_keys';
+    var seen = {};
+    try {
+      seen = JSON.parse(localStorage.getItem(seenKey) || '{}');
+    } catch (e) {}
+    if (seen[popup.key]) return;
+
+    seen[popup.key] = 1;
+    try {
+      localStorage.setItem(seenKey, JSON.stringify(seen));
+    } catch (e) {}
+
+    var $modal = $('#gk-notif-modal');
+    if (!$modal.length) {
+      var html =
+        '<div class="gk-notif-modal" id="gk-notif-modal">' +
+          '<div class="gk-notif-modal-content">' +
+            '<button type="button" class="gk-notif-modal-close" id="gk-notif-modal-close" aria-label="Tutup notifikasi">&times;</button>' +
+            '<div class="gk-notif-modal-icon"><i class="far fa-bell"></i></div>' +
+            '<h2>Notifikasi</h2>' +
+            '<h3>' + $('<div>').text(popup.title || 'Update Pesanan').html() + '</h3>' +
+            '<p>' + $('<div>').text(popup.message || '').html() + '</p>' +
+            '<div class="gk-notif-modal-actions">' +
+              '<a href="' + $('<div>').text(popup.href || '/user/status-pesanan.php').html() + '" class="gk-btn gk-btn-primary gk-btn-block">Lihat detail</a>' +
+            '</div>' +
+          '</div>' +
+        '</div>';
+      $('body').append(html);
+      initDashboardNotif();
+    } else {
+      $modal.find('h3').text(popup.title || 'Update Pesanan');
+      $modal.find('p').text(popup.message || '');
+      $modal.find('a.gk-btn').attr('href', popup.href || '/user/status-pesanan.php');
+      $modal.addClass('is-visible');
+    }
+  }
+
+  function pollBuyerNotifications() {
+    var $meta = $('#gk-session-meta');
+    if (!$meta.length || $meta.attr('data-scope') !== 'buyer') return;
+
+    var apiBase = $meta.attr('data-api-base') || API_BASE;
+    var token = $meta.attr('data-api-token') || '';
+    if (!token) return;
+
+    fetch(apiBase + '/api/notifikasi', {
+      method: 'GET',
+      headers: {
+        'Accept': 'application/json',
+        'Authorization': 'Bearer ' + token
+      }
+    })
+      .then(function (res) {
+        return res.ok ? res.json() : null;
+      })
+      .then(function (json) {
+        if (!json || !json.success) return;
+
+        var items = Array.isArray(json.data) ? json.data : [];
+        var seenKey = 'gk_seen_buyer_notif_keys';
+        var seenMap = {};
+        try {
+          seenMap = JSON.parse(sessionStorage.getItem(seenKey) || '{}');
+        } catch (e) {}
+
+        var newestUpdate = '';
+        items.forEach(function (it) {
+          if (it.key && !seenMap[it.key]) {
+            seenMap[it.key] = 1;
+            if (!newestUpdate) {
+              newestUpdate = it.title || 'Status pesanan diperbarui';
+            }
+          }
+        });
+
+        try {
+          sessionStorage.setItem(seenKey, JSON.stringify(seenMap));
+        } catch (e) {}
+
+        renderBuyerBellList(items);
+
+        if (newestUpdate) {
+          showBuyerBellTicker(newestUpdate);
+        }
+
+        if (json.buyer_popup) {
+          showBuyerStatusPopup(json.buyer_popup);
+        }
+      })
+      .catch(function () {});
+  }
+
+  function initBuyerNotifications() {
+    var $meta = $('#gk-session-meta');
+    if (!$meta.length || $meta.attr('data-scope') !== 'buyer') return;
+
+    $(document)
+      .off('click.gkBuyerNotifItem', '#gk-notif-list a[data-notif-key]')
+      .on('click.gkBuyerNotifItem', '#gk-notif-list a[data-notif-key]', function () {
+        var key = $(this).attr('data-notif-key') || '';
+        if (key) {
+          markBuyerNotifRead({ action: 'read', key: key });
+          $(this).closest('li').remove();
+          var remaining = $('#gk-notif-list li').length;
+          $('#gk-notif-count').text(remaining).prop('hidden', remaining === 0);
+          $('#gk-notif-dot').prop('hidden', remaining === 0);
+          $('#gk-notif-read-all').prop('hidden', remaining === 0);
+          $('#gk-notif-empty').prop('hidden', remaining > 0);
+          $('#gk-notif-list').prop('hidden', remaining === 0);
+          $('#gk-notif-toggle').toggleClass('has-notif', remaining > 0);
+        }
+      });
+
+    $(document)
+      .off('click.gkBuyerNotifReadAll', '#gk-notif-read-all')
+      .on('click.gkBuyerNotifReadAll', '#gk-notif-read-all', function (e) {
+        e.preventDefault();
+        e.stopPropagation();
+        var keys = [];
+        $('#gk-notif-list a[data-notif-key]').each(function () {
+          var k = $(this).attr('data-notif-key');
+          if (k) keys.push(k);
+        });
+        if (keys.length) {
+          markBuyerNotifRead({ action: 'read_all', keys: keys });
+        }
+        renderBuyerBellList([]);
+      });
+
+    pollBuyerNotifications();
+    if (!window.__gkBuyerPollInterval) {
+      window.__gkBuyerPollInterval = setInterval(pollBuyerNotifications, 12000);
+    }
+  }
+
   $(document).on('click', '.gk-menu-toggle', function (e) {
     e.preventDefault();
     if (isDesktop()) {

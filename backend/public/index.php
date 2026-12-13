@@ -60,6 +60,7 @@ $routes = [
     '/api/notifikasi'            => 'notifikasi.php',
     '/api/superadmin/users'      => 'superadmin-users.php',
     '/api/superadmin/dashboard'  => 'superadmin-dashboard.php',
+    '/api/superadmin/pendapatan' => 'superadmin-pendapatan.php',
     '/api/profile'               => 'profile.php',
 ];
 

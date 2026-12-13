@@ -14,6 +14,8 @@ $standMeta = $standMeta ?? [
   'status_buka' => $jamOps['status_buka'],
   'role_label' => 'Admin Stand',
 ];
+$standMeta['jam'] = $jamOps['label'];
+$standMeta['status_buka'] = $jamOps['status_buka'];
 $activeNav = $activeNav ?? '';
 $queueBadge = (int) ($queueBadge ?? 0);
 $pageTitle = $pageTitle ?? 'Go Kantin POS';

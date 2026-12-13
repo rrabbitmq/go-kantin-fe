@@ -17,6 +17,16 @@ final class Penjual {
     private const HARI = "(t.tgl_transaksi AT TIME ZONE 'Asia/Jakarta')::date";
     private const HARI_INI = "(CURRENT_TIMESTAMP AT TIME ZONE 'Asia/Jakarta')::date";
 
+    private static function activeStandWhere(string $alias = 't'): string {
+        return "EXISTS (
+            SELECT 1
+            FROM profil_penjual pp_act
+            JOIN users u_act ON u_act.id_user = pp_act.id_user
+            WHERE pp_act.id_profil_penjual = {$alias}.id_profil_penjual
+              AND COALESCE(u_act.status_akun, 'aktif') = 'aktif'
+        )";
+    }
+
     public static function profilIdForUser(int $userId): ?int {
         $stmt = Database::connection()->prepare(
             'SELECT id_profil_penjual FROM profil_penjual WHERE id_user = :id'
@@ -100,13 +110,12 @@ final class Penjual {
             $fP = 'p.id_profil_penjual = :p';
             $bindP = [':p' => $profilId];
         } else {
-            $fP = 'TRUE';
+            $fP = self::activeStandWhere('p');
             $bindP = [];
         }
 
         // 1. Pendapatan hari ini & jumlah transaksi selesai
         if ($isDistributor) {
-            // Hitung khusus item milik penjual ini dari detail_transaksi
             $stmt = $pdo->prepare(
                 "SELECT COALESCE(SUM(dt.sub_total) FILTER (WHERE t.status_transaksi IN ($in) AND $hari = $hariIni), 0) AS pendapatan,
                         COUNT(DISTINCT t.id_transaksi) FILTER (WHERE t.status_transaksi = 'selesai') AS transaksi
@@ -118,7 +127,7 @@ final class Penjual {
             );
             $stmt->execute([':u' => $penjualUserId]);
         } else {
-            $whereT = $profilId !== null ? 't.id_profil_penjual = :p' : 'TRUE';
+            $whereT = $profilId !== null ? 't.id_profil_penjual = :p' : self::activeStandWhere('t');
             $stmt = $pdo->prepare(
                 "SELECT COALESCE(SUM(t.subtotal) FILTER (WHERE t.status_transaksi IN ($in) AND $hari = $hariIni), 0) AS pendapatan,
                         COUNT(*) FILTER (WHERE t.status_transaksi = 'selesai') AS transaksi
@@ -216,7 +225,7 @@ final class Penjual {
             );
             $stmt->execute([':u' => $penjualUserId]);
         } else {
-            $whereT = $profilId !== null ? 't.id_profil_penjual = :p' : 'TRUE';
+            $whereT = $profilId !== null ? 't.id_profil_penjual = :p' : self::activeStandWhere('t');
             $stmt = $pdo->prepare(
                 "SELECT $hari AS hari, SUM(t.subtotal) AS total
                  FROM transaksi t
@@ -278,13 +287,13 @@ final class Penjual {
             ];
         }
 
-        // 7. Jumlah pesanan aktif (khusus Stand Utama / admin_penjual)
+        // 7. Jumlah pesanan aktif (sinkron antara admin_penjual dan super_admin)
         $aktif = 0;
         if (!$isDistributor) {
-            $whereU = $profilId !== null ? 'id_profil_penjual = :p' : 'TRUE';
+            $whereU = $profilId !== null ? 't.id_profil_penjual = :p' : self::activeStandWhere('t');
             $stmt = $pdo->prepare(
-                'SELECT COUNT(*) FROM transaksi
-                 WHERE ' . $whereU . ' AND status_transaksi IN (\'' . implode("','", self::AKTIF) . '\')'
+                'SELECT COUNT(*) FROM transaksi t
+                 WHERE ' . $whereU . ' AND t.status_transaksi IN (\'' . implode("','", self::AKTIF) . '\')'
             );
             $stmt->execute($bindP);
             $aktif = (int) $stmt->fetchColumn();
@@ -311,7 +320,7 @@ final class Penjual {
             );
             $stmt->execute([':u' => $penjualUserId]);
         } else {
-            $whereT = $profilId !== null ? 't.id_profil_penjual = :p' : 'TRUE';
+            $whereT = $profilId !== null ? 't.id_profil_penjual = :p' : self::activeStandWhere('t');
             $stmt = $pdo->prepare(
                 "SELECT COALESCE(pb.kode_metode, 'tunai') AS metode, COUNT(*) AS jumlah
                  FROM transaksi t
@@ -368,10 +377,12 @@ final class Penjual {
             $params[':s' . $i] = $status;
         }
 
+        $whereScope = $profilId === null ? self::activeStandWhere('t') : 't.id_profil_penjual = :p';
+
         $sql = "WITH harian AS (
                     SELECT t.*, ROW_NUMBER() OVER (PARTITION BY " . self::HARI . " ORDER BY t.id_transaksi) AS no_antri
                     FROM transaksi t
-                    WHERE " . ($profilId === null ? 'TRUE' : 't.id_profil_penjual = :p') . "
+                    WHERE {$whereScope}
                 )
                 SELECT t.id_transaksi AS id,
                        t.kode_transaksi,

@@ -1,13 +1,33 @@
 <?php
 /** @var array $logs */
+/** @var bool $canFilterTanggal */
+$canFilterTanggal = (bool) ($canFilterTanggal ?? false);
 ?>
         <div class="gk-admin-page-head">
           <div>
             <h1>Mutasi Stok</h1>
             <p>Riwayat perubahan stok: masuk, keluar, penyesuaian, dan pembatalan.</p>
           </div>
-          <a href="/admin/menu.php" class="gk-btn gk-btn-outline">Kelola Menu</a>
+          <a href="/admin/menu.php" class="gk-btn gk-btn-outline"><?= $canFilterTanggal ? 'Kelola Menu' : 'Lihat Menu' ?></a>
         </div>
+
+        <?php if ($canFilterTanggal): ?>
+        <div class="gk-admin-toolbar">
+          <input
+            type="date"
+            id="filter-mutasi-tanggal"
+            class="gk-admin-input"
+            style="max-width: 190px;"
+            aria-label="Filter tanggal mutasi">
+          <button
+            type="button"
+            class="gk-btn gk-btn-outline gk-btn-sm"
+            id="reset-mutasi-tanggal"
+            hidden>
+            Reset Tanggal
+          </button>
+        </div>
+        <?php endif; ?>
 
         <div class="gk-admin-table-wrap">
           <table id="dt-mutasi" class="table table-striped table-hover w-100">
@@ -26,7 +46,16 @@
             </thead>
             <tbody>
               <?php foreach ($logs as $log): ?>
-              <tr>
+              <?php
+                $waktuRaw = trim((string) ($log['waktu'] ?? ''));
+                $tglIso = '';
+                if (preg_match('/^\d{4}-\d{2}-\d{2}/', $waktuRaw, $m)) {
+                    $tglIso = $m[0];
+                } elseif (preg_match('/^(\d{2})\/(\d{2})\/(\d{4})/', $waktuRaw, $m)) {
+                    $tglIso = $m[3] . '-' . $m[2] . '-' . $m[1];
+                }
+              ?>
+              <tr data-tanggal="<?= gk_h($tglIso) ?>">
                 <td><?= gk_h($log['waktu']) ?></td>
                 <td><?= gk_h($log['produk']) ?></td>
                 <td>

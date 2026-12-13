@@ -17,6 +17,16 @@ $nextAction = [
     'siap_diambil' => ['label' => 'Serahkan & Selesai', 'aksi' => 'selesai'],
 ];
 $slots = array_values(array_unique(array_map(static fn ($o) => $o['slot'], $orders)));
+$stands = [];
+if (!$canManageOrders) {
+    foreach ($orders as $o) {
+        $namaStand = trim((string) ($o['stand'] ?? ''));
+        if ($namaStand !== '' && !in_array($namaStand, $stands, true)) {
+            $stands[] = $namaStand;
+        }
+    }
+    sort($stands);
+}
 ?>
         <div class="gk-admin-page-head">
           <div>
@@ -41,6 +51,14 @@ $slots = array_values(array_unique(array_map(static fn ($o) => $o['slot'], $orde
             <option value="<?= gk_h($slot) ?>"><?= gk_h($slot) ?> WIB</option>
             <?php endforeach; ?>
           </select>
+          <?php if (!$canManageOrders && $stands !== []): ?>
+          <select id="gk-antrian-stand" class="gk-admin-select" aria-label="Filter stand">
+            <option value="">Semua stand (<?= count($orders) ?>)</option>
+            <?php foreach ($stands as $stName): ?>
+            <option value="<?= gk_h($stName) ?>"><?= gk_h($stName) ?></option>
+            <?php endforeach; ?>
+          </select>
+          <?php endif; ?>
         </div>
 
         <div class="gk-admin-order-list">
@@ -63,12 +81,18 @@ $slots = array_values(array_unique(array_map(static fn ($o) => $o['slot'], $orde
             class="gk-admin-order-card"
             data-status="<?= gk_h($status) ?>"
             data-slot="<?= gk_h($order['slot']) ?>"
+            data-stand="<?= gk_h($order['stand'] ?? '') ?>"
             data-queue="<?= gk_h($order['queue']) ?>"
             data-order-id="<?= (int) ($order['id'] ?? 0) ?>">
             <div>
               <div class="gk-admin-order-top">
                 <span class="gk-admin-queue"><?= gk_h($order['queue']) ?></span>
                 <strong><?= gk_h($order['kode']) ?></strong>
+                <?php if (!$canManageOrders && !empty($order['stand'])): ?>
+                <span class="gk-admin-status-chip" style="background:#f3f4f6;color:#374151;">
+                  <?= gk_h($order['stand']) ?>
+                </span>
+                <?php endif; ?>
                 <span class="gk-admin-status-chip is-<?= gk_h($status) ?>">
                   <?= gk_h($statusLabels[$status] ?? $status) ?>
                 </span>
@@ -77,7 +101,7 @@ $slots = array_values(array_unique(array_map(static fn ($o) => $o['slot'], $orde
               </div>
               <div class="gk-admin-order-meta">
                 <span><strong><?= gk_h($order['pembeli']) ?></strong> · <?= gk_h($order['nim']) ?></span>
-                <span>Dipesan pukul <?= gk_h($order['waktu']) ?> WIB</span>
+                <span>Dipesan <?= gk_h($order['tanggal'] ?? $order['waktu']) ?> WIB</span>
               </div>
               <div class="gk-admin-order-items">
                 <?php foreach ($order['items'] as $item): ?>

@@ -70,15 +70,19 @@ $showDashboardNotif = (bool) ($showDashboardNotif ?? false);
 
   <div class="gk-admin-toast" id="gk-admin-toast" hidden></div>
 
-  <?php $gkJsVer = @filemtime(($_SERVER['DOCUMENT_ROOT'] ?? '') . '/js/go-kantin.js') ?: '20261212'; ?>
+  <?php
+  $docRoot = $_SERVER['DOCUMENT_ROOT'] ?? '';
+  $gkJsVer = @filemtime($docRoot . '/js/go-kantin.js') ?: '20261213';
+  $adminJsVer = @filemtime($docRoot . '/js/admin.js') ?: '20261213';
+  ?>
   <script src="/js/plugins/jquery.min.js"></script>
   <script src="/js/plugins/bootstrap.bundle.min.js"></script>
   <script src="/js/plugins/jquery.dataTables.min.js"></script>
   <script src="/js/plugins/dataTables.bootstrap4.min.js"></script>
   <script src="/js/go-kantin.js?v=<?= $gkJsVer ?>"></script>
   <script src="/js/gk-select.js?v=<?= $gkJsVer ?>"></script>
-  <script src="/js/admin-datatable.js"></script>
-  <script src="/js/admin.js"></script>
+  <script src="/js/admin-datatable.js?v=<?= $adminJsVer ?>"></script>
+  <script src="/js/admin.js?v=<?= $adminJsVer ?>"></script>
   <script src="/js/admin-menu.js?v=3"></script>
 </body>
 

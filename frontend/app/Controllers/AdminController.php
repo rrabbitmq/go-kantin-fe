@@ -427,6 +427,7 @@ final class AdminController extends Controller {
             'pageTitle' => 'Mutasi Stok - Go Kantin',
             'activeNav' => 'mutasi',
             'logs' => $logs,
+            'canFilterTanggal' => !Auth::can('user.kelola'),
         ]);
     }
 

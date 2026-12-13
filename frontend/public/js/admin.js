@@ -51,11 +51,13 @@
     var status =
       $(".gk-admin-pills [data-filter].is-active").data("filter") || "all";
     var slot = $("#gk-antrian-slot").val() || "";
+    var stand = $("#gk-antrian-stand").val() || "";
     $(".gk-admin-order-card").each(function () {
       var $card = $(this);
       var okStatus = status === "all" || $card.data("status") === status;
       var okSlot = !slot || $card.data("slot") === slot;
-      $card.toggle(okStatus && okSlot);
+      var okStand = !stand || String($card.data("stand") || "") === stand;
+      $card.toggle(okStatus && okSlot && okStand);
     });
   }
 
@@ -64,7 +66,7 @@
     filterOrders();
   });
 
-  $(document).on("change", "#gk-antrian-slot", filterOrders);
+  $(document).on("change", "#gk-antrian-slot, #gk-antrian-stand", filterOrders);
 
   $(document).on("click", "[data-order-action]", function () {
     var action = $(this).data("order-action");

@@ -2,6 +2,7 @@
 
 namespace App\Controllers;
 
+use App\Core\ApiClient;
 use App\Core\Auth;
 use App\Core\Controller;
 use App\Models\KategoriProduk;
@@ -27,45 +28,20 @@ final class AdminController extends Controller {
             $data = $this->emptyDashboard();
         }
 
-        // Popup hanya dari peringatan stok. Tanpa stok menipis, tidak ada notifikasi.
-        $notifications = [];
-
-        foreach ($data['lowStock'] ?? [] as $item) {
-            $stok = (int) ($item['stok'] ?? 0);
-            $notifications[] = [
-                'title' => $stok === 0 ? 'Stok Produk Habis' : 'Peringatan Stok Menipis',
-                'message' => ($item['nama'] ?? 'Menu') . ' memiliki sisa stok ' . $stok . '.',
-                'href' => '/admin/menu.php',
-            ];
-        }
-
-        $firstNotification = $notifications[0] ?? null;
-
-        // Popup hanya muncul sekali selama satu sesi login
-        $showDashboardNotif = false;
-
-        if (
-            $firstNotification !== null
-            && empty($_SESSION['gk_dashboard_notif_shown_penjual'])
-        ) {
-            $showDashboardNotif = true;
-            $_SESSION['gk_dashboard_notif_shown_penjual'] = true;
-        }
+        $notifBundle = $this->fetchAdminNotificationBundle($data['lowStock'] ?? []);
 
         $this->renderAdmin('admin/dashboard', [
-            'pageTitle' => 'Dashboard Admin - Go Kantin',
-            'activeNav' => 'dashboard',
-            'stats' => $data['stats'],
-            'lowStock' => $data['lowStock'],
-            'categories' => $data['categories'],
-            'weeklyRevenue' => $data['weeklyRevenue'],
-            'bestsellers' => $data['bestsellers'],
-            'queueBadge' => (int) ($data['antrian_aktif'] ?? 0),
-
-            // Data popup notifikasi
-            'notifications' => $notifications,
-            'firstNotification' => $firstNotification,
-            'showDashboardNotif' => $showDashboardNotif,
+            'pageTitle'          => 'Dashboard Admin - Go Kantin',
+            'activeNav'          => 'dashboard',
+            'stats'              => $data['stats'],
+            'lowStock'           => $data['lowStock'],
+            'categories'         => $data['categories'],
+            'weeklyRevenue'      => $data['weeklyRevenue'],
+            'bestsellers'        => $data['bestsellers'],
+            'queueBadge'         => (int) ($data['antrian_aktif'] ?? 0),
+            'notifications'      => $notifBundle['notifications'],
+            'firstNotification'  => $notifBundle['firstNotification'],
+            'showDashboardNotif' => $notifBundle['showDashboardNotif'],
         ]);
     }
 
@@ -81,45 +57,20 @@ final class AdminController extends Controller {
             $data = $this->emptyDashboard();
         }
 
-        // Buat notifikasi dari peringatan stok menipis
-        $notifications = [];
-
-        foreach ($data['lowStock'] ?? [] as $item) {
-            $notifications[] = [
-                'title' => 'Peringatan Stok Menipis',
-                'message' => ($item['nama'] ?? 'Menu')
-                    . ' memiliki sisa stok '
-                    . (int) ($item['stok'] ?? 0) . '.',
-                'href' => '/admin/menu.php',
-            ];
-        }
-
-        $firstNotification = $notifications[0] ?? null;
-
-        $showDashboardNotif = false;
-
-        if (
-            $firstNotification !== null
-            && empty($_SESSION['gk_dashboard_notif_shown_penjual'])
-        ) {
-            $showDashboardNotif = true;
-            $_SESSION['gk_dashboard_notif_shown_penjual'] = true;
-        }
+        $notifBundle = $this->fetchAdminNotificationBundle($data['lowStock'] ?? []);
 
         $this->renderAdmin('admin/dashboard', [
-            'pageTitle' => 'Analitik Produk Saya - Go Kantin',
-            'activeNav' => 'dashboard',
-            'stats' => $data['stats'],
-            'lowStock' => $data['lowStock'],
-            'categories' => $data['categories'],
-            'weeklyRevenue' => $data['weeklyRevenue'],
-            'bestsellers' => $data['bestsellers'],
-            'queueBadge' => 0,
-
-            // Data popup notifikasi
-            'notifications' => $notifications,
-            'firstNotification' => $firstNotification,
-            'showDashboardNotif' => $showDashboardNotif,
+            'pageTitle'          => 'Analitik Produk Saya - Go Kantin',
+            'activeNav'          => 'dashboard',
+            'stats'              => $data['stats'],
+            'lowStock'           => $data['lowStock'],
+            'categories'         => $data['categories'],
+            'weeklyRevenue'      => $data['weeklyRevenue'],
+            'bestsellers'        => $data['bestsellers'],
+            'queueBadge'         => 0,
+            'notifications'      => $notifBundle['notifications'],
+            'firstNotification'  => $notifBundle['firstNotification'],
+            'showDashboardNotif' => $notifBundle['showDashboardNotif'],
         ]);
     }
 
@@ -135,15 +86,14 @@ final class AdminController extends Controller {
         }
 
         $this->renderAdmin('admin/antrian', [
-            'pageTitle' => 'Antrian Pesanan - Go Kantin',
-            'activeNav' => 'antrian',
-            'orders' => $orders,
-            'queueCount' => count($orders),
+            'pageTitle'       => 'Antrian Pesanan - Go Kantin',
+            'activeNav'       => 'antrian',
+            'orders'          => $orders,
+            'queueCount'      => count($orders),
             'canManageOrders' => !Auth::can('user.kelola'),
         ]);
     }
 
-    /** POST untuk /admin/antrian.php: digunakan konfirmasi, proses, siap, selesai, atau batalkan pesanan. */
     public function ubahStatus(): void {
         $this->requirePermission('pesanan.kelola_toko');
 
@@ -176,20 +126,20 @@ final class AdminController extends Controller {
     {
         return [
             'stats' => [
-                'pendapatan' => 0,
-                'transaksi' => 0,
-                'qris' => 0,
-                'tunai' => 0,
-                'menu_aktif' => 0,
-                'makanan' => 0,
-                'minuman' => 0,
-                'snack' => 0,
+                'pendapatan'   => 0,
+                'transaksi'    => 0,
+                'qris'         => 0,
+                'tunai'        => 0,
+                'menu_aktif'   => 0,
+                'makanan'      => 0,
+                'minuman'      => 0,
+                'snack'        => 0,
                 'stok_menipis' => 0,
             ],
-            'lowStock' => [],
-            'categories' => [],
+            'lowStock'      => [],
+            'categories'    => [],
             'weeklyRevenue' => [],
-            'bestsellers' => [],
+            'bestsellers'   => [],
             'antrian_aktif' => 0,
         ];
     }
@@ -209,15 +159,14 @@ final class AdminController extends Controller {
         }
 
         $this->renderAdmin('admin/pos', [
-            'pageTitle' => 'Kasir POS - Go Kantin',
-            'activeNav' => 'pos',
-            'products' => $products,
-            'receiptNo' => $receiptNo,
+            'pageTitle'     => 'Kasir POS - Go Kantin',
+            'activeNav'     => 'pos',
+            'products'      => $products,
+            'receiptNo'     => $receiptNo,
             'canOperatePos' => !Auth::can('user.kelola'),
         ]);
     }
 
-    /** POST /admin/pos.php — jual | tiket | selesai */
     public function aksiPos(): void
     {
         $this->requirePermission('pos.kelola');
@@ -233,10 +182,10 @@ final class AdminController extends Controller {
         $res = Penjual::aksiPos($body);
         http_response_code($res['ok'] ? 200 : (int) ($res['status'] ?: 400));
         echo json_encode([
-            'ok' => $res['ok'],
+            'ok'      => $res['ok'],
             'message' => $res['message'] ?? ($res['ok'] ? 'OK' : 'Gagal'),
-            'data' => $res['data'],
-            'errors' => $res['errors'] ?? [],
+            'data'    => $res['data'],
+            'errors'  => $res['errors'] ?? [],
         ]);
         exit;
     }
@@ -253,15 +202,14 @@ final class AdminController extends Controller {
         }
 
         $this->renderAdmin('admin/menu', [
-            'pageTitle' => 'Manajemen Menu & Stok - Go Kantin',
-            'activeNav' => 'menu',
-            'products' => $products,
-            'categories' => KategoriProduk::all(),
+            'pageTitle'     => 'Manajemen Menu & Stok - Go Kantin',
+            'activeNav'     => 'menu',
+            'products'      => $products,
+            'categories'    => KategoriProduk::all(),
             'canManageMenu' => Auth::can('produk.kelola') && !Auth::can('user.kelola'),
         ]);
     }
 
-    /** POST /admin/menu.php (aksi=simpan): tambah atau ubah menu, termasuk upload gambar. */
     public function simpanMenu(): void
     {
         $this->requirePermission('produk.kelola');
@@ -272,7 +220,6 @@ final class AdminController extends Controller {
             return;
         }
 
-        // Kalau ukuran request melebihi post_max_size, PHP mengosongkan $_POST dan $_FILES
         if (!$_POST && (int) ($_SERVER['CONTENT_LENGTH'] ?? 0) > 0) {
             $this->flash('error', 'Ukuran data yang dikirim terlalu besar. Gunakan gambar maksimal 2 MB.');
             $this->redirect('/admin/menu.php');
@@ -291,12 +238,12 @@ final class AdminController extends Controller {
         if (is_array($variantUploads) && is_array($variantUploads['error'] ?? null)) {
             foreach ($variantUploads['error'] as $errVar) {
                 if ($errVar === UPLOAD_ERR_INI_SIZE || $errVar === UPLOAD_ERR_FORM_SIZE) {
-                     $this->flash('error', 'Ukuran gambar maksimal 2 MB.');
-                     $this->redirect('/admin/menu.php');
-                     return;
-                    }
+                    $this->flash('error', 'Ukuran gambar maksimal 2 MB.');
+                    $this->redirect('/admin/menu.php');
+                    return;
                 }
             }
+        }
 
         $variants = [];
         $rawJson = trim((string) ($_POST['varian_json'] ?? ''));
@@ -308,10 +255,10 @@ final class AdminController extends Controller {
                         continue;
                     }
                     $variants[] = [
-                        'id' => (int) ($row['id'] ?? 0),
-                        'nama' => trim((string) ($row['nama'] ?? '')),
-                        'harga' => (int) ($row['harga'] ?? 0),
-                        'stok' => (int) ($row['stok'] ?? 0),
+                        'id'          => (int) ($row['id'] ?? 0),
+                        'nama'        => trim((string) ($row['nama'] ?? '')),
+                        'harga'       => (int) ($row['harga'] ?? 0),
+                        'stok'        => (int) ($row['stok'] ?? 0),
                         'gambar_lama' => trim((string) ($row['gambar_lama'] ?? '')),
                     ];
                 }
@@ -322,19 +269,19 @@ final class AdminController extends Controller {
                     continue;
                 }
                 $variants[] = [
-                    'id' => (int) ($row['id'] ?? 0),
-                    'nama' => trim((string) ($row['nama'] ?? '')),
+                    'id'    => (int) ($row['id'] ?? 0),
+                    'nama'  => trim((string) ($row['nama'] ?? '')),
                     'harga' => (int) ($row['harga'] ?? 0),
-                    'stok' => (int) ($row['stok'] ?? 0),
+                    'stok'  => (int) ($row['stok'] ?? 0),
                 ];
             }
         }
 
         $fields = [
-            'nama' => trim((string) ($_POST['nama'] ?? '')),
+            'nama'        => trim((string) ($_POST['nama'] ?? '')),
             'id_kategori' => (int) ($_POST['id_kategori'] ?? 0),
-            'status' => (string) ($_POST['status'] ?? 'aktif'),
-            'deskripsi' => trim((string) ($_POST['deskripsi'] ?? '')),
+            'status'      => (string) ($_POST['status'] ?? 'aktif'),
+            'deskripsi'   => trim((string) ($_POST['deskripsi'] ?? '')),
             'varian_json' => json_encode($variants, JSON_UNESCAPED_UNICODE),
         ];
         $id = (int) ($_POST['id'] ?? 0);
@@ -354,7 +301,6 @@ final class AdminController extends Controller {
         $this->redirect('/admin/menu.php');
     }
 
-    /** POST /admin/menu.php (aksi=nonaktif). */
     public function nonaktifkanMenu(): void
     {
         $this->requirePermission('produk.kelola');
@@ -377,7 +323,6 @@ final class AdminController extends Controller {
         $this->redirect('/admin/menu.php');
     }
 
-    /** POST /admin/menu.php (aksi=stok): tambah, kurangi, atau atur stok. */
     public function ubahStok(): void
     {
         $this->requirePermission('produk.kelola');
@@ -424,14 +369,14 @@ final class AdminController extends Controller {
         }
 
         $this->renderAdmin('admin/mutasi-stok', [
-            'pageTitle' => 'Mutasi Stok - Go Kantin',
-            'activeNav' => 'mutasi',
-            'logs' => $logs,
-            'canFilterTanggal' => !Auth::can('user.kelola'),
+            'pageTitle'        => 'Mutasi Stok - Go Kantin',
+            'activeNav'        => 'mutasi',
+            'logs'             => $logs,
+            'canFilterTanggal' => true,
         ]);
     }
 
-   public function laporan(): void {
+    public function laporan(): void {
         $this->requirePermission('pesanan.kelola_toko', 'analitik.toko');
 
         $res = Penjual::semuaPesanan();
@@ -443,25 +388,25 @@ final class AdminController extends Controller {
         }
 
         $rows = array_map(static fn(array $o): array => [
-            'kode' => $o['kode_raw'],
-            'waktu' => $o['tanggal'],
-            'pembeli' => $o['pembeli'],
-            'kontak' => $o['nim'] ?? '',
-            'slot' => $o['slot'],
-            'sumber' => 'online',
-            'metode' => $o['metode'] === 'qris' ? 'QRIS' : 'Tunai',
+            'kode'       => $o['kode_raw'],
+            'waktu'      => $o['tanggal'],
+            'pembeli'    => $o['pembeli'],
+            'kontak'     => $o['nim'] ?? '',
+            'slot'       => $o['slot'],
+            'sumber'     => 'online',
+            'metode'     => $o['metode'] === 'qris' ? 'QRIS' : 'Tunai',
             'pembayaran' => $o['pembayar'] ?? '',
-            'total' => $o['total'],
-            'status' => $o['status'],
-            'catatan' => $o['catatan'] ?? '',
-            'items' => $o['items'] ?? [],
+            'total'      => $o['total'],
+            'status'     => $o['status'],
+            'catatan'    => $o['catatan'] ?? '',
+            'items'      => $o['items'] ?? [],
         ], $orders);
 
         $this->renderAdmin('admin/laporan', [
-            'pageTitle' => 'Laporan Transaksi - Go Kantin',
-            'activeNav' => 'laporan',
-            'rows' => $rows,
-            'canFilterTanggal' => !Auth::can('user.kelola'),
+            'pageTitle'        => 'Laporan Transaksi - Go Kantin',
+            'activeNav'        => 'laporan',
+            'rows'             => $rows,
+            'canFilterTanggal' => true,
         ]);
     }
 
@@ -474,19 +419,19 @@ final class AdminController extends Controller {
             $this->flash('error', 'Pengaturan stand tidak dapat dimuat.');
             $jamOps = gk_jam_operasional();
             $stand = [
-                'nama_usaha' => '',
-                'lokasi' => '',
-                'jam_buka' => $jamOps['jam_buka'],
-                'jam_tutup' => $jamOps['jam_tutup'],
+                'nama_usaha'  => '',
+                'lokasi'      => '',
+                'jam_buka'    => $jamOps['jam_buka'],
+                'jam_tutup'   => $jamOps['jam_tutup'],
                 'status_buka' => $jamOps['status_buka'],
-                'no_hp' => '',
+                'no_hp'       => '',
             ];
         }
 
         $this->renderAdmin('admin/pengaturan', [
             'pageTitle' => 'Pengaturan Stand - Go Kantin',
             'activeNav' => 'pengaturan',
-            'stand' => $stand,
+            'stand'     => $stand,
         ]);
     }
 
@@ -495,11 +440,11 @@ final class AdminController extends Controller {
         $this->requirePermission('stand.kelola');
 
         $fields = [
-            'nama_usaha' => trim((string) ($_POST['nama_usaha'] ?? '')),
-            'lokasi' => trim((string) ($_POST['lokasi'] ?? '')),
-            'jam_buka' => trim((string) ($_POST['jam_buka'] ?? '')),
-            'jam_tutup' => trim((string) ($_POST['jam_tutup'] ?? '')),
-            'no_hp' => trim((string) ($_POST['no_hp'] ?? '')),
+            'nama_usaha'  => trim((string) ($_POST['nama_usaha'] ?? '')),
+            'lokasi'      => trim((string) ($_POST['lokasi'] ?? '')),
+            'jam_buka'    => trim((string) ($_POST['jam_buka'] ?? '')),
+            'jam_tutup'   => trim((string) ($_POST['jam_tutup'] ?? '')),
+            'no_hp'       => trim((string) ($_POST['no_hp'] ?? '')),
             'status_buka' => isset($_POST['status_buka']),
         ];
 
@@ -528,6 +473,58 @@ final class AdminController extends Controller {
         return $stand;
     }
 
+    /**
+     * Ambil daftar notifikasi lonceng + flag pop-up stok menipis tiap 3 jam.
+     *
+     * @param array<int, array<string, mixed>> $fallbackLowStock
+     * @return array{notifications: array<int, array<string, mixed>>, firstNotification: ?array<string, mixed>, showDashboardNotif: bool}
+     */
+    private function fetchAdminNotificationBundle(array $fallbackLowStock = []): array
+    {
+        $token = Auth::token();
+        if ($token !== null) {
+            $notifRes = ApiClient::get('/notifikasi', $token);
+            if (!empty($notifRes['ok']) && is_array($notifRes['data'] ?? null)) {
+                $raw = $notifRes['raw'] ?? $notifRes;
+                $showStock = !empty($raw['show_stock_popup']);
+                $stockPopup = is_array($raw['stock_popup'] ?? null) ? $raw['stock_popup'] : null;
+
+                return [
+                    'notifications'      => $notifRes['data'],
+                    'firstNotification'  => $stockPopup,
+                    'showDashboardNotif' => $showStock && $stockPopup !== null,
+                ];
+            }
+        }
+
+        // Fallback lokal jika API /notifikasi gagal dihubungi
+        $notifications = [];
+        foreach ($fallbackLowStock as $item) {
+            $stok = (int) ($item['stok'] ?? 0);
+            $notifications[] = [
+                'key'     => 'stock_local:' . ($item['nama'] ?? 'menu') . ':' . $stok,
+                'type'    => 'stock',
+                'title'   => $stok === 0 ? 'Stok Produk Habis' : 'Peringatan Stok Menipis',
+                'message' => ($item['nama'] ?? 'Menu') . ' memiliki sisa stok ' . $stok . '.',
+                'href'    => '/admin/menu.php',
+            ];
+        }
+
+        $firstStock = $notifications[0] ?? null;
+        $showPopup  = false;
+        $lastShown  = (int) ($_SESSION['gk_stock_popup_last_at'] ?? 0);
+        if ($firstStock !== null && (time() - $lastShown) >= 10800) {
+            $showPopup = true;
+            $_SESSION['gk_stock_popup_last_at'] = time();
+        }
+
+        return [
+            'notifications'      => $notifications,
+            'firstNotification'  => $firstStock,
+            'showDashboardNotif' => $showPopup,
+        ];
+    }
+
     protected function renderAdmin(string $view, array $data): void
     {
         $data['currentUser'] = $data['currentUser'] ?? $this->currentUserForLayout();
@@ -554,17 +551,17 @@ final class AdminController extends Controller {
             }
 
             $data['standMeta'] = $stand ? [
-                'nama' => $stand['nama_usaha'] ?? 'Stand',
-                'lokasi' => $stand['lokasi'] ?? '',
-                'jam' => $jamStand,
+                'nama'        => $stand['nama_usaha'] ?? 'Stand',
+                'lokasi'      => $stand['lokasi'] ?? '',
+                'jam'         => $jamStand,
                 'status_buka' => !empty($stand['status_buka']),
-                'role_label' => $roleLabel,
+                'role_label'  => $roleLabel,
             ] : [
-                'nama' => 'Stand',
-                'lokasi' => '',
-                'jam' => $jamOps['label'],
+                'nama'        => 'Stand',
+                'lokasi'      => '',
+                'jam'         => $jamOps['label'],
                 'status_buka' => $jamOps['status_buka'],
-                'role_label' => $roleLabel,
+                'role_label'  => $roleLabel,
             ];
         }
         if (isset($data['queueCount'])) {
@@ -575,26 +572,11 @@ final class AdminController extends Controller {
             $data['queueBadge'] = (int) ($data['queueBadge'] ?? 0);
         }
 
-        // Ambil notifikasi jika controller belum menyediakannya
         if (!isset($data['notifications'])) {
-            $res = Penjual::dashboard();
-            $lowStock = [];
-
-            if ($res['ok'] && is_array($res['data'])) {
-                $lowStock = $res['data']['lowStock'] ?? [];
-            }
-
-            $data['notifications'] = [];
-
-            foreach ($lowStock as $item) {
-                $data['notifications'][] = [
-                    'title' => 'Peringatan Stok Menipis',
-                    'message' => ($item['nama'] ?? 'Menu')
-                        . ' memiliki sisa stok '
-                        . (int) ($item['stok'] ?? 0) . '.',
-                    'href' => '/admin/menu.php',
-                ];
-            }
+            $bundle = $this->fetchAdminNotificationBundle();
+            $data['notifications']      = $bundle['notifications'];
+            $data['firstNotification']  = $bundle['firstNotification'];
+            $data['showDashboardNotif'] = $bundle['showDashboardNotif'];
         }
 
         $data['notifCount'] = count($data['notifications']);

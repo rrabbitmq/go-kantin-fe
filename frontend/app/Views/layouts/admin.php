@@ -2,6 +2,7 @@
 
 /** @var string $contentView */
 
+use App\Core\Auth;
 use App\Core\View;
 
 $jamOps = gk_jam_operasional();
@@ -19,8 +20,9 @@ $pageTitle = $pageTitle ?? 'Go Kantin POS';
 $jamOperasional = $standMeta['jam'] ?? $jamOps['label'];
 $notifications = $notifications ?? [];
 $notifCount = (int) ($notifCount ?? count($notifications));
-$firstNotification = $firstNotification ?? ($notifications[0] ?? null);
+$firstNotification = $firstNotification ?? null;
 $showDashboardNotif = (bool) ($showDashboardNotif ?? false);
+$apiToken = Auth::token() ?? '';
 ?>
 <!DOCTYPE html>
 <html lang="id">
@@ -38,6 +40,12 @@ $showDashboardNotif = (bool) ($showDashboardNotif ?? false);
 </head>
 
 <body>
+  <div id="gk-session-meta"
+       hidden
+       data-api-base="https://api.go-kantin.id"
+       data-api-token="<?= gk_h($apiToken) ?>"
+       data-scope="admin"></div>
+
   <div class="sb-app gk-app">
     <div class="sb-click-effect"></div>
     <div class="sb-load"></div>
@@ -62,8 +70,7 @@ $showDashboardNotif = (bool) ($showDashboardNotif ?? false);
   </div>
 
   <?php
-  // Dashboard penjual merender popup di view-nya sendiri.
-  if ($activeNav !== 'dashboard') {
+  if ($activeNav !== 'dashboard' && $activeNav !== 'dashboard-super') {
       View::partial('layouts/partials/notif-modal', compact('showDashboardNotif', 'firstNotification'));
   }
   ?>

@@ -33,56 +33,42 @@ final class SuperAdminController extends Controller
         }
 
         $users = is_array($data['users'] ?? null) ? $data['users'] : [
-            'total' => 0,
-            'aktif' => 0,
-            'pending' => 0,
-            'ditolak' => 0,
+            'total'    => 0,
+            'aktif'    => 0,
+            'pending'  => 0,
+            'ditolak'  => 0,
             'nonaktif' => 0,
         ];
-        $stats = is_array($data['stats'] ?? null) ? $data['stats'] : [];
+        $stats    = is_array($data['stats'] ?? null) ? $data['stats'] : [];
         $lowStock = is_array($data['lowStock'] ?? null) ? $data['lowStock'] : [];
-        $pending = (int) ($users['pending'] ?? 0);
 
-        $notifications = [];
-        if ($pending > 0) {
-            $notifications[] = [
-                'title' => 'Persetujuan akun menunggu',
-                'message' => $pending . ' akun berstatus pending perlu ditinjau.',
-                'href' => '/admin/pengguna.php',
-            ];
-        }
-        foreach ($lowStock as $item) {
-            $stok = (int) ($item['stok'] ?? 0);
-            $notifications[] = [
-                'title' => $stok === 0 ? 'Stok Produk Habis' : 'Peringatan Stok Menipis',
-                'message' => ($item['nama'] ?? 'Menu') . ' memiliki sisa stok ' . $stok . '.',
-                'href' => '/admin/menu.php',
-            ];
-        }
-
-        $firstNotification = $notifications[0] ?? null;
+        $notifications      = [];
+        $firstNotification  = null;
         $showDashboardNotif = false;
-        if (
-            $firstNotification !== null
-            && empty($_SESSION['gk_dashboard_notif_shown_superadmin'])
-        ) {
-            $showDashboardNotif = true;
-            $_SESSION['gk_dashboard_notif_shown_superadmin'] = true;
+
+        if (Auth::token() !== null) {
+            $notifRes = ApiClient::get('/notifikasi', Auth::token());
+            if (!empty($notifRes['ok']) && is_array($notifRes['data'] ?? null)) {
+                $notifications      = $notifRes['data'];
+                $raw                = $notifRes['raw'] ?? $notifRes;
+                $firstNotification  = is_array($raw['stock_popup'] ?? null) ? $raw['stock_popup'] : null;
+                $showDashboardNotif = !empty($raw['show_stock_popup']) && $firstNotification !== null;
+            }
         }
 
         $this->renderAdmin('admin/dashboard-super', [
-            'pageTitle' => 'Dashboard Super Admin - Go Kantin',
-            'activeNav' => 'dashboard-super',
-            'users' => $users,
-            'rolesCount' => (int) ($data['roles_count'] ?? 0),
-            'stats' => array_merge($this->emptyDashboard()['stats'], $stats),
-            'lowStock' => $lowStock,
-            'categories' => is_array($data['categories'] ?? null) ? $data['categories'] : [],
-            'weeklyRevenue' => is_array($data['weeklyRevenue'] ?? null) ? $data['weeklyRevenue'] : [],
-            'bestsellers' => is_array($data['bestsellers'] ?? null) ? $data['bestsellers'] : [],
-            'queueBadge' => (int) ($data['antrian_aktif'] ?? 0),
-            'notifications' => $notifications,
-            'firstNotification' => $firstNotification,
+            'pageTitle'          => 'Dashboard Super Admin - Go Kantin',
+            'activeNav'          => 'dashboard-super',
+            'users'              => $users,
+            'rolesCount'         => (int) ($data['roles_count'] ?? 0),
+            'stats'              => array_merge($this->emptyDashboard()['stats'], $stats),
+            'lowStock'           => $lowStock,
+            'categories'         => is_array($data['categories'] ?? null) ? $data['categories'] : [],
+            'weeklyRevenue'      => is_array($data['weeklyRevenue'] ?? null) ? $data['weeklyRevenue'] : [],
+            'bestsellers'        => is_array($data['bestsellers'] ?? null) ? $data['bestsellers'] : [],
+            'queueBadge'         => (int) ($data['antrian_aktif'] ?? 0),
+            'notifications'      => $notifications,
+            'firstNotification'  => $firstNotification,
             'showDashboardNotif' => $showDashboardNotif,
         ]);
     }
@@ -358,36 +344,24 @@ final class SuperAdminController extends Controller
         }
 
         if (!isset($data['notifications'])) {
-            $notifications = [];
+            $notifications      = [];
+            $firstNotification  = null;
+            $showDashboardNotif = false;
 
-            if (is_array($this->cachedApiUsers)) {
-                $inactiveCount = count(array_filter(
-                    $this->cachedApiUsers,
-                    static fn (array $u): bool => ($u['status_akun'] ?? '') !== 'aktif'
-                ));
-                if ($inactiveCount > 0) {
-                    $notifications[] = [
-                        'title'   => 'Akun Pengguna Nonaktif',
-                        'message' => "Terdapat {$inactiveCount} akun berstatus nonaktif/menunggu persetujuan.",
-                        'href'    => '/admin/pengguna.php',
-                    ];
-                }
-            } elseif (Auth::token() !== null) {
-                $notifRes = ApiClient::get('/notifikasi', Auth::token());
+            $token = $this->apiToken();
+            if ($token !== null) {
+                $notifRes = ApiClient::get('/notifikasi', $token);
                 if (!empty($notifRes['ok']) && is_array($notifRes['data'] ?? null)) {
-                    $notifications = $notifRes['data'];
+                    $notifications      = $notifRes['data'];
+                    $raw                = $notifRes['raw'] ?? $notifRes;
+                    $firstNotification  = is_array($raw['stock_popup'] ?? null) ? $raw['stock_popup'] : null;
+                    $showDashboardNotif = !empty($raw['show_stock_popup']) && $firstNotification !== null;
                 }
             }
 
-            $data['notifications'] = $notifications;
-            $data['firstNotification'] = $notifications[0] ?? null;
-
-            $showPopup = false;
-            if ($data['firstNotification'] !== null && empty($_SESSION['gk_dashboard_notif_shown_superadmin'])) {
-                $showPopup = true;
-                $_SESSION['gk_dashboard_notif_shown_superadmin'] = true;
-            }
-            $data['showDashboardNotif'] = $showPopup;
+            $data['notifications']      = $notifications;
+            $data['firstNotification']  = $firstNotification;
+            $data['showDashboardNotif'] = $showDashboardNotif;
         }
 
         $data['notifCount'] = count($data['notifications']);

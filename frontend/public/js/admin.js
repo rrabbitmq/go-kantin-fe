@@ -649,49 +649,230 @@
     },
   );
 
-  /* ---------- Notifikasi ---------- */
+ /* ---------- Notifikasi Real-Time (Admin, Penjual, Super Admin) ---------- */
   function closeNotif() {
     $("#gk-notif-panel").prop("hidden", true);
     $("#gk-notif-toggle").attr("aria-expanded", "false");
+  }
+
+  function showBellTicker(text) {
+    var $ticker = $("#gk-notif-ticker");
+    var $label = $("#gk-notif-ticker-text");
+    if (!$ticker.length || !$label.length || !text) return;
+
+    $label.text(text);
+    $ticker.removeAttr("hidden");
+    clearTimeout(window.__gkBellTickerTimer);
+    window.__gkBellTickerTimer = setTimeout(function () {
+      $ticker.attr("hidden", true);
+    }, 2800);
+  }
+
+  function updateSidebarQueueBadge(count) {
+    var num = parseInt(count, 10) || 0;
+    var $link = $('.gk-sidebar-nav a[href="/admin/antrian.php"]');
+    if (!$link.length) return;
+
+    var $badge = $link.find(".gk-nav-badge");
+    if (num > 0) {
+      if ($badge.length) {
+        $badge.text(num);
+      } else {
+        $link.append('<span class="gk-nav-badge">' + num + "</span>");
+      }
+    } else if ($badge.length) {
+      $badge.remove();
+    }
+  }
+
+  function renderAdminBellList(items) {
+    var list = Array.isArray(items) ? items : [];
+    var count = list.length;
+    var $toggle = $("#gk-notif-toggle");
+    var $dot = $("#gk-notif-dot");
+    var $count = $("#gk-notif-count");
+    var $readAll = $("#gk-notif-read-all");
+    var $empty = $("#gk-notif-empty");
+    var $ul = $("#gk-notif-list");
+
+    $toggle.toggleClass("has-notif", count > 0);
+    $dot.prop("hidden", count === 0);
+    $count.text(count).prop("hidden", count === 0);
+    $readAll.prop("hidden", count === 0);
+    $empty.prop("hidden", count > 0);
+    $ul.prop("hidden", count === 0);
+
+    if (!count) {
+      $ul.empty();
+      return;
+    }
+
+    var html = list
+      .map(function (n) {
+        var title = $("<div>").text(n.title || "Notifikasi").html();
+        var msg = $("<div>").text(n.message || "").html();
+        var href = $("<div>").text(n.href || "#").html();
+        var key = $("<div>").text(n.key || "").html();
+        var type = $("<div>").text(n.type || "").html();
+        return (
+          '<li><a href="' +
+          href +
+          '" data-notif-key="' +
+          key +
+          '" data-notif-type="' +
+          type +
+          '"><strong>' +
+          title +
+          "</strong><span>" +
+          msg +
+          "</span></a></li>"
+        );
+      })
+      .join("");
+    $ul.html(html);
+  }
+
+  function markAdminNotifRead(payload) {
+    var $meta = $("#gk-session-meta");
+    var apiBase = $meta.attr("data-api-base") || "https://api.go-kantin.id";
+    var token = $meta.attr("data-api-token") || "";
+    if (!token) return;
+
+    fetch(apiBase + "/api/notifikasi", {
+      method: "POST",
+      keepalive: true,
+      headers: {
+        "Content-Type": "application/json",
+        Accept: "application/json",
+        Authorization: "Bearer " + token,
+      },
+      body: JSON.stringify(payload),
+    }).catch(function () {});
+  }
+
+  function pollAdminNotifications() {
+    var $meta = $("#gk-session-meta");
+    if (!$meta.length || $meta.attr("data-scope") !== "admin") return;
+
+    var apiBase = $meta.attr("data-api-base") || "https://api.go-kantin.id";
+    var token = $meta.attr("data-api-token") || "";
+    if (!token) return;
+
+    fetch(apiBase + "/api/notifikasi", {
+      method: "GET",
+      headers: {
+        Accept: "application/json",
+        Authorization: "Bearer " + token,
+      },
+    })
+      .then(function (res) {
+        return res.ok ? res.json() : null;
+      })
+      .then(function (json) {
+        if (!json || !json.success) return;
+
+        if (typeof json.queue_badge !== "undefined") {
+          updateSidebarQueueBadge(json.queue_badge);
+        }
+
+        var items = Array.isArray(json.data) ? json.data : [];
+        var seenKey = "gk_seen_admin_notif_keys";
+        var seenMap = {};
+        try {
+          seenMap = JSON.parse(sessionStorage.getItem(seenKey) || "{}");
+        } catch (e) {}
+
+        var newestOrderTitle = "";
+        items.forEach(function (it) {
+          if (it.key && !seenMap[it.key]) {
+            seenMap[it.key] = 1;
+            if (it.type === "order" && !newestOrderTitle) {
+              newestOrderTitle = it.title || "Pesanan baru masuk";
+            }
+          }
+        });
+
+        try {
+          sessionStorage.setItem(seenKey, JSON.stringify(seenMap));
+        } catch (e) {}
+
+        renderAdminBellList(items);
+
+        if (newestOrderTitle) {
+          showBellTicker(newestOrderTitle);
+        }
+      })
+      .catch(function () {});
   }
 
   $(function () {
     var $toggle = $("#gk-notif-toggle");
     var $panel = $("#gk-notif-panel");
 
-    if (!$toggle.length || !$panel.length) return;
+    if ($toggle.length && $panel.length) {
+      closeNotif();
 
-    // Pastikan kondisi awal tertutup
-    closeNotif();
+      $toggle.off("click.gkNotif").on("click.gkNotif", function (e) {
+        e.preventDefault();
+        e.stopPropagation();
 
-    $toggle.off("click.gkNotif").on("click.gkNotif", function (e) {
-      e.preventDefault();
-      e.stopPropagation();
+        var isOpen = !$panel.prop("hidden");
+        $panel.prop("hidden", isOpen);
+        $(this).attr("aria-expanded", String(!isOpen));
+      });
 
-      var isOpen = !$panel.prop("hidden");
+      $(document)
+        .off("click.gkNotif")
+        .on("click.gkNotif", function (e) {
+          if (!$(e.target).closest(".gk-topbar-notif").length) {
+            closeNotif();
+          }
+        });
 
-      $panel.prop("hidden", isOpen);
-      $(this).attr("aria-expanded", String(!isOpen));
-    });
+      $(document)
+        .off("keydown.gkNotif")
+        .on("keydown.gkNotif", function (e) {
+          if (e.key === "Escape") {
+            closeNotif();
+          }
+        });
 
-    $(document)
-      .off("click.gkNotif")
-      .on("click.gkNotif", function (e) {
-        if (!$(e.target).closest(".gk-topbar-notif").length) {
-          closeNotif();
+      // Tandai 1 item dibaca saat diklik
+      $(document).on("click", "#gk-notif-list a[data-notif-key]", function () {
+        var key = $(this).attr("data-notif-key") || "";
+        if (key) {
+          markAdminNotifRead({ action: "read", key: key });
+          $(this).closest("li").remove();
+          var remaining = $("#gk-notif-list li").length;
+          $("#gk-notif-count").text(remaining).prop("hidden", remaining === 0);
+          $("#gk-notif-dot").prop("hidden", remaining === 0);
+          $("#gk-notif-read-all").prop("hidden", remaining === 0);
+          $("#gk-notif-empty").prop("hidden", remaining > 0);
+          $("#gk-notif-list").prop("hidden", remaining === 0);
+          $("#gk-notif-toggle").toggleClass("has-notif", remaining > 0);
         }
       });
 
-    $(document)
-      .off("keydown.gkNotif")
-      .on("keydown.gkNotif", function (e) {
-        if (e.key === "Escape") {
-          closeNotif();
+      // Tandai semua dibaca
+      $(document).on("click", "#gk-notif-read-all", function (e) {
+        e.preventDefault();
+        e.stopPropagation();
+        var keys = [];
+        $("#gk-notif-list a[data-notif-key]").each(function () {
+          var k = $(this).attr("data-notif-key");
+          if (k) keys.push(k);
+        });
+        if (keys.length) {
+          markAdminNotifRead({ action: "read_all", keys: keys });
         }
+        renderAdminBellList([]);
       });
-  });
 
-  $(function () {
+      // Polling tiap 10 detik
+      pollAdminNotifications();
+      setInterval(pollAdminNotifications, 10000);
+    }
+
     renderCart();
     if ($("#dt-produk").length) {
       window.gkDataTable("#dt-produk", { order: [[1, "asc"]] });

@@ -1,4 +1,4 @@
-/* Go Kantin — sidebar shell */
+/* Go Kantin — sidebar shell & real-time buyer updates */
 (function ($) {
   'use strict';
 
@@ -89,7 +89,6 @@
 
   function initDashboardNotif() {
     var $modal = $('#gk-notif-modal');
-
     if (!$modal.length) return;
 
     requestAnimationFrame(function () {
@@ -100,17 +99,14 @@
       $modal.removeClass('is-visible');
     }
 
-    // Tombol silang
     $(document)
       .off('click.gkNotifModal', '#gk-notif-modal-close')
       .on('click.gkNotifModal', '#gk-notif-modal-close', closeModal);
 
-    // Tombol nanti saja
     $(document)
       .off('click.gkNotifModal', '#gk-notif-modal-dismiss')
       .on('click.gkNotifModal', '#gk-notif-modal-dismiss', closeModal);
 
-    // Klik area luar popup
     $modal
       .off('click.gkNotifModal')
       .on('click.gkNotifModal', function (e) {
@@ -120,6 +116,7 @@
       });
   }
 
+  /* ---------- Notifikasi & Auto-Update Status Pesanan Pembeli ---------- */
   function showBuyerBellTicker(text) {
     var $ticker = $('#gk-notif-ticker');
     var $label = $('#gk-notif-ticker-text');
@@ -222,6 +219,45 @@
     }
   }
 
+  function refreshBuyerDynamicContent() {
+    var path = window.location.pathname.toLowerCase();
+    var isOrderPage =
+      path.indexOf('status-pesanan') !== -1 ||
+      path.indexOf('riwayat-pesanan') !== -1;
+
+    if (!isOrderPage) return;
+    if (document.getElementById('snap-midtrans')) return;
+    if (window.__gkBuyerContentRefreshing) return;
+
+    var $container = $('#sb-dynamic-content');
+    if (!$container.length) return;
+
+    window.__gkBuyerContentRefreshing = true;
+    fetch(window.location.href, {
+      method: 'GET',
+      credentials: 'same-origin',
+      headers: {
+        'X-Requested-With': 'XMLHttpRequest'
+      }
+    })
+      .then(function (res) {
+        return res.ok ? res.text() : null;
+      })
+      .then(function (html) {
+        if (!html) return;
+        var doc = new DOMParser().parseFromString(html, 'text/html');
+        var nextContent = doc.getElementById('sb-dynamic-content');
+        if (nextContent) {
+          $container.html(nextContent.innerHTML);
+          initMidtransSnap();
+        }
+      })
+      .catch(function () {})
+      .finally(function () {
+        window.__gkBuyerContentRefreshing = false;
+      });
+  }
+
   function pollBuyerNotifications() {
     var $meta = $('#gk-session-meta');
     if (!$meta.length || $meta.attr('data-scope') !== 'buyer') return;
@@ -246,13 +282,15 @@
         var items = Array.isArray(json.data) ? json.data : [];
         renderBuyerBellList(items);
 
-        // Jangan tampilkan ticker saat popup gelap Midtrans sedang menutupi layar
         var isSnapOpen = !!document.getElementById('snap-midtrans');
         if (!isSnapOpen) {
           var seenKey = 'gk_seen_buyer_notif_keys';
           var seenMap = {};
+          var isFirstVisit = false;
           try {
-            seenMap = JSON.parse(sessionStorage.getItem(seenKey) || '{}');
+            var rawSeen = sessionStorage.getItem(seenKey);
+            isFirstVisit = rawSeen === null;
+            seenMap = JSON.parse(rawSeen || '{}');
           } catch (e) {}
 
           var newestUpdate = '';
@@ -271,6 +309,9 @@
 
           if (newestUpdate) {
             showBuyerBellTicker(newestUpdate);
+            if (!isFirstVisit) {
+              refreshBuyerDynamicContent();
+            }
           }
         }
 
@@ -318,10 +359,17 @@
         renderBuyerBellList([]);
       });
 
-    // Beri jeda 800ms setelah halaman selesai dimuat agar ticker terlihat jelas setelah reload
-    setTimeout(pollBuyerNotifications, 800);
+    setTimeout(pollBuyerNotifications, 600);
     if (!window.__gkBuyerPollInterval) {
-      window.__gkBuyerPollInterval = setInterval(pollBuyerNotifications, 6000);
+      window.__gkBuyerPollInterval = setInterval(pollBuyerNotifications, 5000);
+    }
+    if (!window.__gkBuyerVisBound) {
+      window.__gkBuyerVisBound = true;
+      document.addEventListener('visibilitychange', function () {
+        if (document.visibilityState === 'visible') {
+          pollBuyerNotifications();
+        }
+      });
     }
   }
 
@@ -616,7 +664,6 @@
   }
 
   function initMidtransSnap() {
-    // 1. Auto-buka popup tepat setelah redirect dari checkout QRIS
     var $auto = $('[data-auto-snap-token]').first();
     if ($auto.length) {
       var token = $auto.attr('data-auto-snap-token');
@@ -626,7 +673,6 @@
       openMidtransPopup(token, redirectUrl, autoOrderId);
     }
 
-    // 2. Klik tombol "Bayar Sekarang" pada kartu pesanan
     $(document)
       .off('click.gkMidtrans', '.btn-bayar-snap')
       .on('click.gkMidtrans', '.btn-bayar-snap', function (e) {
@@ -638,7 +684,6 @@
         openMidtransPopup(token, redirectUrl, orderId);
       });
 
-    // 3. Auto-sync pesanan tertunda di latar belakang jika pembeli sudah bayar di simulator
     var syncedCodes = {};
     $('.btn-bayar-snap').each(function () {
       var kode = extractOrderCodeFromContext($(this));
@@ -720,7 +765,6 @@
     if (variantSyncBound) return;
     variantSyncBound = true;
 
-    // 0. Ganti gambar, harga, dan stok saat pil varian di detail-product diklik
     document.addEventListener('click', function (e) {
       var pill = e.target.closest('.gk-detail-variant-pill');
       if (!pill) return;
@@ -763,7 +807,6 @@
       }
     });
 
-    // 1. Tangkap data produk saat tombol "Tambahkan" ([data-open-variant-modal]) diklik
     document.addEventListener('click', function (e) {
       var trigger = e.target.closest('[data-open-variant-modal]');
       if (!trigger) return;
@@ -787,7 +830,6 @@
         activePillIdx = Array.prototype.indexOf.call(allPills, activePill);
       }
 
-      // Jalankan setelah script modal selesai merender #gk-variant-list
       setTimeout(function () {
         if (!currentVariantPayload) return;
         var listEl = document.getElementById('gk-variant-list');
@@ -800,7 +842,6 @@
             }
           }
 
-          // Jika pembeli sudah memilih pil varian di halaman detail, pilih opsi yang sama di modal
           if (activePillIdx > 0 && listEl.children[activePillIdx]) {
             listEl.children[activePillIdx].click();
           }
@@ -816,7 +857,6 @@
       }, 0);
     }, true);
 
-    // 2. Ubah foto thumbnail modal setiap kali opsi varian di dalam #gk-variant-list diklik
     document.addEventListener('click', function (e) {
       var listEl = document.getElementById('gk-variant-list');
       if (!listEl || !listEl.contains(e.target)) return;

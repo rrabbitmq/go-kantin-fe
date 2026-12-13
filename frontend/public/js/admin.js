@@ -649,7 +649,7 @@
     },
   );
 
- /* ---------- Notifikasi Real-Time (Admin, Penjual, Super Admin) ---------- */
+/* ---------- Notifikasi Real-Time (Admin, Penjual, Super Admin) ---------- */
   function closeNotif() {
     $("#gk-notif-panel").prop("hidden", true);
     $("#gk-notif-toggle").attr("aria-expanded", "false");
@@ -665,7 +665,7 @@
     clearTimeout(window.__gkBellTickerTimer);
     window.__gkBellTickerTimer = setTimeout(function () {
       $ticker.attr("hidden", true);
-    }, 2800);
+    }, 4500);
   }
 
   function updateSidebarQueueBadge(count) {
@@ -750,6 +750,41 @@
     }).catch(function () {});
   }
 
+  function refreshAdminQueueContent() {
+    var path = window.location.pathname.toLowerCase();
+    if (path.indexOf("/admin/antrian") === -1) return;
+    if ($(".modal.show, .gk-modal.is-open").length) return;
+    if ($(document.activeElement).is("input, textarea, select")) return;
+    if (window.__gkAdminContentRefreshing) return;
+
+    var $content = $(".gk-content").first();
+    if (!$content.length) return;
+
+    window.__gkAdminContentRefreshing = true;
+    fetch(window.location.href, {
+      method: "GET",
+      credentials: "same-origin",
+      headers: {
+        "X-Requested-With": "XMLHttpRequest",
+      },
+    })
+      .then(function (res) {
+        return res.ok ? res.text() : null;
+      })
+      .then(function (html) {
+        if (!html) return;
+        var doc = new DOMParser().parseFromString(html, "text/html");
+        var nextContent = doc.querySelector(".gk-content");
+        if (nextContent) {
+          $content.html(nextContent.innerHTML);
+        }
+      })
+      .catch(function () {})
+      .finally(function () {
+        window.__gkAdminContentRefreshing = false;
+      });
+  }
+
   function pollAdminNotifications() {
     var $meta = $("#gk-session-meta");
     if (!$meta.length || $meta.attr("data-scope") !== "admin") return;
@@ -771,15 +806,27 @@
       .then(function (json) {
         if (!json || !json.success) return;
 
+        var queueChanged = false;
         if (typeof json.queue_badge !== "undefined") {
-          updateSidebarQueueBadge(json.queue_badge);
+          var nextQueue = parseInt(json.queue_badge, 10) || 0;
+          if (
+            typeof window.__gkLastQueueBadge !== "undefined" &&
+            window.__gkLastQueueBadge !== nextQueue
+          ) {
+            queueChanged = true;
+          }
+          window.__gkLastQueueBadge = nextQueue;
+          updateSidebarQueueBadge(nextQueue);
         }
 
         var items = Array.isArray(json.data) ? json.data : [];
         var seenKey = "gk_seen_admin_notif_keys";
         var seenMap = {};
+        var isFirstVisit = false;
         try {
-          seenMap = JSON.parse(sessionStorage.getItem(seenKey) || "{}");
+          var rawSeen = sessionStorage.getItem(seenKey);
+          isFirstVisit = rawSeen === null;
+          seenMap = JSON.parse(rawSeen || "{}");
         } catch (e) {}
 
         var newestOrderTitle = "";
@@ -800,6 +847,10 @@
 
         if (newestOrderTitle) {
           showBellTicker(newestOrderTitle);
+        }
+
+        if ((newestOrderTitle && !isFirstVisit) || queueChanged) {
+          refreshAdminQueueContent();
         }
       })
       .catch(function () {});
@@ -837,7 +888,6 @@
           }
         });
 
-      // Tandai 1 item dibaca saat diklik
       $(document).on("click", "#gk-notif-list a[data-notif-key]", function () {
         var key = $(this).attr("data-notif-key") || "";
         if (key) {
@@ -853,7 +903,6 @@
         }
       });
 
-      // Tandai semua dibaca
       $(document).on("click", "#gk-notif-read-all", function (e) {
         e.preventDefault();
         e.stopPropagation();
@@ -868,9 +917,18 @@
         renderAdminBellList([]);
       });
 
-      // Polling tiap 10 detik
       pollAdminNotifications();
-      setInterval(pollAdminNotifications, 10000);
+      if (!window.__gkAdminPollInterval) {
+        window.__gkAdminPollInterval = setInterval(pollAdminNotifications, 5000);
+      }
+      if (!window.__gkAdminVisBound) {
+        window.__gkAdminVisBound = true;
+        document.addEventListener("visibilitychange", function () {
+          if (document.visibilityState === "visible") {
+            pollAdminNotifications();
+          }
+        });
+      }
     }
 
     renderCart();

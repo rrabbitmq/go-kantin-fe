@@ -769,10 +769,6 @@
       method: "GET",
       cache: "no-store",
       credentials: "same-origin",
-      headers: {
-        "X-Requested-With": "XMLHttpRequest",
-        "Cache-Control": "no-cache",
-      },
     })
       .then(function (res) {
         return res.ok ? res.text() : null;
@@ -782,7 +778,11 @@
         var doc = new DOMParser().parseFromString(html, "text/html");
         var nextContent = doc.querySelector(".gk-content");
         if (nextContent) {
-          $content.html(nextContent.innerHTML);
+          var currentNorm = $content.text().replace(/\s+/g, " ").trim();
+          var nextNorm = nextContent.textContent.replace(/\s+/g, " ").trim();
+          if (currentNorm !== nextNorm) {
+            $content.html(nextContent.innerHTML);
+          }
         }
       })
       .catch(function () {})
@@ -799,12 +799,14 @@
     var token = $meta.attr("data-api-token") || "";
     if (!token) return;
 
+    // Sinkronkan halaman antrian secara langsung jika sedang dibuka
+    refreshAdminQueueContent();
+
     fetch(apiBase + "/api/notifikasi?_t=" + Date.now(), {
       method: "GET",
       cache: "no-store",
       headers: {
         Accept: "application/json",
-        "Cache-Control": "no-cache",
         Authorization: "Bearer " + token,
       },
     })
@@ -814,37 +816,11 @@
       .then(function (json) {
         if (!json || !json.success) return;
 
-        var queueChanged = false;
         if (typeof json.queue_badge !== "undefined") {
-          var nextQueue = parseInt(json.queue_badge, 10) || 0;
-          if (
-            typeof window.__gkLastQueueBadge !== "undefined" &&
-            window.__gkLastQueueBadge !== nextQueue
-          ) {
-            queueChanged = true;
-          }
-          window.__gkLastQueueBadge = nextQueue;
-          updateSidebarQueueBadge(nextQueue);
+          updateSidebarQueueBadge(parseInt(json.queue_badge, 10) || 0);
         }
 
         var items = Array.isArray(json.data) ? json.data : [];
-        var orderSig = items
-          .filter(function (it) {
-            return it.type === "order";
-          })
-          .map(function (it) {
-            return it.key || "";
-          })
-          .join("|");
-
-        var orderSigChanged = false;
-        if (typeof window.__gkLastAdminOrderKeys === "undefined") {
-          window.__gkLastAdminOrderKeys = orderSig;
-        } else if (window.__gkLastAdminOrderKeys !== orderSig) {
-          window.__gkLastAdminOrderKeys = orderSig;
-          orderSigChanged = true;
-        }
-
         var seenKey = "gk_seen_admin_notif_keys";
         var seenMap = {};
         try {
@@ -869,9 +845,6 @@
 
         if (newestOrderTitle) {
           showBellTicker(newestOrderTitle);
-        }
-
-        if (orderSigChanged || queueChanged) {
           refreshAdminQueueContent();
         }
       })
@@ -941,7 +914,7 @@
 
       pollAdminNotifications();
       if (!window.__gkAdminPollInterval) {
-        window.__gkAdminPollInterval = setInterval(pollAdminNotifications, 5000);
+        window.__gkAdminPollInterval = setInterval(pollAdminNotifications, 4000);
       }
       if (!window.__gkAdminVisBound) {
         window.__gkAdminVisBound = true;

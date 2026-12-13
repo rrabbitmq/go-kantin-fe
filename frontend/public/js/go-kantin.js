@@ -1,4 +1,4 @@
-/* Go Kantin — sidebar shell & real-time buyer updates */
+/* Go Kantin — sidebar shell, checkout redirect guard & real-time buyer updates */
 (function ($) {
   'use strict';
 
@@ -114,6 +114,35 @@
           closeModal();
         }
       });
+  }
+
+  /* ---------- Pengaman Submit Form Checkout (Bypass Swup / main.js) ---------- */
+  function initCheckoutSubmitGuard() {
+    if (window.__gkCheckoutGuardBound) return;
+    window.__gkCheckoutGuardBound = true;
+
+    document.addEventListener('submit', function (e) {
+      var form = e.target;
+      if (!form || form.id !== 'gk-checkout-form') return;
+
+      // Hentikan listener Swup / template agar tidak menahan halaman di checkout.php
+      e.stopImmediatePropagation();
+
+      if (form.dataset.submitting === '1') {
+        e.preventDefault();
+        return;
+      }
+      form.dataset.submitting = '1';
+
+      var btn = form.querySelector('button[type="submit"]');
+      if (btn) {
+        btn.disabled = true;
+      }
+      var label = form.querySelector('#gk-submit-label');
+      if (label) {
+        label.textContent = 'Memproses pesanan...';
+      }
+    }, true);
   }
 
   /* ---------- Notifikasi & Auto-Update Status Pesanan Pembeli ---------- */
@@ -240,11 +269,7 @@
     fetch(freshUrl, {
       method: 'GET',
       cache: 'no-store',
-      credentials: 'same-origin',
-      headers: {
-        'X-Requested-With': 'XMLHttpRequest',
-        'Cache-Control': 'no-cache'
-      }
+      credentials: 'same-origin'
     })
       .then(function (res) {
         return res.ok ? res.text() : null;
@@ -254,8 +279,12 @@
         var doc = new DOMParser().parseFromString(html, 'text/html');
         var nextContent = doc.getElementById('sb-dynamic-content');
         if (nextContent) {
-          $container.html(nextContent.innerHTML);
-          initMidtransSnap();
+          var currentNorm = $container.text().replace(/\s+/g, ' ').trim();
+          var nextNorm = nextContent.textContent.replace(/\s+/g, ' ').trim();
+          if (currentNorm !== nextNorm) {
+            $container.html(nextContent.innerHTML);
+            initMidtransSnap();
+          }
         }
       })
       .catch(function () {})
@@ -272,12 +301,13 @@
     var token = $meta.attr('data-api-token') || '';
     if (!token) return;
 
+    refreshBuyerDynamicContent();
+
     fetch(apiBase + '/api/notifikasi?_t=' + Date.now(), {
       method: 'GET',
       cache: 'no-store',
       headers: {
         'Accept': 'application/json',
-        'Cache-Control': 'no-cache',
         'Authorization': 'Bearer ' + token
       }
     })
@@ -289,23 +319,6 @@
 
         var items = Array.isArray(json.data) ? json.data : [];
         renderBuyerBellList(items);
-
-        var orderSig = items
-          .filter(function (it) {
-            return it.key && it.key.indexOf('buyer_order:') === 0;
-          })
-          .map(function (it) {
-            return it.key;
-          })
-          .join('|');
-
-        var hasOrderChange = false;
-        if (typeof window.__gkLastBuyerOrderKeys === 'undefined') {
-          window.__gkLastBuyerOrderKeys = orderSig;
-        } else if (window.__gkLastBuyerOrderKeys !== orderSig) {
-          window.__gkLastBuyerOrderKeys = orderSig;
-          hasOrderChange = true;
-        }
 
         var isSnapOpen = !!document.getElementById('snap-midtrans');
         if (!isSnapOpen) {
@@ -331,9 +344,6 @@
 
           if (newestUpdate) {
             showBuyerBellTicker(newestUpdate);
-          }
-
-          if (hasOrderChange || newestUpdate) {
             refreshBuyerDynamicContent();
           }
         }
@@ -384,7 +394,7 @@
 
     setTimeout(pollBuyerNotifications, 500);
     if (!window.__gkBuyerPollInterval) {
-      window.__gkBuyerPollInterval = setInterval(pollBuyerNotifications, 5000);
+      window.__gkBuyerPollInterval = setInterval(pollBuyerNotifications, 4000);
     }
     if (!window.__gkBuyerVisBound) {
       window.__gkBuyerVisBound = true;
@@ -933,6 +943,7 @@
     syncGuestNav();
     syncNavTitles();
     updateToggleIcon();
+    initCheckoutSubmitGuard();
     initCheckoutTiming();
     initMenuCarousels();
     initHeroSlider();
@@ -948,6 +959,7 @@
     syncActiveNav();
     syncGuestNav();
     updateToggleIcon();
+    initCheckoutSubmitGuard();
     initCheckoutTiming();
     initMenuCarousels();
     initHeroSlider();

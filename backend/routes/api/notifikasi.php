@@ -286,12 +286,15 @@ try {
             ];
         }
     } else {
-        // Sisi Pembeli: riwayat update pesanan terbaru
+        // Sisi Pembeli: semua pesanan aktif (termasuk dari hari sebelumnya) + riwayat 7 hari terakhir
         $buyerStmt = $pdo->prepare(
             "SELECT id_transaksi, kode_transaksi, status_transaksi, total_harga
              FROM transaksi
              WHERE id_pembeli = :u
-               AND tgl_transaksi >= NOW() - INTERVAL '24 hours'
+               AND (
+                   status_transaksi IN ('menunggu_pembayaran', 'dibayar', 'diproses', 'siap_diambil')
+                   OR tgl_transaksi >= NOW() - INTERVAL '7 days'
+               )
              ORDER BY id_transaksi DESC
              LIMIT 6"
         );

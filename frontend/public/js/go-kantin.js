@@ -316,7 +316,7 @@
 
     pollBuyerNotifications();
     if (!window.__gkBuyerPollInterval) {
-      window.__gkBuyerPollInterval = setInterval(pollBuyerNotifications, 12000);
+      window.__gkBuyerPollInterval = setInterval(pollBuyerNotifications, 6000);
     }
   }
 
@@ -870,6 +870,7 @@
     initHeroSlider();
     initGuestNav();
     initDashboardNotif();
+    initBuyerNotifications();
     initMidtransSnap();
     initVariantImageSync();
     initPasswordToggles();
@@ -885,6 +886,7 @@
     closeGuestNavPanel();
     closeNotifPanel();
     initDashboardNotif();
+    initBuyerNotifications();
     initMidtransSnap();
     initVariantImageSync();
     initPasswordToggles();

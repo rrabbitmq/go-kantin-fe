@@ -644,6 +644,17 @@
         columnDefs: [{ orderable: false, targets: -1 }],
       });
     }
+    if ($("#dt-pendapatan").length) {
+      window.gkDataTable("#dt-pendapatan", {
+        order: [[1, "desc"]],
+      });
+    }
+    if ($("#dt-pendapatan-riwayat").length) {
+      window.gkDataTable("#dt-pendapatan-riwayat", {
+        order: [[0, "desc"]],
+        columnDefs: [{ orderable: false, targets: -1 }],
+      });
+    }
     var $reopen = $("#modal-pengguna[data-reopen]");
     if ($reopen.length) {
       openUserModal($reopen.data());

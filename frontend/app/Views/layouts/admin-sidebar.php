@@ -10,6 +10,7 @@ $avatar = gk_avatar_letter($currentUser['name'] ?? 'T');
 $statusBuka = !empty($standMeta['status_buka']);
 
 $canUsers = Auth::can('user.kelola');
+$canPendapatan = Auth::can('keuangan.pendapatan');
 $canDashboardToko = Auth::can('analitik.toko');
 $canDashboardProduk = Auth::can('analitik.produk');
 $canPos = Auth::can('pos.kelola');
@@ -49,6 +50,14 @@ $roleLabel = $standMeta['role_label']
       <li>
         <a href="/admin/hak-akses.php" class="<?= $activeNav === 'hak-akses' ? 'gk-active' : '' ?>">
           <i class="fas fa-user-shield"></i><span>Hak Akses</span>
+        </a>
+      </li>
+    <?php endif; ?>
+
+    <?php if ($canPendapatan): ?>
+      <li>
+        <a href="/admin/pendapatan.php" class="<?= $activeNav === 'pendapatan' ? 'gk-active' : '' ?>">
+          <i class="fas fa-coins"></i><span>Pendapatan</span>
         </a>
       </li>
     <?php endif; ?>

@@ -31,7 +31,7 @@ function getConnection(): PDO {
     $user = getenv('DB_USER');
     $pass = getenv('DB_PASS');
 
-    $dsn = "pgsql:host={$host}; port={$port}; dbname={$db}; sslmode=require";
+    $dsn = "pgsql:host={$host}; port={$port}; dbname={$db}; sslmode=disable";
     $pdo = new PDO($dsn, $user, $pass, [
             PDO::ATTR_ERRMODE            => PDO::ERRMODE_EXCEPTION,
             PDO::ATTR_DEFAULT_FETCH_MODE => PDO::FETCH_ASSOC,

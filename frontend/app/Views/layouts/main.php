@@ -5,6 +5,14 @@ use App\Core\Auth;
 use App\Models\Keranjang;
 use App\Models\Transaksi;
 use App\Core\View;
+
+if (!headers_sent()) {
+    header('Cache-Control: no-store, no-cache, must-revalidate, max-age=0');
+    header('Pragma: no-cache');
+    header('Expires: 0');
+    header('X-LiteSpeed-Cache-Control: no-cache');
+}
+
 $contentView = $contentView ?? '';
 
 $currentUser = $currentUser ?? [

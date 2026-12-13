@@ -1,7 +1,12 @@
 <?php
-$docRoot   = $_SERVER['DOCUMENT_ROOT'] ?? '';
-$gkJsVer   = @filemtime($docRoot . '/js/go-kantin.js') ?: '20261213';
-$cartJsVer = @filemtime($docRoot . '/js/cart-action.js') ?: '20261212';
+$docRoot = rtrim($_SERVER['DOCUMENT_ROOT'] ?? '', '/\\');
+$pubRoot = dirname(__DIR__, 3) . '/public';
+
+$gkJsPath   = is_file($docRoot . '/js/go-kantin.js') ? ($docRoot . '/js/go-kantin.js') : ($pubRoot . '/js/go-kantin.js');
+$cartJsPath = is_file($docRoot . '/js/cart-action.js') ? ($docRoot . '/js/cart-action.js') : ($pubRoot . '/js/cart-action.js');
+
+$gkJsVer   = @filemtime($gkJsPath) ?: '20261213v5';
+$cartJsVer = @filemtime($cartJsPath) ?: '20261213v5';
 ?>
   <script src="/js/plugins/jquery.min.js"></script>
   <script src="/js/plugins/smooth-scroll.js"></script>

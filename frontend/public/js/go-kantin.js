@@ -144,7 +144,237 @@
     }, true);
   }
 
-  /* ---------- Auto-Update Status Pesanan Pembeli Tanpa Refresh ---------- */
+  /* ---------- Pembaruan Instan Status Pesanan Pembeli (Direct API + HTML Sync) ---------- */
+  function mapOrderVisualState(order) {
+    var rawStatus = String(order.status || '').toLowerCase().trim();
+    var payStatus = String(order.payment_status || 'pending').toLowerCase().trim();
+    var payMethod = String(order.payment_method || '').toLowerCase().trim();
+    var hasSnap = !!(order.snap_token && String(order.snap_token).trim() !== '');
+
+    var paidOrProgressed = [
+      'dibayar', 'diproses', 'processing',
+      'siap_diambil', 'siap_ambil', 'ready',
+      'selesai', 'done', 'dibatalkan', 'cancelled'
+    ];
+
+    var isUnpaidQris =
+      hasSnap &&
+      payMethod === 'qris' &&
+      ['pending', 'belum_bayar', 'menunggu_pembayaran'].indexOf(payStatus) !== -1 &&
+      paidOrProgressed.indexOf(rawStatus) === -1;
+
+    if (isUnpaidQris || rawStatus === '' || rawStatus === 'menunggu_pembayaran' || rawStatus === 'pending') {
+      return {
+        key: 'menunggu_pembayaran',
+        stepIndex: 0,
+        badgeClass: 'gk-badge-danger',
+        badgeLabel: 'Belum Dibayar',
+        badgeStyle: 'background:#fee2e2;color:#b91c1c;',
+        etaText: 'Menunggu pembayaran',
+        isUnpaidQris: isUnpaidQris
+      };
+    }
+
+    if (rawStatus === 'dibatalkan' || rawStatus === 'cancelled') {
+      return {
+        key: 'cancelled',
+        stepIndex: -1,
+        badgeClass: 'gk-badge-danger',
+        badgeLabel: 'Dibatalkan',
+        badgeStyle: '',
+        etaText: 'Dibatalkan',
+        isUnpaidQris: false
+      };
+    }
+
+    if (rawStatus === 'selesai' || rawStatus === 'done') {
+      return {
+        key: 'done',
+        stepIndex: 3,
+        badgeClass: 'gk-badge-success',
+        badgeLabel: 'Selesai',
+        badgeStyle: '',
+        etaText: 'Selesai',
+        isUnpaidQris: false
+      };
+    }
+
+    if (rawStatus === 'siap_diambil' || rawStatus === 'siap_ambil' || rawStatus === 'ready') {
+      return {
+        key: 'ready',
+        stepIndex: 2,
+        badgeClass: 'gk-badge-info',
+        badgeLabel: 'Siap Ambil',
+        badgeStyle: '',
+        etaText: 'Siap diambil',
+        isUnpaidQris: false
+      };
+    }
+
+    if (rawStatus === 'diproses' || rawStatus === 'processing') {
+      return {
+        key: 'processing',
+        stepIndex: 1,
+        badgeClass: 'gk-badge-warning',
+        badgeLabel: 'Sedang Diproses',
+        badgeStyle: '',
+        etaText: (parseInt(order.eta_minutes, 10) || 15) + ' Menit lagi',
+        isUnpaidQris: false
+      };
+    }
+
+    return {
+      key: 'received',
+      stepIndex: 0,
+      badgeClass: 'gk-badge-warning',
+      badgeLabel: 'Diterima',
+      badgeStyle: '',
+      etaText: (parseInt(order.eta_minutes, 10) || 15) + ' Menit lagi',
+      isUnpaidQris: false
+    };
+  }
+
+  function applyOrderStatusToDom(order) {
+    if (!order) return false;
+    var hero = document.querySelector('.gk-order-hero');
+    if (!hero) return false;
+
+    var state = mapOrderVisualState(order);
+    var changed = false;
+
+    var badgeEl = hero.querySelector('.gk-order-hero-left .gk-badge');
+    if (badgeEl) {
+      var prevLabel = badgeEl.textContent.replace(/\s+/g, ' ').trim();
+      if (prevLabel !== state.badgeLabel) {
+        changed = true;
+      }
+      badgeEl.className = 'gk-badge ' + state.badgeClass;
+      badgeEl.textContent = state.badgeLabel;
+      if (state.badgeStyle) {
+        badgeEl.setAttribute('style', state.badgeStyle);
+      } else {
+        badgeEl.removeAttribute('style');
+      }
+    }
+
+    var etaStrong = hero.querySelector('.gk-order-eta-box strong');
+    if (etaStrong && etaStrong.textContent.trim() !== state.etaText) {
+      etaStrong.textContent = state.etaText;
+    }
+
+    var steps = document.querySelectorAll('.gk-stepper .gk-step');
+    if (steps.length >= 4) {
+      var keys = ['received', 'processing', 'ready', 'done'];
+      var defaultDescs = ['Pesanan diterima', 'Sedang diproses', 'Menunggu', 'Menunggu'];
+      for (var i = 0; i < 4; i++) {
+        var stepEl = steps[i];
+        var descEl = stepEl.querySelector('.gk-step-desc');
+        stepEl.classList.remove('gk-done', 'gk-current');
+
+        if (state.stepIndex < 0) {
+          if (descEl) descEl.textContent = 'Dibatalkan';
+        } else if (i < state.stepIndex) {
+          stepEl.classList.add('gk-done');
+          if (descEl) {
+            if (keys[i] === 'received') descEl.textContent = 'Pesanan diterima';
+            else if (keys[i] === 'processing') descEl.textContent = 'Selesai diproses';
+            else if (keys[i] === 'ready') descEl.textContent = 'Siap diambil';
+            else descEl.textContent = 'Selesai';
+          }
+        } else if (i === state.stepIndex) {
+          stepEl.classList.add('gk-current');
+          if (descEl) {
+            if (keys[i] === 'received') {
+              descEl.textContent = state.key === 'menunggu_pembayaran' ? 'Menunggu pembayaran' : 'Pesanan diterima';
+            } else if (keys[i] === 'processing') {
+              descEl.textContent = 'Sedang diproses';
+            } else if (keys[i] === 'ready') {
+              descEl.textContent = 'Siap diambil';
+            } else {
+              descEl.textContent = 'Pesanan selesai';
+            }
+          }
+        } else {
+          if (descEl) descEl.textContent = defaultDescs[i];
+        }
+      }
+    }
+
+    if (!state.isUnpaidQris) {
+      document.querySelectorAll('.btn-bayar-snap').forEach(function (btn) {
+        btn.remove();
+      });
+    }
+
+    return changed;
+  }
+
+  function pollBuyerOrdersDirect() {
+    var path = window.location.pathname.toLowerCase();
+    if (path.indexOf('status-pesanan') === -1) return;
+    if (document.getElementById('snap-midtrans')) return;
+
+    var $meta = $('#gk-session-meta');
+    var apiBase = $meta.attr('data-api-base') || API_BASE;
+    var token = $meta.attr('data-api-token') || '';
+    if (!token) return;
+
+    var params = new URLSearchParams(window.location.search);
+    var idParam = parseInt(params.get('id') || '0', 10);
+    var kodeParam = (params.get('kode') || '').trim();
+    var domCodeEl = document.querySelector('.gk-order-hero .gk-order-id');
+    var domCode = domCodeEl ? domCodeEl.textContent.replace(/^#/, '').trim() : '';
+    var targetCode = kodeParam || domCode;
+
+    var endpoint = idParam > 0
+      ? (apiBase + '/api/transaksi?id=' + idParam + '&_t=' + Date.now())
+      : (apiBase + '/api/transaksi?_t=' + Date.now());
+
+    fetch(endpoint, {
+      method: 'GET',
+      cache: 'no-store',
+      headers: {
+        'Accept': 'application/json',
+        'Authorization': 'Bearer ' + token
+      }
+    })
+      .then(function (res) {
+        return res.ok ? res.json() : null;
+      })
+      .then(function (json) {
+        if (!json) return;
+        var payload = json.data !== undefined ? json.data : json;
+        var order = null;
+
+        if (payload && payload.order && typeof payload.order === 'object') {
+          order = payload.order;
+        } else if (Array.isArray(payload)) {
+          if (targetCode) {
+            for (var i = 0; i < payload.length; i++) {
+              if (String(payload[i].order_code || '').toUpperCase() === targetCode.toUpperCase()) {
+                order = payload[i];
+                break;
+              }
+            }
+          }
+          if (!order && payload.length > 0) {
+            order = payload[0];
+          }
+        } else if (payload && payload.id) {
+          order = payload;
+        }
+
+        if (order) {
+          var statusChanged = applyOrderStatusToDom(order);
+          if (statusChanged) {
+            showBuyerBellTicker('Status pesanan diperbarui: ' + mapOrderVisualState(order).badgeLabel);
+            refreshBuyerDynamicContent();
+          }
+        }
+      })
+      .catch(function () {});
+  }
+
   function refreshBuyerDynamicContent() {
     var path = window.location.pathname.toLowerCase();
     var isOrderPage =
@@ -198,7 +428,7 @@
       });
   }
 
-  /* ---------- Notifikasi Lonceng Pembeli (Opsional jika metadata tersedia) ---------- */
+  /* ---------- Notifikasi Lonceng Pembeli ---------- */
   function showBuyerBellTicker(text) {
     var $ticker = $('#gk-notif-ticker');
     var $label = $('#gk-notif-ticker-text');
@@ -302,7 +532,12 @@
   }
 
   function pollBuyerNotifications() {
-    refreshBuyerDynamicContent();
+    pollBuyerOrdersDirect();
+
+    var path = window.location.pathname.toLowerCase();
+    if (path.indexOf('riwayat-pesanan') !== -1) {
+      refreshBuyerDynamicContent();
+    }
 
     var $meta = $('#gk-session-meta');
     if (!$meta.length) return;
@@ -399,6 +634,7 @@
         renderBuyerBellList([]);
       });
 
+    setTimeout(pollBuyerNotifications, 400);
     if (!window.__gkBuyerPollInterval) {
       window.__gkBuyerPollInterval = setInterval(pollBuyerNotifications, 3000);
     }
@@ -694,6 +930,7 @@
         if (orderId) {
           syncMidtransOrder(orderId, function (data) {
             if (data && data.ok) {
+              pollBuyerOrdersDirect();
               refreshBuyerDynamicContent();
             }
           });
@@ -722,6 +959,7 @@
 
       syncMidtransOrder(kode, function (data) {
         if (data && data.ok && data.message === 'Notifikasi diproses.') {
+          pollBuyerOrdersDirect();
           refreshBuyerDynamicContent();
         }
       });

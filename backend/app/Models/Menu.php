@@ -36,6 +36,8 @@ final class Menu {
                         LIMIT 1
                     )) AS gambar,
                     p.status_produk AS status,
+                    to_char(p.created_at AT TIME ZONE 'Asia/Jakarta', 'YYYY-MM-DD') AS tanggal_dibuat,
+                    to_char(COALESCE(p.updated_at, p.created_at) AT TIME ZONE 'Asia/Jakarta', 'YYYY-MM-DD') AS tanggal_ubah,
                     pp.nama_usaha AS penjual,
                     COALESCE(up.username, '-') AS pemasok,
                     COALESCE(vc.n, 0) AS varian,
@@ -97,7 +99,7 @@ final class Menu {
                 'stok'  => (int) ($v['stok'] ?? 0),
                 'gambar' => !empty($v['gambar']) ? \App\Core\Media::url((string) $v['gambar']) : '',
             ], is_array($decoded) ? $decoded : []);
-             unset($r['variants_json']);
+            unset($r['variants_json']);
         }
         return $rows;
     }

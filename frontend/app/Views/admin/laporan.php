@@ -1,5 +1,7 @@
 <?php
 /** @var array $rows */
+/** @var bool $canFilterTanggal */
+$canFilterTanggal = (bool) ($canFilterTanggal ?? false);
 $statusLabels = [
     'menunggu_pembayaran' => 'Menunggu Pembayaran',
     'dibayar' => 'Dibayar',
@@ -28,6 +30,25 @@ $statusLabels = [
             <option value="online">online</option>
             <option value="pos">pos</option>
           </select>
+          <?php if ($canFilterTanggal): ?>
+          <div style="display:inline-flex;align-items:center;gap:6px;">
+            <input
+              type="date"
+              id="filter-laporan-tanggal"
+              class="gk-admin-input"
+              aria-label="Filter tanggal transaksi"
+              title="Pilih tanggal, bulan, dan tahun"
+              style="width:auto;min-width:165px;height:40px;">
+            <button
+              type="button"
+              id="reset-laporan-tanggal"
+              class="gk-btn gk-btn-ghost gk-btn-sm"
+              title="Tampilkan semua tanggal"
+              hidden>
+              Reset
+            </button>
+          </div>
+          <?php endif; ?>
         </div>
 
         <div class="gk-admin-table-wrap">
@@ -47,7 +68,8 @@ $statusLabels = [
             </thead>
             <tbody>
               <?php foreach ($rows as $row): ?>
-              <tr>
+              <?php $tglTransaksi = substr((string) ($row['waktu'] ?? ''), 0, 10); ?>
+              <tr data-tanggal="<?= gk_h($tglTransaksi) ?>">
                 <td><?= gk_h($row['kode']) ?></td>
                 <td><?= gk_h($row['waktu']) ?></td>
                 <td><?= gk_h($row['pembeli']) ?></td>

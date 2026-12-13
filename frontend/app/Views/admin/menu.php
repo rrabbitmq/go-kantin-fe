@@ -31,6 +31,25 @@ $canManageMenu = (bool) ($canManageMenu ?? false);
             <option value="habis">Habis</option>
             <option value="nonaktif">Nonaktif</option>
           </select>
+          <?php if ($canManageMenu): ?>
+          <div style="display:inline-flex;align-items:center;gap:6px;">
+            <input
+              type="date"
+              id="filter-produk-tanggal"
+              class="gk-admin-input"
+              aria-label="Filter tanggal produk"
+              title="Pilih tanggal, bulan, dan tahun"
+              style="width:auto;min-width:165px;height:40px;">
+            <button
+              type="button"
+              id="reset-produk-tanggal"
+              class="gk-btn gk-btn-ghost gk-btn-sm"
+              title="Tampilkan semua tanggal"
+              hidden>
+              Reset
+            </button>
+          </div>
+          <?php endif; ?>
         </div>
 
         <div class="gk-admin-table-wrap">
@@ -52,8 +71,10 @@ $canManageMenu = (bool) ($canManageMenu ?? false);
               <?php
                 $variants = is_array($p['variants'] ?? null) ? $p['variants'] : [];
                 $variantsJson = json_encode($variants, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
+                $tglDibuat = substr((string) ($p['tanggal_dibuat'] ?? ''), 0, 10);
+                $tglUbah = substr((string) ($p['tanggal_ubah'] ?? $tglDibuat), 0, 10);
               ?>
-              <tr>
+              <tr data-created="<?= gk_h($tglDibuat) ?>" data-updated="<?= gk_h($tglUbah) ?>">
                 <td>
                   <img class="gk-admin-thumb" src="<?= gk_h($p['gambar']) ?>" alt="">
                 </td>

@@ -430,8 +430,7 @@ final class AdminController extends Controller {
         ]);
     }
 
-    public function laporan(): void
-    {
+   public function laporan(): void {
         $this->requirePermission('pesanan.kelola_toko', 'analitik.toko');
 
         $res = Penjual::semuaPesanan();
@@ -461,6 +460,7 @@ final class AdminController extends Controller {
             'pageTitle' => 'Laporan Transaksi - Go Kantin',
             'activeNav' => 'laporan',
             'rows' => $rows,
+            'canFilterTanggal' => !Auth::can('user.kelola'),
         ]);
     }
 

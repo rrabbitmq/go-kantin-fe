@@ -457,6 +457,60 @@
     },
   );
 
+  /* ---------- Filter Tanggal Spesifik (Menu & Stok + Laporan Transaksi) ---------- */
+  if ($.fn.dataTable && $.fn.dataTable.ext && $.fn.dataTable.ext.search) {
+    $.fn.dataTable.ext.search.push(function (settings, data, dataIndex) {
+      var tableId = settings && settings.nTable ? settings.nTable.id : "";
+
+      if (tableId === "dt-produk") {
+        var selectedProdukDate = $("#filter-produk-tanggal").val();
+        if (!selectedProdukDate) return true;
+        var produkRow =
+          settings.aoData[dataIndex] && settings.aoData[dataIndex].nTr;
+        if (!produkRow) return true;
+        var created = produkRow.getAttribute("data-created") || "";
+        var updated = produkRow.getAttribute("data-updated") || "";
+        return created === selectedProdukDate || updated === selectedProdukDate;
+      }
+
+      if (tableId === "dt-laporan") {
+        var selectedLaporanDate = $("#filter-laporan-tanggal").val();
+        if (!selectedLaporanDate) return true;
+        var laporanRow =
+          settings.aoData[dataIndex] && settings.aoData[dataIndex].nTr;
+        if (!laporanRow) return true;
+        var tgl = laporanRow.getAttribute("data-tanggal") || "";
+        return tgl === selectedLaporanDate;
+      }
+
+      return true;
+    });
+  }
+
+  $(document).on("change", "#filter-produk-tanggal", function () {
+    var val = $(this).val();
+    $("#reset-produk-tanggal").prop("hidden", !val);
+    if ($("#dt-produk").length) {
+      $("#dt-produk").DataTable().draw();
+    }
+  });
+
+  $(document).on("click", "#reset-produk-tanggal", function () {
+    $("#filter-produk-tanggal").val("").trigger("change");
+  });
+
+  $(document).on("change", "#filter-laporan-tanggal", function () {
+    var val = $(this).val();
+    $("#reset-laporan-tanggal").prop("hidden", !val);
+    if ($("#dt-laporan").length) {
+      $("#dt-laporan").DataTable().draw();
+    }
+  });
+
+  $(document).on("click", "#reset-laporan-tanggal", function () {
+    $("#filter-laporan-tanggal").val("").trigger("change");
+  });
+
   /* ---------- Superadmin: pengguna & hak akses ---------- */
   function openUserModal(data) {
     var isEdit = Number(data.id) > 0;

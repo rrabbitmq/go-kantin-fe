@@ -38,7 +38,11 @@ final class Transaksi {
                          THEN dt.nama_produk_snapshot
                          ELSE CONCAT(dt.nama_produk_snapshot, ' - ', dt.nama_varian_snapshot)
                     END AS product_name,
-                    COALESCE(p.gambar, '/img/menu/1.jpg') AS image_path,
+                    COALESCE(
+                        NULLIF(TRIM(v.gambar), ''),
+                        NULLIF(TRIM(p.gambar), ''),
+                        '/img/menu/1.jpg'
+                    ) AS image_path,
                     dt.jumlah AS quantity,
                     dt.harga_satuan AS unit_price,
                     '' AS note

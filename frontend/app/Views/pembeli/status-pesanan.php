@@ -19,28 +19,47 @@
           <a href="/user/riwayat-pesanan.php" class="gk-btn gk-btn-primary gk-btn-inline">Lihat Riwayat</a>
         </div>
         <?php else: ?>
-          <?php
-        $orderStatus = gk_normalize_order_status((string) ($order['status'] ?? ''));
-        $currentIndex = gk_order_step_index($orderStatus);
-        $isUnpaidQris = !empty($order['snap_token'])
-            && (($order['payment_method'] ?? '') === 'qris')
-            && (($order['payment_status'] ?? 'pending') === 'pending')
-            && !in_array($orderStatus, ['done', 'cancelled'], true);
+        <?php
+          $rawStatus = strtolower(trim((string) ($order['status'] ?? '')));
+          $payStatus = strtolower(trim((string) ($order['payment_status'] ?? 'pending')));
 
-        $autoSnapToken = $_SESSION['auto_snap_token'] ?? (!empty($_GET['pay']) ? ($order['snap_token'] ?? '') : '');
-        if (!empty($_SESSION['auto_snap_token'])) {
-            unset($_SESSION['auto_snap_token']);
-        }
-      ?>
-      <?php if ($isUnpaidQris && $autoSnapToken !== ''): ?>
-        <div data-auto-snap-token="<?= gk_h($autoSnapToken) ?>"
-             data-snap-redirect="/user/status-pesanan.php?id=<?= (int) $order['id'] ?>" hidden></div>
-      <?php endif; ?>
+          $isUnpaidQris = !empty($order['snap_token'])
+              && (($order['payment_method'] ?? '') === 'qris')
+              && in_array($payStatus, ['pending', 'belum_bayar', 'menunggu_pembayaran'], true)
+              && !in_array($rawStatus, ['dibayar', 'diproses', 'processing', 'siap_diambil', 'ready', 'selesai', 'done', 'dibatalkan', 'cancelled'], true);
+
+          if ($isUnpaidQris || $rawStatus === '' || $rawStatus === 'menunggu_pembayaran' || $rawStatus === 'pending') {
+              $orderStatus  = 'menunggu_pembayaran';
+              $currentIndex = 0;
+              $badgeClass   = 'gk-badge-danger';
+              $badgeLabel   = 'Belum Dibayar';
+              $badgeStyle   = 'background:#fee2e2;color:#b91c1c;';
+          } else {
+              $orderStatus  = gk_normalize_order_status($rawStatus);
+              $currentIndex = gk_order_step_index($orderStatus);
+              $badgeClass   = gk_order_badge_class($orderStatus);
+              $badgeLabel   = gk_order_status_label($orderStatus);
+              $badgeStyle   = '';
+          }
+
+          $autoSnapToken = $_SESSION['auto_snap_token'] ?? (!empty($_GET['pay']) ? ($order['snap_token'] ?? '') : '');
+          if (!empty($_SESSION['auto_snap_token'])) {
+              unset($_SESSION['auto_snap_token']);
+          }
+        ?>
+        <?php if ($isUnpaidQris && $autoSnapToken !== ''): ?>
+          <div data-auto-snap-token="<?= gk_h($autoSnapToken) ?>"
+               data-order-id="<?= gk_h($order['order_code']) ?>"
+               data-snap-redirect="/user/status-pesanan.php?id=<?= (int) $order['id'] ?>" hidden></div>
+        <?php endif; ?>
+
         <div class="gk-panel gk-order-hero">
           <div class="gk-order-hero-left">
             <span class="gk-label">Nomor Pesanan</span>
             <strong class="gk-order-id">#<?= gk_h($order['order_code']) ?></strong>
-            <span class="gk-badge <?= gk_h(gk_order_badge_class($order['status'])) ?>"><?= gk_h(gk_order_status_label($order['status'])) ?></span>
+            <span class="gk-badge <?= gk_h($badgeClass) ?>"<?= $badgeStyle !== '' ? ' style="' . $badgeStyle . '"' : '' ?>>
+              <?= gk_h($badgeLabel) ?>
+            </span>
           </div>
           <div class="gk-order-eta-box">
             <div class="gk-order-eta-icon"><i class="far fa-clock"></i></div>
@@ -74,19 +93,19 @@
               } elseif ($i < $currentIndex) {
                   $class = 'gk-done';
                   $step['desc'] = match ($key) {
-                      'received' => 'Pesanan diterima',
+                      'received'   => 'Pesanan diterima',
                       'processing' => 'Selesai diproses',
-                      'ready' => 'Siap diambil',
-                      default => 'Selesai',
+                      'ready'      => 'Siap diambil',
+                      default      => 'Selesai',
                   };
               } elseif ($i === $currentIndex) {
                   $class = 'gk-current';
                   $step['desc'] = match ($key) {
-                      'received' => $orderStatus === 'menunggu_pembayaran' ? 'Menunggu pembayaran' : 'Pesanan diterima',
+                      'received'   => $orderStatus === 'menunggu_pembayaran' ? 'Menunggu pembayaran' : 'Pesanan diterima',
                       'processing' => 'Sedang diproses',
-                      'ready' => 'Siap diambil',
-                      'done' => 'Pesanan selesai',
-                      default => $step['desc'],
+                      'ready'      => 'Siap diambil',
+                      'done'       => 'Pesanan selesai',
+                      default      => $step['desc'],
                   };
               }
             ?>
@@ -160,12 +179,13 @@
             <?php if ($isUnpaidQris): ?>
             <button type="button"
                     class="gk-btn gk-btn-primary gk-btn-lg btn-bayar-snap"
+                    data-order-id="<?= gk_h($order['order_code']) ?>"
                     data-snap-token="<?= gk_h($order['snap_token']) ?>"
                     data-snap-redirect="/user/status-pesanan.php?id=<?= (int) $order['id'] ?>"
                     style="margin-bottom: 10px; width: 100%;">
               Bayar Sekarang
             </button>
-          <?php endif; ?>
+            <?php endif; ?>
             <a href="/user/riwayat-pesanan.php" class="gk-btn gk-btn-primary gk-btn-lg">Lihat Riwayat Pesanan</a>
           </aside>
         </div>

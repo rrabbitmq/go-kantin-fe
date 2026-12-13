@@ -4,15 +4,15 @@
 /** @var bool $canManageMenu */
 $canManageMenu = (bool) ($canManageMenu ?? false);
 
-$standList = [];
+$penjualList = [];
 if (!$canManageMenu) {
     foreach ($products as $item) {
-        $namaStand = trim((string) ($item['penjual'] ?? ''));
-        if ($namaStand !== '' && !in_array($namaStand, $standList, true)) {
-            $standList[] = $namaStand;
+        $namaPenjual = trim((string) ($item['pemasok'] ?? ''));
+        if ($namaPenjual !== '' && $namaPenjual !== '-' && !in_array($namaPenjual, $penjualList, true)) {
+            $penjualList[] = $namaPenjual;
         }
     }
-    sort($standList);
+    sort($penjualList);
 }
 ?>
         <div class="gk-admin-page-head">
@@ -20,7 +20,7 @@ if (!$canManageMenu) {
             <h1>Manajemen Menu &amp; Stok</h1>
             <p><?= $canManageMenu
               ? 'Kelola katalog produk, varian, harga, stok, dan status tampil di POS / pembeli.'
-              : 'Lihat katalog produk seluruh stand. Anda tidak memiliki izin mengubah menu.' ?></p>
+              : 'Lihat katalog produk seluruh penjual. Anda tidak memiliki izin mengubah menu.' ?></p>
           </div>
           <?php if ($canManageMenu): ?>
           <button type="button" class="gk-btn gk-btn-primary" id="btn-tambah-produk">
@@ -42,11 +42,11 @@ if (!$canManageMenu) {
             <option value="habis">Habis</option>
             <option value="nonaktif">Nonaktif</option>
           </select>
-          <?php if (!$canManageMenu && $standList !== []): ?>
-          <select id="filter-produk-stand" class="gk-admin-select">
-            <option value="all">Semua stand</option>
-            <?php foreach ($standList as $stName): ?>
-            <option value="<?= gk_h($stName) ?>"><?= gk_h($stName) ?></option>
+          <?php if (!$canManageMenu && $penjualList !== []): ?>
+          <select id="filter-produk-penjual" class="gk-admin-select">
+            <option value="all">Semua penjual</option>
+            <?php foreach ($penjualList as $pName): ?>
+            <option value="<?= gk_h($pName) ?>"><?= gk_h($pName) ?></option>
             <?php endforeach; ?>
           </select>
           <?php endif; ?>
@@ -64,7 +64,7 @@ if (!$canManageMenu) {
                 <th>Stok</th>
                 <th>Status</th>
                 <?php if (!$canManageMenu): ?>
-                <th>Stand</th>
+                <th>Penjual</th>
                 <?php endif; ?>
                 <th>Aksi</th>
               </tr>
@@ -90,7 +90,7 @@ if (!$canManageMenu) {
                   </span>
                 </td>
                 <?php if (!$canManageMenu): ?>
-                <td><?= gk_h($p['penjual'] ?? '-') ?></td>
+                <td><?= gk_h($p['pemasok'] ?? '-') ?></td>
                 <?php endif; ?>
                 <td>
                   <?php if ($canManageMenu): ?>

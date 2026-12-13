@@ -17,16 +17,17 @@ $nextAction = [
     'siap_diambil' => ['label' => 'Serahkan & Selesai', 'aksi' => 'selesai'],
 ];
 $slots = array_values(array_unique(array_map(static fn ($o) => $o['slot'], $orders)));
-$stands = [];
-if (!$canManageOrders) {
-    foreach ($orders as $o) {
-        $namaStand = trim((string) ($o['stand'] ?? ''));
-        if ($namaStand !== '' && !in_array($namaStand, $stands, true)) {
-            $stands[] = $namaStand;
+$penjualList = [];
+foreach ($orders as $o) {
+    $itemsPenjual = is_array($o['penjual_list'] ?? null) ? $o['penjual_list'] : [];
+    foreach ($itemsPenjual as $namaPenjual) {
+        $namaPenjual = trim((string) $namaPenjual);
+        if ($namaPenjual !== '' && !in_array($namaPenjual, $penjualList, true)) {
+            $penjualList[] = $namaPenjual;
         }
     }
-    sort($stands);
 }
+sort($penjualList);
 ?>
         <div class="gk-admin-page-head">
           <div>
@@ -51,11 +52,11 @@ if (!$canManageOrders) {
             <option value="<?= gk_h($slot) ?>"><?= gk_h($slot) ?> WIB</option>
             <?php endforeach; ?>
           </select>
-          <?php if (!$canManageOrders && $stands !== []): ?>
-          <select id="gk-antrian-stand" class="gk-admin-select" aria-label="Filter stand">
-            <option value="">Semua stand (<?= count($orders) ?>)</option>
-            <?php foreach ($stands as $stName): ?>
-            <option value="<?= gk_h($stName) ?>"><?= gk_h($stName) ?></option>
+          <?php if ($penjualList !== []): ?>
+          <select id="gk-antrian-penjual" class="gk-admin-select" aria-label="Filter penjual">
+            <option value="">Semua penjual</option>
+            <?php foreach ($penjualList as $pName): ?>
+            <option value="<?= gk_h($pName) ?>"><?= gk_h($pName) ?></option>
             <?php endforeach; ?>
           </select>
           <?php endif; ?>
@@ -76,21 +77,24 @@ if (!$canManageOrders) {
             if ($action && $status === 'siap_diambil' && $metodeBayar !== 'qris') {
               $action['label'] = 'Terima Tunai & selesai';
             }
+            $penjualOrder = is_array($order['penjual_list'] ?? null)
+              ? implode('|', $order['penjual_list'])
+              : '';
           ?>
           <article
             class="gk-admin-order-card"
             data-status="<?= gk_h($status) ?>"
             data-slot="<?= gk_h($order['slot']) ?>"
-            data-stand="<?= gk_h($order['stand'] ?? '') ?>"
+            data-penjual="<?= gk_h($penjualOrder) ?>"
             data-queue="<?= gk_h($order['queue']) ?>"
             data-order-id="<?= (int) ($order['id'] ?? 0) ?>">
             <div>
               <div class="gk-admin-order-top">
                 <span class="gk-admin-queue"><?= gk_h($order['queue']) ?></span>
                 <strong><?= gk_h($order['kode']) ?></strong>
-                <?php if (!$canManageOrders && !empty($order['stand'])): ?>
+                <?php if (!empty($order['penjual']) && $order['penjual'] !== 'Stand Utama'): ?>
                 <span class="gk-admin-status-chip" style="background:#f3f4f6;color:#374151;">
-                  <?= gk_h($order['stand']) ?>
+                  Penjual: <?= gk_h($order['penjual']) ?>
                 </span>
                 <?php endif; ?>
                 <span class="gk-admin-status-chip is-<?= gk_h($status) ?>">

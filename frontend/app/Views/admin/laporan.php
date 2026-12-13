@@ -1,7 +1,5 @@
 <?php
 /** @var array $rows */
-/** @var bool $canFilterTanggal */
-$canFilterTanggal = (bool) ($canFilterTanggal ?? false);
 $statusLabels = [
     'menunggu_pembayaran' => 'Menunggu Pembayaran',
     'dibayar' => 'Dibayar',
@@ -30,7 +28,6 @@ $statusLabels = [
             <option value="online">online</option>
             <option value="pos">pos</option>
           </select>
-          <?php if ($canFilterTanggal): ?>
           <div style="display:inline-flex;align-items:center;gap:6px;">
             <input
               type="date"
@@ -48,7 +45,6 @@ $statusLabels = [
               Reset
             </button>
           </div>
-          <?php endif; ?>
         </div>
 
         <div class="gk-admin-table-wrap">

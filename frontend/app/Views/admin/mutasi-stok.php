@@ -1,17 +1,15 @@
 <?php
 /** @var array $logs */
-/** @var bool $canFilterTanggal */
-$canFilterTanggal = (bool) ($canFilterTanggal ?? false);
+$canManageMenu = \App\Core\Auth::can('produk.kelola') && !\App\Core\Auth::can('user.kelola');
 ?>
         <div class="gk-admin-page-head">
           <div>
             <h1>Mutasi Stok</h1>
             <p>Riwayat perubahan stok: masuk, keluar, penyesuaian, dan pembatalan.</p>
           </div>
-          <a href="/admin/menu.php" class="gk-btn gk-btn-outline"><?= $canFilterTanggal ? 'Kelola Menu' : 'Lihat Menu' ?></a>
+          <a href="/admin/menu.php" class="gk-btn gk-btn-outline"><?= $canManageMenu ? 'Kelola Menu' : 'Lihat Menu' ?></a>
         </div>
 
-        <?php if ($canFilterTanggal): ?>
         <div class="gk-admin-toolbar">
           <input
             type="date"
@@ -27,7 +25,6 @@ $canFilterTanggal = (bool) ($canFilterTanggal ?? false);
             Reset Tanggal
           </button>
         </div>
-        <?php endif; ?>
 
         <div class="gk-admin-table-wrap">
           <table id="dt-mutasi" class="table table-striped table-hover w-100">
@@ -39,7 +36,7 @@ $canFilterTanggal = (bool) ($canFilterTanggal ?? false);
                 <th>Jumlah</th>
                 <th>Sebelum</th>
                 <th>Sesudah</th>
-                <th>Petugas</th>
+                <th>User / Petugas</th>
                 <th>Keterangan</th>
                 <th>Aksi</th>
               </tr>

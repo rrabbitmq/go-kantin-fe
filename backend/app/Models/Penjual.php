@@ -429,48 +429,63 @@ final class Penjual {
             $params[':i' . $i] = (int) $r['id'];
         }
         $stmt = $pdo->prepare(
-            'SELECT id_transaksi, jumlah, harga_satuan, nama_produk_snapshot, nama_varian_snapshot
-             FROM detail_transaksi
-             WHERE id_transaksi IN (' . implode(',', $holders) . ')
-             ORDER BY id_detail_transaksi'
+            'SELECT dt.id_transaksi, dt.jumlah, dt.harga_satuan,
+                    dt.nama_produk_snapshot, dt.nama_varian_snapshot,
+                    COALESCE(up.username, \'\') AS penjual_username
+             FROM detail_transaksi dt
+             LEFT JOIN varian_produk vp ON vp.id_varian_produk = dt.id_varian_produk
+             LEFT JOIN produk pr ON pr.id_produk = vp.id_produk
+             LEFT JOIN users up ON up.id_user = pr.id_penjual
+             WHERE dt.id_transaksi IN (' . implode(',', $holders) . ')
+             ORDER BY dt.id_detail_transaksi'
         );
         $stmt->execute($params);
         $items = [];
+        $penjualByTrx = [];
         foreach ($stmt->fetchAll() as $it) {
-            $items[(int) $it['id_transaksi']][] = [
+            $trxId = (int) $it['id_transaksi'];
+            $items[$trxId][] = [
                 'qty'   => (int) $it['jumlah'],
                 'nama'  => self::namaItem($it['nama_produk_snapshot'], $it['nama_varian_snapshot']),
                 'harga' => (float) $it['harga_satuan'],
             ];
+            $pUser = trim((string) ($it['penjual_username'] ?? ''));
+            if ($pUser !== '' && !in_array($pUser, $penjualByTrx[$trxId] ?? [], true)) {
+                $penjualByTrx[$trxId][] = $pUser;
+            }
         }
 
         $out = [];
         foreach ($rows as $r) {
+            $trxId = (int) $r['id'];
             $slot = !empty($r['slot_label']) ? $r['slot_label'] : 'Segera';
             $catatan = (string) $r['catatan_raw'];
             if (empty($r['slot_label']) && preg_match('/^\[Ambil ([^\]]+)\]\s*/u', $catatan, $m)) {
                 $slot = $m[1];
                 $catatan = trim(substr($catatan, strlen($m[0])));
             }
+            $listPenjual = $penjualByTrx[$trxId] ?? [];
 
             $out[] = [
-                'id'       => (int) $r['id'],
-                'queue'    => 'A-' . str_pad((string) $r['no_antri'], 3, '0', STR_PAD_LEFT),
-                'stand'    => $r['stand'],
-                'kode'     => '#' . $r['kode_transaksi'],
-                'kode_raw' => $r['kode_transaksi'],
-                'status'   => $r['status'],
-                'slot'     => $slot,
-                'pembayar' => self::labelBayar($r['metode'], $r['status_bayar']),
-                'metode'   => $r['metode'],
+                'id'           => $trxId,
+                'queue'        => 'A-' . str_pad((string) $r['no_antri'], 3, '0', STR_PAD_LEFT),
+                'stand'        => $r['stand'],
+                'penjual'      => $listPenjual !== [] ? implode(', ', $listPenjual) : 'Stand Utama',
+                'penjual_list' => $listPenjual,
+                'kode'         => '#' . $r['kode_transaksi'],
+                'kode_raw'     => $r['kode_transaksi'],
+                'status'       => $r['status'],
+                'slot'         => $slot,
+                'pembayar'     => self::labelBayar($r['metode'], $r['status_bayar']),
+                'metode'       => $r['metode'],
                 'status_bayar' => $r['status_bayar'],
-                'pembeli'  => $r['pembeli'],
-                'nim'      => $r['kontak'],
-                'waktu'    => $r['waktu'],
-                'tanggal'  => $r['tanggal'],
-                'total'    => (float) $r['total_harga'],
-                'catatan'  => $catatan,
-                'items'    => $items[(int) $r['id']] ?? [],
+                'pembeli'      => $r['pembeli'],
+                'nim'          => $r['kontak'],
+                'waktu'        => $r['waktu'],
+                'tanggal'      => $r['tanggal'],
+                'total'        => (float) $r['total_harga'],
+                'catatan'      => $catatan,
+                'items'        => $items[$trxId] ?? [],
             ];
         }
 

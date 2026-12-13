@@ -51,13 +51,16 @@
     var status =
       $(".gk-admin-pills [data-filter].is-active").data("filter") || "all";
     var slot = $("#gk-antrian-slot").val() || "";
-    var stand = $("#gk-antrian-stand").val() || "";
+    var penjual = $("#gk-antrian-penjual").val() || "";
     $(".gk-admin-order-card").each(function () {
       var $card = $(this);
       var okStatus = status === "all" || $card.data("status") === status;
       var okSlot = !slot || $card.data("slot") === slot;
-      var okStand = !stand || String($card.data("stand") || "") === stand;
-      $card.toggle(okStatus && okSlot && okStand);
+      var listPenjual = String($card.attr("data-penjual") || "")
+        .split("|")
+        .filter(Boolean);
+      var okPenjual = !penjual || listPenjual.indexOf(penjual) !== -1;
+      $card.toggle(okStatus && okSlot && okPenjual);
     });
   }
 
@@ -66,7 +69,7 @@
     filterOrders();
   });
 
-  $(document).on("change", "#gk-antrian-slot, #gk-antrian-stand", filterOrders);
+  $(document).on("change", "#gk-antrian-slot, #gk-antrian-penjual", filterOrders);
 
   $(document).on("click", "[data-order-action]", function () {
     var action = $(this).data("order-action");
@@ -356,18 +359,18 @@
 
   $(document).on(
     "change",
-    "#filter-produk-kategori, #filter-produk-status, #filter-produk-stand",
+    "#filter-produk-kategori, #filter-produk-status, #filter-produk-penjual",
     function () {
       var table = $("#dt-produk").DataTable();
       var kat = $("#filter-produk-kategori").val();
       var st = $("#filter-produk-status").val();
       table.column(2).search(kat === "all" ? "" : "^" + kat + "$", true, false);
       table.column(6).search(st === "all" ? "" : st, true, false);
-      if ($("#filter-produk-stand").length) {
-        var stand = $("#filter-produk-stand").val();
+      if ($("#filter-produk-penjual").length) {
+        var penjual = $("#filter-produk-penjual").val();
         table
           .column(7)
-          .search(stand === "all" ? "" : "^" + stand + "$", true, false);
+          .search(penjual === "all" ? "" : "^" + penjual + "$", true, false);
       }
       table.draw();
     },
@@ -431,7 +434,7 @@
       ["Jumlah", row.jumlah],
       ["Stok sebelum", row.sebelum],
       ["Stok sesudah", row.sesudah],
-      ["Petugas", row.petugas],
+      ["User / Petugas", row.petugas],
       ["Keterangan", row.keterangan || "-"],
     ];
     $("#mutasi-detail-title").text("Detail mutasi");

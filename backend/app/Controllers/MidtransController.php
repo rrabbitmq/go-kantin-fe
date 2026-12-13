@@ -191,6 +191,7 @@ final class MidtransController
                 }
 
                 $trxPayload = [
+                    'id_transaksi'   => $idTransaksi,
                     'kode_transaksi' => $orderId,
                     'total_harga'    => $trx['total_harga'],
                 ];

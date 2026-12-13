@@ -170,6 +170,7 @@ final class PesananService {
             'email'    => $row['penjual_email'],
         ];
         $trxPayload = [
+            'id_transaksi'   => $idTransaksi,
             'kode_transaksi' => $row['kode_transaksi'],
             'total_harga'    => $row['total_harga'],
         ];
@@ -184,6 +185,7 @@ final class PesananService {
         $mapStatus = [
             'proses' => 'diproses',
             'siap'   => 'siap_diambil',
+            'selesai'=> 'selesai',
             'batal'  => 'dibatalkan',
         ];
 

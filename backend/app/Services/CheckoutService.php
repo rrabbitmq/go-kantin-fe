@@ -236,6 +236,7 @@ if ($metode === 'qris') {
             if ($pembeliRow) {
                 foreach ($hasil as $trxItem) {
                     NotificationService::notifyOrderCreated($pembeliRow, [
+                        'id_transaksi'      => $trxItem['id'],
                         'kode_transaksi'    => $trxItem['order_code'],
                         'total_harga'       => $trxItem['total_amount'],
                         'metode_pembayaran' => $trxItem['metode'],

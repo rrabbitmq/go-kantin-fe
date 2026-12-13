@@ -130,7 +130,7 @@
     clearTimeout(window.__gkBuyerTickerTimer);
     window.__gkBuyerTickerTimer = setTimeout(function () {
       $ticker.attr('hidden', true);
-    }, 2800);
+    }, 4500);
   }
 
   function renderBuyerBellList(items) {
@@ -244,30 +244,34 @@
         if (!json || !json.success) return;
 
         var items = Array.isArray(json.data) ? json.data : [];
-        var seenKey = 'gk_seen_buyer_notif_keys';
-        var seenMap = {};
-        try {
-          seenMap = JSON.parse(sessionStorage.getItem(seenKey) || '{}');
-        } catch (e) {}
-
-        var newestUpdate = '';
-        items.forEach(function (it) {
-          if (it.key && !seenMap[it.key]) {
-            seenMap[it.key] = 1;
-            if (!newestUpdate) {
-              newestUpdate = it.title || 'Status pesanan diperbarui';
-            }
-          }
-        });
-
-        try {
-          sessionStorage.setItem(seenKey, JSON.stringify(seenMap));
-        } catch (e) {}
-
         renderBuyerBellList(items);
 
-        if (newestUpdate) {
-          showBuyerBellTicker(newestUpdate);
+        // Jangan tampilkan ticker saat popup gelap Midtrans sedang menutupi layar
+        var isSnapOpen = !!document.getElementById('snap-midtrans');
+        if (!isSnapOpen) {
+          var seenKey = 'gk_seen_buyer_notif_keys';
+          var seenMap = {};
+          try {
+            seenMap = JSON.parse(sessionStorage.getItem(seenKey) || '{}');
+          } catch (e) {}
+
+          var newestUpdate = '';
+          items.forEach(function (it) {
+            if (it.key && !seenMap[it.key]) {
+              seenMap[it.key] = 1;
+              if (!newestUpdate) {
+                newestUpdate = it.title || 'Status pesanan diperbarui';
+              }
+            }
+          });
+
+          try {
+            sessionStorage.setItem(seenKey, JSON.stringify(seenMap));
+          } catch (e) {}
+
+          if (newestUpdate) {
+            showBuyerBellTicker(newestUpdate);
+          }
         }
 
         if (json.buyer_popup) {
@@ -314,7 +318,8 @@
         renderBuyerBellList([]);
       });
 
-    pollBuyerNotifications();
+    // Beri jeda 800ms setelah halaman selesai dimuat agar ticker terlihat jelas setelah reload
+    setTimeout(pollBuyerNotifications, 800);
     if (!window.__gkBuyerPollInterval) {
       window.__gkBuyerPollInterval = setInterval(pollBuyerNotifications, 6000);
     }

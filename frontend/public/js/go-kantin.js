@@ -1,4 +1,4 @@
-/* Go Kantin — sidebar shell, checkout redirect guard & real-time buyer updates */
+/* Go Kantin — sidebar shell, checkout guard & real-time buyer updates */
 (function ($) {
   'use strict';
 
@@ -116,7 +116,7 @@
       });
   }
 
-  /* ---------- Pengaman Submit Form Checkout (Bypass Swup / main.js) ---------- */
+  /* ---------- Pengaman Submit Form Checkout ---------- */
   function initCheckoutSubmitGuard() {
     if (window.__gkCheckoutGuardBound) return;
     window.__gkCheckoutGuardBound = true;
@@ -125,7 +125,6 @@
       var form = e.target;
       if (!form || form.id !== 'gk-checkout-form') return;
 
-      // Hentikan listener Swup / template agar tidak menahan halaman di checkout.php
       e.stopImmediatePropagation();
 
       if (form.dataset.submitting === '1') {
@@ -145,7 +144,61 @@
     }, true);
   }
 
-  /* ---------- Notifikasi & Auto-Update Status Pesanan Pembeli ---------- */
+  /* ---------- Auto-Update Status Pesanan Pembeli Tanpa Refresh ---------- */
+  function refreshBuyerDynamicContent() {
+    var path = window.location.pathname.toLowerCase();
+    var isOrderPage =
+      path.indexOf('status-pesanan') !== -1 ||
+      path.indexOf('riwayat-pesanan') !== -1;
+
+    if (!isOrderPage) return;
+    if (document.getElementById('snap-midtrans')) return;
+    if (window.__gkBuyerContentRefreshing) return;
+
+    var container =
+      document.getElementById('sb-dynamic-content') ||
+      document.querySelector('.gk-content');
+    if (!container) return;
+
+    window.__gkBuyerContentRefreshing = true;
+    var baseHref = window.location.href.split('#')[0];
+    var sep = baseHref.indexOf('?') === -1 ? '?' : '&';
+    var freshUrl = baseHref + sep + '_gk_ts=' + Date.now();
+
+    fetch(freshUrl, {
+      method: 'GET',
+      cache: 'no-store',
+      credentials: 'same-origin',
+      headers: {
+        'Cache-Control': 'no-cache',
+        'Pragma': 'no-cache'
+      }
+    })
+      .then(function (res) {
+        return res.ok ? res.text() : null;
+      })
+      .then(function (html) {
+        if (!html) return;
+        var doc = new DOMParser().parseFromString(html, 'text/html');
+        var nextContainer =
+          doc.getElementById('sb-dynamic-content') ||
+          doc.querySelector('.gk-content');
+        if (!nextContainer) return;
+
+        var currentNorm = container.textContent.replace(/\s+/g, ' ').trim();
+        var nextNorm = nextContainer.textContent.replace(/\s+/g, ' ').trim();
+        if (currentNorm !== nextNorm) {
+          container.innerHTML = nextContainer.innerHTML;
+          syncActiveNav();
+        }
+      })
+      .catch(function () {})
+      .finally(function () {
+        window.__gkBuyerContentRefreshing = false;
+      });
+  }
+
+  /* ---------- Notifikasi Lonceng Pembeli (Opsional jika metadata tersedia) ---------- */
   function showBuyerBellTicker(text) {
     var $ticker = $('#gk-notif-ticker');
     var $label = $('#gk-notif-ticker-text');
@@ -248,60 +301,17 @@
     }
   }
 
-  function refreshBuyerDynamicContent() {
-    var path = window.location.pathname.toLowerCase();
-    var isOrderPage =
-      path.indexOf('status-pesanan') !== -1 ||
-      path.indexOf('riwayat-pesanan') !== -1;
-
-    if (!isOrderPage) return;
-    if (document.getElementById('snap-midtrans')) return;
-    if (window.__gkBuyerContentRefreshing) return;
-
-    var $container = $('#sb-dynamic-content');
-    if (!$container.length) return;
-
-    window.__gkBuyerContentRefreshing = true;
-    var baseHref = window.location.href.split('#')[0];
-    var sep = baseHref.indexOf('?') === -1 ? '?' : '&';
-    var freshUrl = baseHref + sep + '_gk_ts=' + Date.now();
-
-    fetch(freshUrl, {
-      method: 'GET',
-      cache: 'no-store',
-      credentials: 'same-origin'
-    })
-      .then(function (res) {
-        return res.ok ? res.text() : null;
-      })
-      .then(function (html) {
-        if (!html) return;
-        var doc = new DOMParser().parseFromString(html, 'text/html');
-        var nextContent = doc.getElementById('sb-dynamic-content');
-        if (nextContent) {
-          var currentNorm = $container.text().replace(/\s+/g, ' ').trim();
-          var nextNorm = nextContent.textContent.replace(/\s+/g, ' ').trim();
-          if (currentNorm !== nextNorm) {
-            $container.html(nextContent.innerHTML);
-            initMidtransSnap();
-          }
-        }
-      })
-      .catch(function () {})
-      .finally(function () {
-        window.__gkBuyerContentRefreshing = false;
-      });
-  }
-
   function pollBuyerNotifications() {
+    refreshBuyerDynamicContent();
+
     var $meta = $('#gk-session-meta');
-    if (!$meta.length || $meta.attr('data-scope') !== 'buyer') return;
+    if (!$meta.length) return;
+    var scope = $meta.attr('data-scope') || '';
+    if (scope === 'admin') return;
 
     var apiBase = $meta.attr('data-api-base') || API_BASE;
     var token = $meta.attr('data-api-token') || '';
     if (!token) return;
-
-    refreshBuyerDynamicContent();
 
     fetch(apiBase + '/api/notifikasi?_t=' + Date.now(), {
       method: 'GET',
@@ -355,10 +365,7 @@
       .catch(function () {});
   }
 
-  function initBuyerNotifications() {
-    var $meta = $('#gk-session-meta');
-    if (!$meta.length || $meta.attr('data-scope') !== 'buyer') return;
-
+  function initBuyerRealtimeLoop() {
     $(document)
       .off('click.gkBuyerNotifItem', '#gk-notif-list a[data-notif-key]')
       .on('click.gkBuyerNotifItem', '#gk-notif-list a[data-notif-key]', function () {
@@ -392,9 +399,8 @@
         renderBuyerBellList([]);
       });
 
-    setTimeout(pollBuyerNotifications, 500);
     if (!window.__gkBuyerPollInterval) {
-      window.__gkBuyerPollInterval = setInterval(pollBuyerNotifications, 4000);
+      window.__gkBuyerPollInterval = setInterval(pollBuyerNotifications, 3000);
     }
     if (!window.__gkBuyerVisBound) {
       window.__gkBuyerVisBound = true;
@@ -688,7 +694,7 @@
         if (orderId) {
           syncMidtransOrder(orderId, function (data) {
             if (data && data.ok) {
-              window.location.reload();
+              refreshBuyerDynamicContent();
             }
           });
         }
@@ -697,15 +703,6 @@
   }
 
   function initMidtransSnap() {
-    var $auto = $('[data-auto-snap-token]').first();
-    if ($auto.length) {
-      var token = $auto.attr('data-auto-snap-token');
-      var redirectUrl = $auto.attr('data-snap-redirect') || '/user/status-pesanan.php';
-      var autoOrderId = extractOrderCodeFromContext($auto);
-      $auto.removeAttr('data-auto-snap-token');
-      openMidtransPopup(token, redirectUrl, autoOrderId);
-    }
-
     $(document)
       .off('click.gkMidtrans', '.btn-bayar-snap')
       .on('click.gkMidtrans', '.btn-bayar-snap', function (e) {
@@ -725,7 +722,7 @@
 
       syncMidtransOrder(kode, function (data) {
         if (data && data.ok && data.message === 'Notifikasi diproses.') {
-          window.location.reload();
+          refreshBuyerDynamicContent();
         }
       });
     });
@@ -949,7 +946,7 @@
     initHeroSlider();
     initGuestNav();
     initDashboardNotif();
-    initBuyerNotifications();
+    initBuyerRealtimeLoop();
     initMidtransSnap();
     initVariantImageSync();
     initPasswordToggles();
@@ -966,7 +963,7 @@
     closeGuestNavPanel();
     closeNotifPanel();
     initDashboardNotif();
-    initBuyerNotifications();
+    initBuyerRealtimeLoop();
     initMidtransSnap();
     initVariantImageSync();
     initPasswordToggles();

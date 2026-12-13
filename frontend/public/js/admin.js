@@ -649,7 +649,7 @@
     },
   );
 
-/* ---------- Notifikasi Real-Time (Admin, Penjual, Super Admin) ---------- */
+/* ---------- Notifikasi Real-Time & Auto-Update Antrian (Admin, Penjual, Super Admin) ---------- */
   function closeNotif() {
     $("#gk-notif-panel").prop("hidden", true);
     $("#gk-notif-toggle").attr("aria-expanded", "false");
@@ -757,8 +757,8 @@
     if ($(document.activeElement).is("input, textarea, select")) return;
     if (window.__gkAdminContentRefreshing) return;
 
-    var $content = $(".gk-content").first();
-    if (!$content.length) return;
+    var contentEl = document.querySelector(".gk-content");
+    if (!contentEl) return;
 
     window.__gkAdminContentRefreshing = true;
     var baseHref = window.location.href.split("#")[0];
@@ -769,6 +769,10 @@
       method: "GET",
       cache: "no-store",
       credentials: "same-origin",
+      headers: {
+        "Cache-Control": "no-cache",
+        Pragma: "no-cache",
+      },
     })
       .then(function (res) {
         return res.ok ? res.text() : null;
@@ -777,11 +781,30 @@
         if (!html) return;
         var doc = new DOMParser().parseFromString(html, "text/html");
         var nextContent = doc.querySelector(".gk-content");
-        if (nextContent) {
-          var currentNorm = $content.text().replace(/\s+/g, " ").trim();
-          var nextNorm = nextContent.textContent.replace(/\s+/g, " ").trim();
-          if (currentNorm !== nextNorm) {
-            $content.html(nextContent.innerHTML);
+        if (!nextContent) return;
+
+        var currentNorm = contentEl.textContent.replace(/\s+/g, " ").trim();
+        var nextNorm = nextContent.textContent.replace(/\s+/g, " ").trim();
+        if (currentNorm !== nextNorm) {
+          var activeTab = contentEl.querySelector("[data-filter].is-active, [data-status-filter].is-active, .gk-filter-pill.is-active");
+          var activeFilterVal = activeTab ? (activeTab.getAttribute("data-filter") || activeTab.getAttribute("data-status-filter") || "") : "";
+          var slotSelect = contentEl.querySelector("select");
+          var slotVal = slotSelect ? slotSelect.value : "";
+
+          contentEl.innerHTML = nextContent.innerHTML;
+
+          if (slotVal) {
+            var newSelect = contentEl.querySelector("select");
+            if (newSelect) {
+              newSelect.value = slotVal;
+              newSelect.dispatchEvent(new Event("change", { bubbles: true }));
+            }
+          }
+          if (activeFilterVal) {
+            var newTab = contentEl.querySelector('[data-filter="' + activeFilterVal + '"], [data-status-filter="' + activeFilterVal + '"]');
+            if (newTab) {
+              newTab.click();
+            }
           }
         }
       })
@@ -792,15 +815,14 @@
   }
 
   function pollAdminNotifications() {
+    refreshAdminQueueContent();
+
     var $meta = $("#gk-session-meta");
     if (!$meta.length || $meta.attr("data-scope") !== "admin") return;
 
     var apiBase = $meta.attr("data-api-base") || "https://api.go-kantin.id";
     var token = $meta.attr("data-api-token") || "";
     if (!token) return;
-
-    // Sinkronkan halaman antrian secara langsung jika sedang dibuka
-    refreshAdminQueueContent();
 
     fetch(apiBase + "/api/notifikasi?_t=" + Date.now(), {
       method: "GET",
@@ -911,19 +933,19 @@
         }
         renderAdminBellList([]);
       });
+    }
 
-      pollAdminNotifications();
-      if (!window.__gkAdminPollInterval) {
-        window.__gkAdminPollInterval = setInterval(pollAdminNotifications, 4000);
-      }
-      if (!window.__gkAdminVisBound) {
-        window.__gkAdminVisBound = true;
-        document.addEventListener("visibilitychange", function () {
-          if (document.visibilityState === "visible") {
-            pollAdminNotifications();
-          }
-        });
-      }
+    pollAdminNotifications();
+    if (!window.__gkAdminPollInterval) {
+      window.__gkAdminPollInterval = setInterval(pollAdminNotifications, 3000);
+    }
+    if (!window.__gkAdminVisBound) {
+      window.__gkAdminVisBound = true;
+      document.addEventListener("visibilitychange", function () {
+        if (document.visibilityState === "visible") {
+          pollAdminNotifications();
+        }
+      });
     }
 
     renderCart();

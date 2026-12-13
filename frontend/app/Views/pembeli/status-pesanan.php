@@ -42,16 +42,10 @@
               $badgeStyle   = '';
           }
 
-          $autoSnapToken = $_SESSION['auto_snap_token'] ?? (!empty($_GET['pay']) ? ($order['snap_token'] ?? '') : '');
           if (!empty($_SESSION['auto_snap_token'])) {
               unset($_SESSION['auto_snap_token']);
           }
         ?>
-        <?php if ($isUnpaidQris && $autoSnapToken !== ''): ?>
-          <div data-auto-snap-token="<?= gk_h($autoSnapToken) ?>"
-               data-order-id="<?= gk_h($order['order_code']) ?>"
-               data-snap-redirect="/user/status-pesanan.php?id=<?= (int) $order['id'] ?>" hidden></div>
-        <?php endif; ?>
 
         <div class="gk-panel gk-order-hero">
           <div class="gk-order-hero-left">

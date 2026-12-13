@@ -761,11 +761,17 @@
     if (!$content.length) return;
 
     window.__gkAdminContentRefreshing = true;
-    fetch(window.location.href, {
+    var baseHref = window.location.href.split("#")[0];
+    var sep = baseHref.indexOf("?") === -1 ? "?" : "&";
+    var freshUrl = baseHref + sep + "_gk_ts=" + Date.now();
+
+    fetch(freshUrl, {
       method: "GET",
+      cache: "no-store",
       credentials: "same-origin",
       headers: {
         "X-Requested-With": "XMLHttpRequest",
+        "Cache-Control": "no-cache",
       },
     })
       .then(function (res) {
@@ -793,10 +799,12 @@
     var token = $meta.attr("data-api-token") || "";
     if (!token) return;
 
-    fetch(apiBase + "/api/notifikasi", {
+    fetch(apiBase + "/api/notifikasi?_t=" + Date.now(), {
       method: "GET",
+      cache: "no-store",
       headers: {
         Accept: "application/json",
+        "Cache-Control": "no-cache",
         Authorization: "Bearer " + token,
       },
     })
@@ -820,13 +828,27 @@
         }
 
         var items = Array.isArray(json.data) ? json.data : [];
+        var orderSig = items
+          .filter(function (it) {
+            return it.type === "order";
+          })
+          .map(function (it) {
+            return it.key || "";
+          })
+          .join("|");
+
+        var orderSigChanged = false;
+        if (typeof window.__gkLastAdminOrderKeys === "undefined") {
+          window.__gkLastAdminOrderKeys = orderSig;
+        } else if (window.__gkLastAdminOrderKeys !== orderSig) {
+          window.__gkLastAdminOrderKeys = orderSig;
+          orderSigChanged = true;
+        }
+
         var seenKey = "gk_seen_admin_notif_keys";
         var seenMap = {};
-        var isFirstVisit = false;
         try {
-          var rawSeen = sessionStorage.getItem(seenKey);
-          isFirstVisit = rawSeen === null;
-          seenMap = JSON.parse(rawSeen || "{}");
+          seenMap = JSON.parse(sessionStorage.getItem(seenKey) || "{}");
         } catch (e) {}
 
         var newestOrderTitle = "";
@@ -849,7 +871,7 @@
           showBellTicker(newestOrderTitle);
         }
 
-        if ((newestOrderTitle && !isFirstVisit) || queueChanged) {
+        if (orderSigChanged || queueChanged) {
           refreshAdminQueueContent();
         }
       })

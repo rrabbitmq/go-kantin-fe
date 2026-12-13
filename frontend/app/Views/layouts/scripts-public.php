@@ -1,6 +1,6 @@
 <?php
 $docRoot   = $_SERVER['DOCUMENT_ROOT'] ?? '';
-$gkJsVer   = @filemtime($docRoot . '/js/go-kantin.js') ?: '20261212';
+$gkJsVer   = @filemtime($docRoot . '/js/go-kantin.js') ?: '20261213';
 $cartJsVer = @filemtime($docRoot . '/js/cart-action.js') ?: '20261212';
 ?>
   <script src="/js/plugins/jquery.min.js"></script>

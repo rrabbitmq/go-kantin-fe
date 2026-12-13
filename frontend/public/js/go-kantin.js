@@ -233,11 +233,17 @@
     if (!$container.length) return;
 
     window.__gkBuyerContentRefreshing = true;
-    fetch(window.location.href, {
+    var baseHref = window.location.href.split('#')[0];
+    var sep = baseHref.indexOf('?') === -1 ? '?' : '&';
+    var freshUrl = baseHref + sep + '_gk_ts=' + Date.now();
+
+    fetch(freshUrl, {
       method: 'GET',
+      cache: 'no-store',
       credentials: 'same-origin',
       headers: {
-        'X-Requested-With': 'XMLHttpRequest'
+        'X-Requested-With': 'XMLHttpRequest',
+        'Cache-Control': 'no-cache'
       }
     })
       .then(function (res) {
@@ -266,10 +272,12 @@
     var token = $meta.attr('data-api-token') || '';
     if (!token) return;
 
-    fetch(apiBase + '/api/notifikasi', {
+    fetch(apiBase + '/api/notifikasi?_t=' + Date.now(), {
       method: 'GET',
+      cache: 'no-store',
       headers: {
         'Accept': 'application/json',
+        'Cache-Control': 'no-cache',
         'Authorization': 'Bearer ' + token
       }
     })
@@ -282,15 +290,29 @@
         var items = Array.isArray(json.data) ? json.data : [];
         renderBuyerBellList(items);
 
+        var orderSig = items
+          .filter(function (it) {
+            return it.key && it.key.indexOf('buyer_order:') === 0;
+          })
+          .map(function (it) {
+            return it.key;
+          })
+          .join('|');
+
+        var hasOrderChange = false;
+        if (typeof window.__gkLastBuyerOrderKeys === 'undefined') {
+          window.__gkLastBuyerOrderKeys = orderSig;
+        } else if (window.__gkLastBuyerOrderKeys !== orderSig) {
+          window.__gkLastBuyerOrderKeys = orderSig;
+          hasOrderChange = true;
+        }
+
         var isSnapOpen = !!document.getElementById('snap-midtrans');
         if (!isSnapOpen) {
           var seenKey = 'gk_seen_buyer_notif_keys';
           var seenMap = {};
-          var isFirstVisit = false;
           try {
-            var rawSeen = sessionStorage.getItem(seenKey);
-            isFirstVisit = rawSeen === null;
-            seenMap = JSON.parse(rawSeen || '{}');
+            seenMap = JSON.parse(sessionStorage.getItem(seenKey) || '{}');
           } catch (e) {}
 
           var newestUpdate = '';
@@ -309,9 +331,10 @@
 
           if (newestUpdate) {
             showBuyerBellTicker(newestUpdate);
-            if (!isFirstVisit) {
-              refreshBuyerDynamicContent();
-            }
+          }
+
+          if (hasOrderChange || newestUpdate) {
+            refreshBuyerDynamicContent();
           }
         }
 
@@ -359,7 +382,7 @@
         renderBuyerBellList([]);
       });
 
-    setTimeout(pollBuyerNotifications, 600);
+    setTimeout(pollBuyerNotifications, 500);
     if (!window.__gkBuyerPollInterval) {
       window.__gkBuyerPollInterval = setInterval(pollBuyerNotifications, 5000);
     }

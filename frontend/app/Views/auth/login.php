@@ -1,6 +1,4 @@
 <?php
-$intent = $intent ?? 'pembeli';
-$isPenjual = $intent === 'penjual';
 $old = $old ?? [];
 ?>
 <div class="gk-auth-card">
@@ -8,11 +6,9 @@ $old = $old ?? [];
     <img src="/img/ui/logo.svg" alt="Go Kantin">
   </a>
 
-  <h1><?= $isPenjual ? 'Login Penjual' : 'Login Pembeli' ?></h1>
+  <h1>Login</h1>
   <p class="gk-auth-sub">
-    <?= $isPenjual
-      ? 'Masuk dengan akun penjual atau super admin.'
-      : 'Masuk untuk memesan makanan di kantin.' ?>
+    Masuk ke akun Go Kantin Anda sebagai pembeli, penjual, maupun admin.
   </p>
 
   <?php if (!empty($error)): ?>
@@ -22,7 +18,7 @@ $old = $old ?? [];
     <div class="gk-auth-alert gk-auth-alert-success"><?= gk_h($success) ?></div>
   <?php endif; ?>
 
-  <form method="post" action="<?= $isPenjual ? '/auth/penjual/login.php' : '/auth/login.php' ?>">
+  <form method="post" action="/auth/login.php">
     <div class="gk-auth-field">
       <label for="login">Username atau Email</label>
       <input type="text" id="login" name="login" value="<?= gk_h($old['login'] ?? '') ?>" required autofocus>
@@ -37,10 +33,10 @@ $old = $old ?? [];
       </div>
     </div>
     <div style="text-align: right; margin-top: -6px; margin-bottom: 14px;">
-    <a href="/auth/lupa-password.php<?= $isPenjual ? '?intent=penjual' : '' ?>" style="font-size: 0.875rem; font-weight: 600; color: #d99706; text-decoration: none;">
+      <a href="/auth/lupa-password.php" style="font-size: 0.875rem; font-weight: 600; color: #d99706; text-decoration: none;">
         Lupa Password?
-    </a>
-</div>
+      </a>
+    </div>
     <div class="gk-auth-actions">
       <button type="submit" class="gk-btn gk-btn-primary gk-btn-block">
         <span>Masuk</span>
@@ -48,23 +44,12 @@ $old = $old ?? [];
     </div>
   </form>
 
-  <?php if (!$isPenjual): ?>
-    <div class="gk-auth-links">
-      Belum punya akun? <a href="/auth/register.php">Daftar pembeli</a>
-    </div>
-    <div class="gk-auth-switch">
-      <a class="gk-btn gk-btn-secondary gk-btn-block" href="/auth/penjual/login.php">
-        <span>Login sebagai penjual</span>
-      </a>
-    </div>
-  <?php else: ?>
-    <div class="gk-auth-links">
-      Belum punya akun penjual? <a href="/auth/penjual/register-penjual.php">Daftar sebagai penjual</a>
-    </div>
-    <div class="gk-auth-links">
-      <a href="/auth/login.php">Kembali ke login pembeli</a>
-    </div>
-  <?php endif; ?>
+  <div class="gk-auth-links">
+    Belum punya akun pembeli? <a href="/auth/register.php">Daftar pembeli</a>
+  </div>
+  <div class="gk-auth-links" style="margin-top: 8px;">
+    Ingin membuka stand di kantin? <a href="/auth/penjual/register-penjual.php">Daftar penjual</a>
+  </div>
 </div>
 
 <!-- Pop-up Notifikasi "Silahkan login dulu!" -->

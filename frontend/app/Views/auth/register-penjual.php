@@ -94,6 +94,6 @@ $kategori = $kategori ?? [];
   </form>
 
   <div class="gk-auth-links">
-    Sudah punya akun penjual? <a href="/auth/penjual/login.php">Login</a>
+    Sudah punya akun penjual? <a href="/auth/login.php">Login</a>
   </div>
 </div>

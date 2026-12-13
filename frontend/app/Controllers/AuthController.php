@@ -9,23 +9,22 @@ use App\Core\Rbac;
 use App\Models\KategoriPenjual;
 
 final class AuthController extends Controller {
-    public function showLogin(string $intent = 'pembeli'): void
+    public function showLogin(): void
     {
         $this->requireGuest();
 
         $this->render('auth/login', [
-            'pageTitle' => $intent === 'penjual' ? 'Login Penjual - Go Kantin' : 'Login - Go Kantin',
-            'intent' => $intent,
+            'pageTitle' => 'Login - Go Kantin',
             'error' => gk_flash('error'),
             'success' => gk_flash('success'),
             'old' => gk_flash('old', []),
         ], 'layouts/auth');
     }
 
-    public function login(string $intent = 'pembeli'): void {
+    public function login(): void {
         $this->requireGuest();
-        
-        $loginUrl = $intent === 'penjual' ? '/auth/penjual/login.php' : '/auth/login.php';
+
+        $loginUrl = '/auth/login.php';
         $login = trim((string) ($_POST['login'] ?? ''));
         $password = (string) ($_POST['password'] ?? '');
 
@@ -45,12 +44,6 @@ final class AuthController extends Controller {
         }
 
         $roles = $res['data']['user']['roles'] ?? [];
-
-
-        if ($intent === 'penjual' && !Rbac::hasAnyRole($roles, ['admin_penjual', 'penjual', 'super_admin'])) {
-            $this->flash('error', 'Akun ini tidak memiliki akses penjual/admin.');
-            $this->redirect('/auth/penjual/login.php');
-        }
 
         $this->startSession($res['data']);
 
@@ -116,7 +109,7 @@ final class AuthController extends Controller {
             $this->flash('error', 'Konfirmasi password tidak cocok.');
             $this->redirect('/auth/register.php');
         }
-        
+
         $res = ApiClient::post('/register', [
             'role' => 'pembeli',
             'username' => $username,
@@ -131,7 +124,6 @@ final class AuthController extends Controller {
             $this->redirect('/auth/register.php');
         }
 
-        // Daftar berhasil -> langsung login supaya pengguna tidak perlu mengetik ulang
         $loginRes = ApiClient::post('/login', ['login' => $username, 'password' => $password]);
         if ($loginRes['ok']) {
             $this->startSession($loginRes['data']);
@@ -139,7 +131,7 @@ final class AuthController extends Controller {
             $this->flash('success', 'Registrasi berhasil. Selamat datang!');
             $this->redirect('/user/beranda.php');
         }
- 
+
         $this->flash('success', 'Registrasi berhasil. Silakan login.');
         $this->redirect('/auth/login.php');
     }
@@ -223,15 +215,15 @@ final class AuthController extends Controller {
 
         gk_flash('old', []);
         $this->flash('success', 'Pendaftaran berhasil. Akun kamu menunggu persetujuan admin sebelum bisa dipakai login.');
-        $this->redirect('/auth/penjual/login.php');
+        $this->redirect('/auth/login.php');
     }
- 
+
     public function logout(): void {
         $token = Auth::token();
         if ($token) {
-            ApiClient::post('/logout', [], $token); // cabut token di backend
+            ApiClient::post('/logout', [], $token);
         }
- 
+
         unset(
             $_SESSION['gk_dashboard_notif_shown'],
             $_SESSION['gk_dashboard_notif_shown_penjual'],
@@ -241,27 +233,25 @@ final class AuthController extends Controller {
         $this->flash('success', 'Anda sudah logout.');
         $this->redirect('/auth/login.php');
     }
- 
+
     public function pendingArea(): void {
         $this->requireAuth();
- 
+
         $roles = Auth::roles();
         $primary = Rbac::primaryRole($roles);
- 
+
         $this->render('auth/pending-area', [
             'pageTitle' => 'Area Belum Tersedia - Go Kantin',
             'primaryRole' => $primary,
             'username' => Auth::user()['username'] ?? '',
         ], 'layouts/auth');
     }
- 
+
     public function showForgotPassword(): void {
         $this->requireGuest();
-        $intent = ($_GET['intent'] ?? '') === 'penjual' ? 'penjual' : 'pembeli';
 
         $this->render('auth/lupa-password', [
             'pageTitle' => 'Lupa Password - Go Kantin',
-            'intent'    => $intent,
             'error'     => gk_flash('error'),
             'success'   => gk_flash('success'),
             'old'       => gk_flash('old', []),
@@ -270,9 +260,8 @@ final class AuthController extends Controller {
 
     public function forgotPassword(): void {
         $this->requireGuest();
-        $intent = ($_POST['intent'] ?? $_GET['intent'] ?? '') === 'penjual' ? 'penjual' : 'pembeli';
-        $back   = '/auth/lupa-password.php' . ($intent === 'penjual' ? '?intent=penjual' : '');
-        $email  = strtolower(trim((string) ($_POST['email'] ?? '')));
+        $back  = '/auth/lupa-password.php';
+        $email = strtolower(trim((string) ($_POST['email'] ?? '')));
 
         $this->flash('old', ['email' => $email]);
 

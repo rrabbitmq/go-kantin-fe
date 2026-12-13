@@ -1,8 +1,5 @@
 <?php
-$intent = $intent ?? 'pembeli';
-$isPenjual = $intent === 'penjual';
 $old = $old ?? [];
-$backLoginUrl = $isPenjual ? '/auth/penjual/login.php' : '/auth/login.php';
 ?>
 <div class="gk-auth-card">
   <a href="/index.php" class="gk-auth-brand">
@@ -21,8 +18,7 @@ $backLoginUrl = $isPenjual ? '/auth/penjual/login.php' : '/auth/login.php';
     <div class="gk-auth-alert gk-auth-alert-success"><?= gk_h($success) ?></div>
   <?php endif; ?>
 
-  <form method="post" action="/auth/lupa-password.php<?= $isPenjual ? '?intent=penjual' : '' ?>">
-    <input type="hidden" name="intent" value="<?= $isPenjual ? 'penjual' : 'pembeli' ?>">
+  <form method="post" action="/auth/lupa-password.php">
     <div class="gk-auth-field">
       <label for="email">Alamat Gmail Terdaftar</label>
       <input type="email" id="email" name="email" placeholder="nama@gmail.com"
@@ -38,6 +34,6 @@ $backLoginUrl = $isPenjual ? '/auth/penjual/login.php' : '/auth/login.php';
   </form>
 
   <div class="gk-auth-links">
-    Sudah menerima kode? <a href="<?= $backLoginUrl ?>">Kembali ke halaman login</a>
+    Sudah menerima kode? <a href="/auth/login.php">Kembali ke halaman login</a>
   </div>
 </div>

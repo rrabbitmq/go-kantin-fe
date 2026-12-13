@@ -7,7 +7,7 @@ use App\Controllers\AuthController;
 $controller = new AuthController();
 
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
-    $controller->login('pembeli');
+    $controller->login();
 } else {
-    $controller->showLogin('pembeli');
+    $controller->showLogin();
 }

@@ -3,13 +3,24 @@
 /** @var array $categories */
 /** @var bool $canManageMenu */
 $canManageMenu = (bool) ($canManageMenu ?? false);
+
+$standList = [];
+if (!$canManageMenu) {
+    foreach ($products as $item) {
+        $namaStand = trim((string) ($item['penjual'] ?? ''));
+        if ($namaStand !== '' && !in_array($namaStand, $standList, true)) {
+            $standList[] = $namaStand;
+        }
+    }
+    sort($standList);
+}
 ?>
         <div class="gk-admin-page-head">
           <div>
             <h1>Manajemen Menu &amp; Stok</h1>
             <p><?= $canManageMenu
               ? 'Kelola katalog produk, varian, harga, stok, dan status tampil di POS / pembeli.'
-              : 'Lihat katalog produk stand. Anda tidak memiliki izin mengubah menu.' ?></p>
+              : 'Lihat katalog produk seluruh stand. Anda tidak memiliki izin mengubah menu.' ?></p>
           </div>
           <?php if ($canManageMenu): ?>
           <button type="button" class="gk-btn gk-btn-primary" id="btn-tambah-produk">
@@ -31,24 +42,13 @@ $canManageMenu = (bool) ($canManageMenu ?? false);
             <option value="habis">Habis</option>
             <option value="nonaktif">Nonaktif</option>
           </select>
-          <?php if ($canManageMenu): ?>
-          <div style="display:inline-flex;align-items:center;gap:6px;">
-            <input
-              type="date"
-              id="filter-produk-tanggal"
-              class="gk-admin-input"
-              aria-label="Filter tanggal produk"
-              title="Pilih tanggal, bulan, dan tahun"
-              style="width:auto;min-width:165px;height:40px;">
-            <button
-              type="button"
-              id="reset-produk-tanggal"
-              class="gk-btn gk-btn-ghost gk-btn-sm"
-              title="Tampilkan semua tanggal"
-              hidden>
-              Reset
-            </button>
-          </div>
+          <?php if (!$canManageMenu && $standList !== []): ?>
+          <select id="filter-produk-stand" class="gk-admin-select">
+            <option value="all">Semua stand</option>
+            <?php foreach ($standList as $stName): ?>
+            <option value="<?= gk_h($stName) ?>"><?= gk_h($stName) ?></option>
+            <?php endforeach; ?>
+          </select>
           <?php endif; ?>
         </div>
 
@@ -63,6 +63,9 @@ $canManageMenu = (bool) ($canManageMenu ?? false);
                 <th>Harga</th>
                 <th>Stok</th>
                 <th>Status</th>
+                <?php if (!$canManageMenu): ?>
+                <th>Stand</th>
+                <?php endif; ?>
                 <th>Aksi</th>
               </tr>
             </thead>
@@ -71,10 +74,8 @@ $canManageMenu = (bool) ($canManageMenu ?? false);
               <?php
                 $variants = is_array($p['variants'] ?? null) ? $p['variants'] : [];
                 $variantsJson = json_encode($variants, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
-                $tglDibuat = substr((string) ($p['tanggal_dibuat'] ?? ''), 0, 10);
-                $tglUbah = substr((string) ($p['tanggal_ubah'] ?? $tglDibuat), 0, 10);
               ?>
-              <tr data-created="<?= gk_h($tglDibuat) ?>" data-updated="<?= gk_h($tglUbah) ?>">
+              <tr>
                 <td>
                   <img class="gk-admin-thumb" src="<?= gk_h($p['gambar']) ?>" alt="">
                 </td>
@@ -88,6 +89,9 @@ $canManageMenu = (bool) ($canManageMenu ?? false);
                     <?= gk_h($p['status']) ?>
                   </span>
                 </td>
+                <?php if (!$canManageMenu): ?>
+                <td><?= gk_h($p['penjual'] ?? '-') ?></td>
+                <?php endif; ?>
                 <td>
                   <?php if ($canManageMenu): ?>
                   <div class="gk-admin-actions">

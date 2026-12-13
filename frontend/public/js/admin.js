@@ -354,13 +354,19 @@
 
   $(document).on(
     "change",
-    "#filter-produk-kategori, #filter-produk-status",
+    "#filter-produk-kategori, #filter-produk-status, #filter-produk-stand",
     function () {
       var table = $("#dt-produk").DataTable();
       var kat = $("#filter-produk-kategori").val();
       var st = $("#filter-produk-status").val();
       table.column(2).search(kat === "all" ? "" : "^" + kat + "$", true, false);
       table.column(6).search(st === "all" ? "" : st, true, false);
+      if ($("#filter-produk-stand").length) {
+        var stand = $("#filter-produk-stand").val();
+        table
+          .column(7)
+          .search(stand === "all" ? "" : "^" + stand + "$", true, false);
+      }
       table.draw();
     },
   );
@@ -457,50 +463,41 @@
     },
   );
 
-  /* ---------- Filter Tanggal Spesifik (Menu & Stok + Laporan Transaksi) ---------- */
+  /* ---------- Filter Tanggal Spesifik (Laporan Transaksi & Mutasi Stok) ---------- */
   if ($.fn.dataTable && $.fn.dataTable.ext && $.fn.dataTable.ext.search) {
     $.fn.dataTable.ext.search.push(function (settings, data, dataIndex) {
       var tableId = settings && settings.nTable ? settings.nTable.id : "";
 
-      if (tableId === "dt-produk") {
-        var selectedProdukDate = $("#filter-produk-tanggal").val();
-        if (!selectedProdukDate) return true;
-        var produkRow =
-          settings.aoData[dataIndex] && settings.aoData[dataIndex].nTr;
-        if (!produkRow) return true;
-        var created = produkRow.getAttribute("data-created") || "";
-        var updated = produkRow.getAttribute("data-updated") || "";
-        return created === selectedProdukDate || updated === selectedProdukDate;
-      }
-
       if (tableId === "dt-laporan") {
-        var selectedLaporanDate = $("#filter-laporan-tanggal").val();
+        var selectedLaporanDate = ($("#filter-laporan-tanggal").val() || "").trim();
         if (!selectedLaporanDate) return true;
         var laporanRow =
           settings.aoData[dataIndex] && settings.aoData[dataIndex].nTr;
-        if (!laporanRow) return true;
-        var tgl = laporanRow.getAttribute("data-tanggal") || "";
-        return tgl === selectedLaporanDate;
+        var attrTgl = laporanRow
+          ? laporanRow.getAttribute("data-tanggal") || ""
+          : "";
+        var cellWaktu = String((data && data[1]) || "").trim().slice(0, 10);
+        return (attrTgl || cellWaktu) === selectedLaporanDate;
+      }
+
+      if (tableId === "dt-mutasi") {
+        var selectedMutasiDate = ($("#filter-mutasi-tanggal").val() || "").trim();
+        if (!selectedMutasiDate) return true;
+        var mutasiRow =
+          settings.aoData[dataIndex] && settings.aoData[dataIndex].nTr;
+        var attrMutasiTgl = mutasiRow
+          ? mutasiRow.getAttribute("data-tanggal") || ""
+          : "";
+        var cellMutasiWaktu = String((data && data[0]) || "").trim().slice(0, 10);
+        return (attrMutasiTgl || cellMutasiWaktu) === selectedMutasiDate;
       }
 
       return true;
     });
   }
 
-  $(document).on("change", "#filter-produk-tanggal", function () {
-    var val = $(this).val();
-    $("#reset-produk-tanggal").prop("hidden", !val);
-    if ($("#dt-produk").length) {
-      $("#dt-produk").DataTable().draw();
-    }
-  });
-
-  $(document).on("click", "#reset-produk-tanggal", function () {
-    $("#filter-produk-tanggal").val("").trigger("change");
-  });
-
-  $(document).on("change", "#filter-laporan-tanggal", function () {
-    var val = $(this).val();
+  $(document).on("change input", "#filter-laporan-tanggal", function () {
+    var val = ($(this).val() || "").trim();
     $("#reset-laporan-tanggal").prop("hidden", !val);
     if ($("#dt-laporan").length) {
       $("#dt-laporan").DataTable().draw();
@@ -509,6 +506,18 @@
 
   $(document).on("click", "#reset-laporan-tanggal", function () {
     $("#filter-laporan-tanggal").val("").trigger("change");
+  });
+
+  $(document).on("change input", "#filter-mutasi-tanggal", function () {
+    var val = ($(this).val() || "").trim();
+    $("#reset-mutasi-tanggal").prop("hidden", !val);
+    if ($("#dt-mutasi").length) {
+      $("#dt-mutasi").DataTable().draw();
+    }
+  });
+
+  $(document).on("click", "#reset-mutasi-tanggal", function () {
+    $("#filter-mutasi-tanggal").val("").trigger("change");
   });
 
   /* ---------- Superadmin: pengguna & hak akses ---------- */

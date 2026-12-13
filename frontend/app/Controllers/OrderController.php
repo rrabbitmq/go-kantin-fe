@@ -16,6 +16,7 @@ final class OrderController extends Controller
         $userId    = (int) Auth::id();
         $orderId   = isset($_GET['id']) ? (int) $_GET['id'] : 0;
         $orderCode = isset($_GET['kode']) ? trim((string) $_GET['kode']) : '';
+        $isJson    = isset($_GET['format']) && $_GET['format'] === 'json';
 
         if ($orderId > 0) {
             $order = Transaksi::find($orderId);
@@ -28,11 +29,17 @@ final class OrderController extends Controller
                 }
             }
         } else {
-            // Tanpa ?id= atau ?kode= tampilkan pesanan terbaru milik pembeli
             $order = Transaksi::forUser($userId)[0] ?? null;
         }
 
         if (!$order) {
+            if ($isJson) {
+                header('Content-Type: application/json; charset=utf-8');
+                header('Cache-Control: no-store, no-cache, must-revalidate, max-age=0');
+                http_response_code(404);
+                echo json_encode(['ok' => false, 'message' => 'Pesanan tidak ditemukan.']);
+                return;
+            }
             $this->flash('error', 'Pesanan tidak ditemukan.');
             $this->redirect('/user/riwayat-pesanan.php');
             return;
@@ -65,16 +72,64 @@ final class OrderController extends Controller
             $currentIndex  = gk_order_step_index($currentStatus);
         }
 
+        if ($isJson) {
+            header('Content-Type: application/json; charset=utf-8');
+            header('Cache-Control: no-store, no-cache, must-revalidate, max-age=0');
+            header('Pragma: no-cache');
+            header('X-LiteSpeed-Cache-Control: no-cache');
+
+            if ($currentStatus === 'cancelled') {
+                $badgeClass = 'gk-badge-danger';
+                $badgeLabel = 'Dibatalkan';
+                $badgeStyle = '';
+                $etaText    = 'Dibatalkan';
+            } elseif ($currentStatus === 'done') {
+                $badgeClass = 'gk-badge-success';
+                $badgeLabel = 'Selesai';
+                $badgeStyle = '';
+                $etaText    = 'Selesai';
+            } elseif ($currentStatus === 'ready') {
+                $badgeClass = 'gk-badge-info';
+                $badgeLabel = 'Siap Ambil';
+                $badgeStyle = '';
+                $etaText    = 'Siap diambil';
+            } elseif ($currentStatus === 'menunggu_pembayaran') {
+                $badgeClass = 'gk-badge-danger';
+                $badgeLabel = 'Belum Dibayar';
+                $badgeStyle = 'background:#fee2e2;color:#b91c1c;';
+                $etaText    = 'Menunggu pembayaran';
+            } else {
+                $badgeClass = gk_order_badge_class($currentStatus);
+                $badgeLabel = gk_order_status_label($currentStatus);
+                $badgeStyle = '';
+                $etaText    = ((int) ($order['eta_minutes'] ?? 15)) . ' Menit lagi';
+            }
+
+            echo json_encode([
+                'ok'             => true,
+                'order_id'       => (int) $order['id'],
+                'order_code'     => (string) ($order['order_code'] ?? ''),
+                'status'         => $currentStatus,
+                'step_index'     => $currentIndex,
+                'badge_class'    => $badgeClass,
+                'badge_label'    => $badgeLabel,
+                'badge_style'    => $badgeStyle,
+                'eta_text'       => $etaText,
+                'is_unpaid_qris' => $isUnpaidQris,
+            ]);
+            return;
+        }
+
         $this->render('pembeli/status-pesanan', [
-            'pageTitle'   => 'Status Pesanan — Go Kantin',
-            'activeNav'   => 'status',
-            'currentUser' => $this->currentUserForLayout(),
-            'cartCount'   => Keranjang::countForUser($userId),
-            'order'       => $order,
-            'items'       => $items,
-            'statusSteps' => $statusSteps,
-            'statusOrder' => $statusOrder,
-            'currentIndex'=> $currentIndex,
+            'pageTitle'    => 'Status Pesanan — Go Kantin',
+            'activeNav'    => 'status',
+            'currentUser'  => $this->currentUserForLayout(),
+            'cartCount'    => Keranjang::countForUser($userId),
+            'order'        => $order,
+            'items'        => $items,
+            'statusSteps'  => $statusSteps,
+            'statusOrder'  => $statusOrder,
+            'currentIndex' => $currentIndex,
         ]);
     }
 

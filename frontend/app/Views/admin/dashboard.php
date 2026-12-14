@@ -86,10 +86,3 @@ $maxRevenue = max(1, max(array_column($weeklyRevenue, 'value') ?: [1]));
     </ol>
   </div>
 </div>
-
-<?php
-\App\Core\View::partial('layouts/partials/notif-modal', [
-    'showDashboardNotif' => $showDashboardNotif ?? false,
-    'firstNotification' => $firstNotification ?? null,
-]);
-?>

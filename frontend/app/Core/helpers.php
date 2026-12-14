@@ -5,6 +5,38 @@ function gk_h(?string $value): string
     return htmlspecialchars((string) $value, ENT_QUOTES, 'UTF-8');
 }
 
+/** Origin API untuk fetch browser, tanpa suffix /api. */
+function gk_api_browser_base(): string
+{
+    static $base = null;
+    if ($base === null) {
+        $config = require dirname(__DIR__, 2) . '/config/app.php';
+        $url = rtrim((string) ($config['api_base_url'] ?? 'https://api.go-kantin.id/api'), '/');
+        $base = preg_replace('#/api$#', '', $url) ?: $url;
+    }
+
+    return $base;
+}
+
+/**
+ * Pop-up staf muncul saat login pertama sesi, atau saat siklus 3 jam mengizinkan.
+ *
+ * @param array<string, mixed>|null $popup
+ */
+function gk_should_show_staff_popup(?array $popup, bool $periodicShow, string $sessionKey): bool
+{
+    if ($popup === null) {
+        return false;
+    }
+
+    $show = $periodicShow || empty($_SESSION[$sessionKey]);
+    if ($show) {
+        $_SESSION[$sessionKey] = true;
+    }
+
+    return $show;
+}
+
 function gk_format_rupiah($amount, bool $withSpace = false): string
 {
     $n = (int) round((float) $amount);

@@ -227,7 +227,9 @@ final class AuthController extends Controller {
         unset(
             $_SESSION['gk_dashboard_notif_shown'],
             $_SESSION['gk_dashboard_notif_shown_penjual'],
-            $_SESSION['gk_dashboard_notif_shown_superadmin']
+            $_SESSION['gk_dashboard_notif_shown_superadmin'],
+            $_SESSION['gk_buyer_popup_seen'],
+            $_SESSION['gk_buyer_login_popup_shown']
         );
         Auth::logout();
         $this->flash('success', 'Anda sudah logout.');
@@ -298,7 +300,9 @@ final class AuthController extends Controller {
         unset(
             $_SESSION['gk_dashboard_notif_shown'],
             $_SESSION['gk_dashboard_notif_shown_penjual'],
-            $_SESSION['gk_dashboard_notif_shown_superadmin']
+            $_SESSION['gk_dashboard_notif_shown_superadmin'],
+            $_SESSION['gk_buyer_popup_seen'],
+            $_SESSION['gk_buyer_login_popup_shown']
         );
     }
 }

@@ -485,14 +485,17 @@ final class AdminController extends Controller {
         if ($token !== null) {
             $notifRes = ApiClient::get('/notifikasi', $token);
             if (!empty($notifRes['ok']) && is_array($notifRes['data'] ?? null)) {
-                $raw = $notifRes['raw'] ?? $notifRes;
+                $raw = is_array($notifRes['raw'] ?? null) ? $notifRes['raw'] : $notifRes;
                 $showStock = !empty($raw['show_stock_popup']);
                 $stockPopup = is_array($raw['stock_popup'] ?? null) ? $raw['stock_popup'] : null;
+                $sessionKey = Auth::hasRole('super_admin')
+                    ? 'gk_dashboard_notif_shown_superadmin'
+                    : 'gk_dashboard_notif_shown_penjual';
 
                 return [
                     'notifications'      => $notifRes['data'],
                     'firstNotification'  => $stockPopup,
-                    'showDashboardNotif' => $showStock && $stockPopup !== null,
+                    'showDashboardNotif' => gk_should_show_staff_popup($stockPopup, $showStock, $sessionKey),
                 ];
             }
         }
@@ -511,10 +514,13 @@ final class AdminController extends Controller {
         }
 
         $firstStock = $notifications[0] ?? null;
-        $showPopup  = false;
         $lastShown  = (int) ($_SESSION['gk_stock_popup_last_at'] ?? 0);
-        if ($firstStock !== null && (time() - $lastShown) >= 10800) {
-            $showPopup = true;
+        $periodicShow = $firstStock !== null && (time() - $lastShown) >= 10800;
+        $sessionKey = Auth::hasRole('super_admin')
+            ? 'gk_dashboard_notif_shown_superadmin'
+            : 'gk_dashboard_notif_shown_penjual';
+        $showPopup = gk_should_show_staff_popup($firstStock, $periodicShow, $sessionKey);
+        if ($showPopup) {
             $_SESSION['gk_stock_popup_last_at'] = time();
         }
 

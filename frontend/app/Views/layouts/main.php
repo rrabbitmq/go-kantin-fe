@@ -28,6 +28,14 @@ $jamOps = gk_jam_operasional();
 $jamOperasional = $jamOps['label'];
 $apiToken = Auth::token() ?? '';
 
+/** @var array<string, mixed>|null $firstNotification */
+$firstNotification = isset($firstNotification) && is_array($firstNotification) ? $firstNotification : null;
+/** @var bool $showDashboardNotif */
+$showDashboardNotif = !empty($showDashboardNotif);
+
+$homeFirstNotification = $firstNotification;
+$homeShowDashboardNotif = $showDashboardNotif;
+
 $readyOrders = [];
 $notifications = [];
 $firstNotification = null;
@@ -45,16 +53,39 @@ if ($userId > 0) {
         $notifRes = ApiClient::get('/notifikasi', $apiToken);
         if (!empty($notifRes['ok']) && is_array($notifRes['data'] ?? null)) {
             $notifications = $notifRes['data'];
-            $raw = $notifRes['raw'] ?? $notifRes;
+            $raw = is_array($notifRes['raw'] ?? null) ? $notifRes['raw'] : $notifRes;
             if (is_array($raw['buyer_popup'] ?? null)) {
                 $firstNotification = $raw['buyer_popup'];
                 $popupKey = (string) ($firstNotification['key'] ?? '');
-                if ($popupKey !== '' && empty($_SESSION['gk_buyer_popup_seen'][$popupKey])) {
+                if ($popupKey === '' || empty($_SESSION['gk_buyer_popup_seen'][$popupKey])) {
                     $showDashboardNotif = true;
-                    $_SESSION['gk_buyer_popup_seen'][$popupKey] = true;
+                    if ($popupKey !== '') {
+                        $_SESSION['gk_buyer_popup_seen'][$popupKey] = true;
+                    }
                 }
             }
         }
+    }
+
+    // Login pertama: tampilkan pop-up jika ada notifikasi, meski buyer_popup API kosong.
+    if (!$showDashboardNotif && empty($_SESSION['gk_buyer_login_popup_shown'])) {
+        if ($homeShowDashboardNotif && $homeFirstNotification !== null) {
+            $firstNotification = $homeFirstNotification;
+            $showDashboardNotif = true;
+        } elseif ($notifications !== []) {
+            $first = $notifications[0];
+            $firstNotification = [
+                'title' => (string) ($first['title'] ?? 'Notifikasi'),
+                'message' => (string) ($first['message'] ?? ''),
+                'href' => (string) ($first['href'] ?? '#'),
+                'key' => (string) ($first['key'] ?? ''),
+            ];
+            $showDashboardNotif = true;
+        }
+    }
+
+    if ($showDashboardNotif) {
+        $_SESSION['gk_buyer_login_popup_shown'] = true;
     }
 }
 
@@ -62,7 +93,7 @@ View::partial('layouts/head', compact('pageTitle'));
 ?>
   <div id="gk-session-meta"
        hidden
-       data-api-base="https://api.go-kantin.id"
+       data-api-base="<?= gk_h(gk_api_browser_base()) ?>"
        data-api-token="<?= gk_h($apiToken) ?>"
        data-scope="buyer"></div>
 

@@ -95,6 +95,7 @@ final class ApiClient {
             'message' => $json['message'] ?? null,
             'errors'  => is_array($json['errors'] ?? null) ? $json['errors'] : [],
             'data'    => $json['data'] ?? null,
+            'raw'     => $json,
         ];
     }
 }

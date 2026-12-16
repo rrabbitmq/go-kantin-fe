@@ -44,7 +44,7 @@ $apiToken = Auth::token() ?? '';
 <body>
   <div id="gk-session-meta"
        hidden
-       data-api-base="https://api.go-kantin.id"
+       data-api-base="<?= gk_h(gk_api_browser_base()) ?>"
        data-api-token="<?= gk_h($apiToken) ?>"
        data-scope="admin"></div>
 
@@ -71,11 +71,7 @@ $apiToken = Auth::token() ?? '';
     </div>
   </div>
 
-  <?php
-  if ($activeNav !== 'dashboard' && $activeNav !== 'dashboard-super') {
-      View::partial('layouts/partials/notif-modal', compact('showDashboardNotif', 'firstNotification'));
-  }
-  ?>
+  <?php View::partial('layouts/partials/notif-modal', compact('showDashboardNotif', 'firstNotification')); ?>
 
   <div class="gk-admin-toast" id="gk-admin-toast" hidden></div>
 

@@ -118,11 +118,3 @@ $queueBusy = in_array($queueTone, ['ramai', 'penuh'], true);
   ]);
   ?>
 <?php endforeach; ?>
-
-
-<?php
-\App\Core\View::partial('layouts/partials/notif-modal', [
-    'showDashboardNotif' => $showDashboardNotif ?? false,
-    'firstNotification' => $firstNotification ?? null,
-]);
-?>

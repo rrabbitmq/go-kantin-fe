@@ -50,9 +50,13 @@ final class SuperAdminController extends Controller
             $notifRes = ApiClient::get('/notifikasi', Auth::token());
             if (!empty($notifRes['ok']) && is_array($notifRes['data'] ?? null)) {
                 $notifications      = $notifRes['data'];
-                $raw                = $notifRes['raw'] ?? $notifRes;
+                $raw                = is_array($notifRes['raw'] ?? null) ? $notifRes['raw'] : $notifRes;
                 $firstNotification  = is_array($raw['stock_popup'] ?? null) ? $raw['stock_popup'] : null;
-                $showDashboardNotif = !empty($raw['show_stock_popup']) && $firstNotification !== null;
+                $showDashboardNotif = gk_should_show_staff_popup(
+                    $firstNotification,
+                    !empty($raw['show_stock_popup']),
+                    'gk_dashboard_notif_shown_superadmin'
+                );
             }
         }
 
@@ -353,9 +357,13 @@ final class SuperAdminController extends Controller
                 $notifRes = ApiClient::get('/notifikasi', $token);
                 if (!empty($notifRes['ok']) && is_array($notifRes['data'] ?? null)) {
                     $notifications      = $notifRes['data'];
-                    $raw                = $notifRes['raw'] ?? $notifRes;
+                    $raw                = is_array($notifRes['raw'] ?? null) ? $notifRes['raw'] : $notifRes;
                     $firstNotification  = is_array($raw['stock_popup'] ?? null) ? $raw['stock_popup'] : null;
-                    $showDashboardNotif = !empty($raw['show_stock_popup']) && $firstNotification !== null;
+                    $showDashboardNotif = gk_should_show_staff_popup(
+                        $firstNotification,
+                        !empty($raw['show_stock_popup']),
+                        'gk_dashboard_notif_shown_superadmin'
+                    );
                 }
             }
 

@@ -57,12 +57,33 @@ final class AdminController {
         $rekapStmt->execute([':p' => $profilId, ':mulai' => $tglMulai, ':selesai' => $tglSelesai]);
 
         $katStmt = $pdo->prepare(
-            'SELECT id_kategori_produk, nama_kategori, jumlah_produk, total_stok, total_terjual, total_omzet
-             FROM v_ringkasan_penjualan_kategori
-             WHERE id_profil_penjual = :p
-             ORDER BY total_omzet DESC'
-        );
-        $katStmt->execute([':p' => $profilId]);
+    "WITH penjualan_periode AS (
+        SELECT
+            p.id_kategori_produk,
+            COALESCE(SUM(dt.jumlah), 0)::INT AS total_terjual,
+            COALESCE(SUM(dt.sub_total), 0) AS total_omzet
+        FROM transaksi t
+        JOIN detail_transaksi dt ON dt.id_transaksi = t.id_transaksi
+        JOIN varian_produk v ON v.id_varian_produk = dt.id_varian_produk
+        JOIN produk p ON p.id_produk = v.id_produk
+        WHERE t.id_profil_penjual = :p
+          AND t.status_transaksi IN ('dibayar', 'diproses', 'siap_diambil', 'selesai')
+          AND (t.tgl_transaksi AT TIME ZONE 'Asia/Jakarta')::DATE BETWEEN :mulai AND :selesai
+        GROUP BY p.id_kategori_produk
+    )
+    SELECT
+        vk.id_kategori_produk,
+        vk.nama_kategori,
+        vk.jumlah_produk,
+        vk.total_stok,
+        COALESCE(pp.total_terjual, 0) AS total_terjual,
+        COALESCE(pp.total_omzet, 0) AS total_omzet
+    FROM v_ringkasan_penjualan_kategori vk
+    LEFT JOIN penjualan_periode pp ON pp.id_kategori_produk = vk.id_kategori_produk
+    WHERE vk.id_profil_penjual = :p
+    ORDER BY total_omzet DESC, vk.nama_kategori ASC"
+);
+$katStmt->execute([':p' => $profilId, ':mulai' => $tglMulai, ':selesai' => $tglSelesai]);
 
         $trxStmt = $pdo->prepare(
             "SELECT id_transaksi, kode_transaksi, tgl_transaksi, nama_pembeli,

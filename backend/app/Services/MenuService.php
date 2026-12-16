@@ -103,49 +103,44 @@ final class MenuService {
         }
 
         $pdo = Database::connection();
-        $pdo->beginTransaction();
 
+        // 1. Pastikan varian benar" milik penjual yang sedang login
+        $cekStmt = $pdo->prepare(
+            'SELECT 1
+            FROM varian_produk v
+            JOIN produk p ON p.id_produk = v.id_produk
+            WHERE v.id_varian_produk = :v AND (p.id_penjual = :u OR p.id_profil_penjual = :p)
+            LIMIT 1'
+        );
+        $cekStmt->execute([':v' => $idVarian, ':u' => $userId, ':p' => $profilId]);
+        if (!$cekStmt->fetchColumnn()) {
+            throw new HttpException(404, 'Varian menu tidak ditemukan');
+        }
+
+        // 2. Eksekusi mutasi stok, pencatatan stok_log, & notifikasi stok menipis lewat Stored Procedure
         try {
             $stmt = $pdo->prepare(
-                'SELECT v.stok, p.id_produk, p.status_produk
-                 FROM varian_produk v
-                 JOIN produk p ON p.id_produk = v.id_produk
-                 WHERE v.id_varian_produk = :v AND (p.id_penjual = :u OR p.id_profil_penjual = :p)
-                 FOR UPDATE OF v'
+                "CALL sp_sesuaikan_stok_varian(:id_varian, :id_user, :jenis, :nilai, :ket, 0, '')"
             );
-            $stmt->execute([':v' => $idVarian, ':u' => $userId, ':p' => $profilId]);
-            $row = $stmt->fetch();
-            if (!$row) {
-                throw new HttpException(404, 'Varian menu tidak ditemukan.');
-            }
+            $stmt->execute([
+                ':id_varian' => $idVarian,
+                ':id_user'   => $userId,
+                ':jenis'     => $jenis,
+                ':nilai'     => $jumlah,
+                ':ket'       => $keterangan !== '' ? $keterangan : 'Penyesuaian manual',
+            ]);
 
-            $lama = (int) $row['stok'];
-            $baru = match ($jenis) {
-                'masuk' => $lama + $jumlah,
-                'keluar' => $lama - $jumlah,
-                default => $jumlah,
-            };
-            if ($baru < 0) {
-                throw new HttpException(409, "Stok tidak cukup untuk dikurangi (stok sekarang $lama).");
-            }
-            if ($baru === $lama) {
-                throw new HttpException(400, 'Stok tidak berubah.');
-            }
+            $hasil = $stmt->fetch(\PDO::FETCH_ASSOC) ?: [];
 
-            $pdo->prepare('UPDATE varian_produk SET stok = :s WHERE id_varian_produk = :v')
-                ->execute([':s' => $baru, ':v' => $idVarian]);
-
-            self::catatStok($pdo, $idVarian, $userId, $jenis, $baru - $lama, $lama, $baru,
-                $keterangan !== '' ? $keterangan : 'Penyesuaian manual');
-
-            $pdo->commit();
-            self::cekPeringatanStok($pdo, $idVarian, $baru);
-            return ['stok' => $baru, 'pesan' => "Stok diperbarui: $lama menjadi $baru."];
-        } catch (\Throwable $e) {
-            if ($pdo->inTransaction()) {
-                $pdo->rollBack();
-            }
-            throw $e;
+            return [
+                'stok'  => (int) ($hasil['p_stok_akhir'] ?? 0),
+                'pesan' => (string) ($hasil['p_pesan'] ?? 'Stok berhasil diperbarui.'),
+            ];
+        } catch (\PDOException $e) {
+            // Tangkap pesan RAISE EXCEPTION dari PostgreSQL (misal stok tidak mencukupi)
+            $pesanError = preg_replace('/^SQLSTATE\[[^\]]+\]:[^:]+:\s*\d+\s*ERROR:\s*/i', '', $e->getMessage());
+            $pesanError = trim(explode("\n", $pesanError)[0]);
+            throw new HttpException(409, $pesanError !== '' ? $pesanError : 'Gagal memperbarui stok.');
         }
     }
 

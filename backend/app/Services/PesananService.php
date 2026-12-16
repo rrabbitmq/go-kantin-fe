@@ -27,76 +27,108 @@ final class PesananService {
         'batal'      => 'Pesanan dibatalkan dan stok dikembalikan.',
     ];
 
-    public static function ubahStatus(int $profilId, int $idTransaksi, string $aksi, int $userId): array {
-        if (!isset(self::TRANSISI[$aksi])) {
-            throw new HttpException(400, 'Aksi tidak dikenal.');
-        }
-        $aturan = self::TRANSISI[$aksi];
+   public static function ubahStatus(int $profilId, int $idTransaksi, string $aksi, int $userId, string $alasanBatal = ''): array {
+    if (!isset(self::TRANSISI[$aksi])) {
+        throw new HttpException(400, 'Aksi tidak dikenal.');
+    }
 
-        $pdo = Database::connection();
-        $pdo->beginTransaction();
+    $pdo = Database::connection();
+
+    // khusus untuk pembatalan menggunakan Stored Procedure sp_batalkan_pesanan
+    if ($aksi === 'batal') {
+        $cekStmt = $pdo->prepare(
+            'SELECT 1 FROM transaksi WHERE id_transaksi = :id '
+            . ($profilId === null ? '' : 'AND id_profil_penjual = :p ')
+            . 'LIMIT 1'
+        );
+        $cekStmt->execute($profilId === null ? [':id' => $idTransaksi] : [':id' => $idTransaksi, ':p' => $profilId]);
+        if (!$cekStmt->fetchColumn()) {
+            throw new HttpException(404, 'Pesanan tidak ditemukan.');
+        }
 
         try {
-            // Kunci baris pesanan, dan pastikan milik penjual yang login
-            $stmt = $pdo->prepare(
-                "SELECT t.kode_transaksi,
-                        t.status_transaksi,
-                        COALESCE(m.kode_metode, 'tunai') AS metode,
-                        COALESCE(p.status_pembayaran, 'pending') AS status_bayar
-                 FROM transaksi t
-                 LEFT JOIN pembayaran p ON p.id_transaksi = t.id_transaksi
-                 LEFT JOIN metode_pembayaran m ON m.id_metode_pembayaran = p.id_metode_pembayaran
-                 WHERE t.id_transaksi = :id " . ($profilId === null ? '' : 'AND t.id_profil_penjual = :p') . "
-                 LIMIT 1
-                 FOR UPDATE OF t"
-            );
-            $stmt->execute($profilId === null ? [':id' => $idTransaksi] : [':id' => $idTransaksi, ':p' => $profilId]);
-            $row = $stmt->fetch();
+            $alasan = trim($alasanBatal) !== '' ? trim($alasanBatal) : 'Dibatalkan oleh penjual';
+            $stmt = $pdo->prepare("CALL sp_batalkan_pesanan(:id_trx, :id_user, :alasan, '')");
+            $stmt->execute([
+                ':id_trx'  => $idTransaksi,
+                ':id_user' => $userId,
+                ':alasan'  => $alasan,
+            ]);
+            $hasil = $stmt->fetch(\PDO::FETCH_ASSOC) ?: [];
 
-            if (!$row) {
-                throw new HttpException(404, 'Pesanan tidak ditemukan.');
-            }
-            if (!in_array($row['status_transaksi'], $aturan['dari'], true)) {
-                throw new HttpException(409, 'Status pesanan sudah berubah. Muat ulang halaman.');
-            }
+            // Kirim email notifikasi pembatalan ke pembeli
+            self::kirimNotifikasiStatus($pdo, $idTransaksi, 'batal', $alasan);
 
-            $pesan = self::PESAN[$aksi];
-
-            if ($aksi === 'batal') {
-                self::kembalikanStok($pdo, $idTransaksi, $userId, $row['kode_transaksi']);
-                self::batalkanPembayaran($pdo, $idTransaksi);
-                if ($row['status_bayar'] === 'dibayar') {
-                    $pesan = 'Pesanan dibatalkan dan stok dikembalikan. Pembayaran perlu dikembalikan ke pembeli.';
-                }
-            } elseif ($aksi === 'konfirmasi' && $row['metode'] === 'qris') {
-                self::tandaiDibayar($pdo, $idTransaksi);
-                $pesan = 'Pembayaran QRIS terverifikasi. Pesanan diterima.';
-            } elseif ($aksi === 'selesai' && $row['metode'] === 'tunai') {
-                self::tandaiDibayar($pdo, $idTransaksi);
-                $pesan = 'Pembayaran tunai diterima. Pesanan selesai.';
-            }
-
-            $sql = 'UPDATE transaksi SET status_transaksi = :s';
-            if ($aturan['ke'] === 'selesai') {
-                $sql .= ', waktu_selesai = CURRENT_TIMESTAMP';
-            }
-            $sql .= ' WHERE id_transaksi = :id';
-            $pdo->prepare($sql)->execute([':s' => $aturan['ke'], ':id' => $idTransaksi]);
-
-            $pdo->commit();
-            self::kirimNotifikasiStatus($pdo, $idTransaksi, $aksi, $alasanBatal ?? '');
             return [
                 'id'     => $idTransaksi,
-                'status' => $aturan['ke'],
-                'pesan'  => $pesan,
+                'status' => 'dibatalkan',
+                'pesan'  => (string) ($hasil['p_pesan'] ?? self::PESAN['batal']),
             ];
-        } catch (\Throwable $e) {
-            if ($pdo->inTransaction()) {
-                $pdo->rollBack();
-            }
-            throw $e;
+        } catch (\PDOException $e) {
+            $pesanError = preg_replace('/^SQLSTATE\[[^\]]+\]:[^:]+:\s*\d+\s*ERROR:\s*/i', '', $e->getMessage());
+            $pesanError = trim(explode("\n", $pesanError)[0]);
+            throw new HttpException(409, $pesanError !== '' ? $pesanError : 'Pesanan tidak dapat dibatalkan.');
         }
     }
+
+    // Alur transisi status normal (konfirmasi, proses, siap, selesai) tetap berjalan seperti semula
+    $aturan = self::TRANSISI[$aksi];
+    $pdo->beginTransaction();
+
+    try {
+        $stmt = $pdo->prepare(
+            "SELECT t.kode_transaksi,
+                    t.status_transaksi,
+                    COALESCE(m.kode_metode, 'tunai') AS metode,
+                    COALESCE(p.status_pembayaran, 'pending') AS status_bayar
+             FROM transaksi t
+             LEFT JOIN pembayaran p ON p.id_transaksi = t.id_transaksi
+             LEFT JOIN metode_pembayaran m ON m.id_metode_pembayaran = p.id_metode_pembayaran
+             WHERE t.id_transaksi = :id " . ($profilId === null ? '' : 'AND t.id_profil_penjual = :p') . "
+             LIMIT 1
+             FOR UPDATE OF t"
+        );
+        $stmt->execute($profilId === null ? [':id' => $idTransaksi] : [':id' => $idTransaksi, ':p' => $profilId]);
+        $row = $stmt->fetch();
+
+        if (!$row) {
+            throw new HttpException(404, 'Pesanan tidak ditemukan.');
+        }
+        if (!in_array($row['status_transaksi'], $aturan['dari'], true)) {
+            throw new HttpException(409, 'Status pesanan sudah berubah. Muat ulang halaman.');
+        }
+
+        $pesan = self::PESAN[$aksi];
+
+        if ($aksi === 'konfirmasi' && $row['metode'] === 'qris') {
+            self::tandaiDibayar($pdo, $idTransaksi);
+            $pesan = 'Pembayaran QRIS terverifikasi. Pesanan diterima.';
+        } elseif ($aksi === 'selesai' && $row['metode'] === 'tunai') {
+            self::tandaiDibayar($pdo, $idTransaksi);
+            $pesan = 'Pembayaran tunai diterima. Pesanan selesai.';
+        }
+
+        $sql = 'UPDATE transaksi SET status_transaksi = :s';
+        if ($aturan['ke'] === 'selesai') {
+            $sql .= ', waktu_selesai = CURRENT_TIMESTAMP';
+        }
+        $sql .= ' WHERE id_transaksi = :id';
+        $pdo->prepare($sql)->execute([':s' => $aturan['ke'], ':id' => $idTransaksi]);
+
+        $pdo->commit();
+        self::kirimNotifikasiStatus($pdo, $idTransaksi, $aksi, $alasanBatal);
+        return [
+            'id'     => $idTransaksi,
+            'status' => $aturan['ke'],
+            'pesan'  => $pesan,
+        ];
+    } catch (\Throwable $e) {
+        if ($pdo->inTransaction()) {
+            $pdo->rollBack();
+        }
+        throw $e;
+    }
+}
 
     private static function tandaiDibayar(\PDO $pdo, int $idTransaksi): void {
         $pdo->prepare(

@@ -35,7 +35,7 @@ LEFT JOIN kategori_penjual kp ON kp.id_kategori_penjual = pp.id_kategori_penjual
 LEFT JOIN users admin ON admin.id_user = pp.disetujui_oleh;
 
 
--- VW4: Katalog Produk Aktif beserta Varian (dipakai di Produk::query & HomeController)
+-- Update VW4: Tambah gambar_varian & gambar_tampil di akhir kolom
 CREATE OR REPLACE VIEW v_katalog_produk AS
 SELECT
     p.id_produk, p.nama_produk, p.deskripsi,
@@ -44,7 +44,9 @@ SELECT
     kp.id_kategori_produk, kp.nama_kategori,
     lower(replace(kp.nama_kategori, ' ', '-')) AS slug_kategori,
     pp.id_profil_penjual, pp.nama_usaha,
-    v.id_varian_produk, v.nama_varian, v.harga_satuan, v.stok, v.batas_stok_minimum, v.status_aktif AS status_varian
+    v.id_varian_produk, v.nama_varian, v.harga_satuan, v.stok, v.batas_stok_minimum, v.status_aktif AS status_varian,
+    v.gambar AS gambar_varian,
+    COALESCE(NULLIF(v.gambar, ''), p.gambar, '/img/menu/1.jpg') AS gambar_tampil
 FROM produk p
 JOIN kategori_produk kp ON kp.id_kategori_produk = p.id_kategori_produk
 JOIN profil_penjual pp ON pp.id_profil_penjual = p.id_profil_penjual
@@ -53,7 +55,7 @@ WHERE p.status_produk = 'aktif'
   AND kp.status_aktif = TRUE
   AND v.status_aktif = TRUE;
 
--- VW5: Detail Keranjang Belanja (dipakai di Keranjang::itemsForUser & CartService::list)
+-- Update VW5: Tambah gambar_varian & gambar_tampil pada keranjang
 CREATE OR REPLACE VIEW v_detail_keranjang AS
 SELECT
     dk.id_detail_keranjang, k.id_keranjang, k.id_user,
@@ -64,7 +66,9 @@ SELECT
     kp.nama_kategori,
     v.id_varian_produk, v.nama_varian, v.harga_satuan, v.stok,
     dk.jumlah,
-    (v.harga_satuan * dk.jumlah) AS subtotal
+    (v.harga_satuan * dk.jumlah) AS subtotal,
+    v.gambar AS gambar_varian,
+    COALESCE(NULLIF(v.gambar, ''), p.gambar, '/img/menu/1.jpg') AS gambar_tampil
 FROM detail_keranjang dk
 JOIN keranjang k ON k.id_keranjang = dk.id_keranjang
 JOIN users u ON u.id_user = k.id_user
@@ -120,7 +124,7 @@ LEFT JOIN LATERAL (
 LEFT JOIN metode_pembayaran mp ON mp.id_metode_pembayaran = pb.id_metode_pembayaran;
 
 
--- VW8: Monitoring Stok Produk & Varian (dipakai di Menu::untukPenjual & /api/notifikasi)
+-- Update VW8: Tambah gambar_varian pada monitoring stok penjual
 CREATE OR REPLACE VIEW v_stok_produk AS
 SELECT
     p.id_produk, p.nama_produk, p.status_produk, p.id_penjual,
@@ -131,7 +135,8 @@ SELECT
         WHEN v.stok = 0 THEN 'habis'
         WHEN v.stok <= CASE WHEN v.batas_stok_minimum > 0 THEN v.batas_stok_minimum ELSE 5 END THEN 'menipis'
         ELSE 'tersedia'
-    END AS status_stok
+    END AS status_stok,
+    v.gambar AS gambar_varian
 FROM produk p
 JOIN kategori_produk kp ON kp.id_kategori_produk = p.id_kategori_produk
 JOIN profil_penjual pp ON pp.id_profil_penjual = p.id_profil_penjual
@@ -192,13 +197,63 @@ GROUP BY
     pp.nama_usaha,
     (t.tgl_transaksi AT TIME ZONE 'Asia/Jakarta')::DATE;
 
--- VW12: Notifikasi Pengguna
+-- Update VW12: Tambah tipe & tautan pada view notifikasi
 CREATE OR REPLACE VIEW v_notifikasi_pengguna AS
 SELECT
     n.id_notifikasi, n.id_user,
     u.username, u.email,
-    n.judul, n.pesan, n.status_dibaca, n.created_at
+    n.judul, n.pesan, n.status_dibaca, n.created_at,
+    n.tipe, n.tautan
 FROM notifikasi n
 JOIN users u ON u.id_user = n.id_user;
 
 COMMIT;
+
+-- Opsional VW6: Ekspos gambar varian pada detail transaksi (untuk halaman riwayat/detail pesanan)
+CREATE OR REPLACE VIEW v_detail_transaksi AS
+SELECT
+    dt.id_detail_transaksi,
+    t.id_transaksi, t.kode_transaksi, t.tgl_transaksi, t.status_transaksi, t.id_pembeli,
+    pembeli.username AS nama_pembeli,
+    t.id_profil_penjual,
+    pp.nama_usaha,
+    dt.id_varian_produk, dt.nama_produk_snapshot AS nama_produk, dt.nama_varian_snapshot AS nama_varian,
+    dt.jumlah, dt.harga_satuan, dt.sub_total,
+    COALESCE(NULLIF(dt.gambar_varian_snapshot, ''), NULLIF(v.gambar, ''), p.gambar, '/img/menu/1.jpg') AS gambar_tampil
+FROM detail_transaksi dt
+JOIN transaksi t ON t.id_transaksi = dt.id_transaksi
+JOIN users pembeli ON pembeli.id_user = t.id_pembeli
+JOIN profil_penjual pp ON pp.id_profil_penjual = t.id_profil_penjual
+LEFT JOIN varian_produk v ON v.id_varian_produk = dt.id_varian_produk
+LEFT JOIN produk p ON p.id_produk = v.id_produk;
+
+-- Opsional VW7: Ekspos nomor_antrian & eta_minutes pada ringkasan transaksi
+CREATE OR REPLACE VIEW v_ringkasan_transaksi AS
+SELECT
+    t.id_transaksi, t.kode_transaksi, t.tgl_transaksi, t.id_pembeli,
+    pembeli.username AS nama_pembeli, pembeli.no_hp AS no_hp_pembeli,
+    t.id_profil_penjual,
+    pp.nama_usaha,
+    t.total_produk, t.subtotal, t.biaya_layanan, t.total_harga, t.status_transaksi, t.catatan_pembeli, t.slot_mulai, t.slot_selesai, t.waktu_selesai,
+    pb.id_pembayaran, pb.provider, pb.referensi_provider, pb.snap_token, pb.jumlah_bayar, pb.status_pembayaran, pb.waktu_bayar,
+    mp.kode_metode, mp.nama_metode,
+    t.nomor_antrian, t.eta_minutes
+FROM transaksi t
+JOIN users pembeli ON pembeli.id_user = t.id_pembeli
+JOIN profil_penjual pp ON pp.id_profil_penjual = t.id_profil_penjual
+LEFT JOIN LATERAL (
+    SELECT
+        p.id_pembayaran,
+        p.id_metode_pembayaran,
+        p.provider,
+        p.referensi_provider,
+        p.snap_token,
+        p.jumlah_bayar,
+        p.status_pembayaran,
+        p.waktu_bayar
+    FROM pembayaran p
+    WHERE p.id_transaksi = t.id_transaksi
+    ORDER BY p.created_at DESC, p.id_pembayaran DESC
+    LIMIT 1
+) pb ON TRUE
+LEFT JOIN metode_pembayaran mp ON mp.id_metode_pembayaran = pb.id_metode_pembayaran;

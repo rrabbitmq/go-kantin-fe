@@ -1,93 +1,64 @@
--- ============================================================================
--- DOKUMENTASI SKEMA TAMBAHAN & MIGRASI SUPABASE POSTGRESQL — GO KANTIN
--- ============================================================================
+BEGIN;
 
--- 1. Penambahan Kolom Keamanan Akun & Lupa Password (SMTP) pada Tabel Users
+-- 1. Penambahan Kolom Keamanan Akun & Lupa Password (SMTP) pada Tabel users
 ALTER TABLE users
-  ADD COLUMN IF NOT EXISTS temp_password_hash VARCHAR(255) NULL,
-  ADD COLUMN IF NOT EXISTS temp_password_expires_at TIMESTAMPTZ NULL,
-  ADD COLUMN IF NOT EXISTS wajib_ganti_password BOOLEAN NOT NULL DEFAULT FALSE,
-  ADD COLUMN IF NOT EXISTS is_active BOOLEAN NOT NULL DEFAULT TRUE;
+    ADD COLUMN IF NOT EXISTS temp_password_hash VARCHAR(255) NULL,
+    ADD COLUMN IF NOT EXISTS temp_password_expires_at TIMESTAMPTZ NULL,
+    ADD COLUMN IF NOT EXISTS wajib_ganti_password BOOLEAN NOT NULL DEFAULT FALSE,
+    ADD COLUMN IF NOT EXISTS is_active BOOLEAN NOT NULL DEFAULT TRUE;
 
--- 2. Penambahan Kolom Jadwal Pengambilan & Antrean pada Tabel Transaksi
+-- 2. Penambahan Kolom Antrean & Estimasi Waktu pada Tabel transaksi
+-- (slot_mulai, slot_selesai, dan catatan_pembeli sudah ada di 001_DDL)
 ALTER TABLE transaksi
-  ADD COLUMN IF NOT EXISTS slot_mulai TIME NULL,
-  ADD COLUMN IF NOT EXISTS slot_selesai TIME NULL,
-  ADD COLUMN IF NOT EXISTS nomor_antrian VARCHAR(20) NULL,
-  ADD COLUMN IF NOT EXISTS eta_minutes INT DEFAULT 15,
-  ADD COLUMN IF NOT EXISTS catatan TEXT NULL;
+    ADD COLUMN IF NOT EXISTS nomor_antrian VARCHAR(20) NULL,
+    ADD COLUMN IF NOT EXISTS eta_minutes INTEGER NOT NULL DEFAULT 15;
 
--- 3. Penambahan Kolom Integrasi Midtrans QRIS & Pengingat pada Tabel Pembayaran
+-- 3. Penambahan Kolom Integrasi Midtrans QRIS & Pengingat pada Tabel pembayaran
+-- (snap_token dan waktu_bayar sudah ada di 001_DDL)
 ALTER TABLE pembayaran
-  ADD COLUMN IF NOT EXISTS snap_token TEXT NULL,
-  ADD COLUMN IF NOT EXISTS is_qris_reminded BOOLEAN NOT NULL DEFAULT FALSE,
-  ADD COLUMN IF NOT EXISTS paid_at TIMESTAMPTZ NULL;
+    ADD COLUMN IF NOT EXISTS is_qris_reminded BOOLEAN NOT NULL DEFAULT FALSE,
+    ADD COLUMN IF NOT EXISTS paid_at TIMESTAMPTZ NULL,
+    ADD COLUMN IF NOT EXISTS metode_midtrans VARCHAR(50) NULL;
 
--- 4. Penambahan Foto Varian & Relasi Varian pada Keranjang dan Detail Transaksi
+-- 4. Penambahan Foto per Varian & Snapshot Gambar pada Detail Transaksi
 ALTER TABLE varian_produk
-  ADD COLUMN IF NOT EXISTS gambar TEXT NULL;
-
-ALTER TABLE keranjang
-  ADD COLUMN IF NOT EXISTS id_varian_produk INT NULL
-    REFERENCES varian_produk(id) ON DELETE SET NULL;
+    ADD COLUMN IF NOT EXISTS gambar VARCHAR(255) NULL;
 
 ALTER TABLE detail_transaksi
-  ADD COLUMN IF NOT EXISTS id_varian_produk INT NULL
-    REFERENCES varian_produk(id) ON DELETE SET NULL;
+    ADD COLUMN IF NOT EXISTS gambar_varian_snapshot VARCHAR(255) NULL;
 
--- 5. Tabel Notifikasi Lintas Peran (In-App Notification)
-CREATE TABLE IF NOT EXISTS notifikasi (
-  id SERIAL PRIMARY KEY,
-  id_user INT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
-  judul VARCHAR(150) NOT NULL,
-  pesan TEXT NOT NULL,
-  tipe VARCHAR(30) NOT NULL DEFAULT 'order',
-  tautan VARCHAR(255) NULL,
-  status_dibaca BOOLEAN NOT NULL DEFAULT FALSE,
-  created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
-);
+-- 5. Penambahan Kolom Tipe & Tautan pada Tabel notifikasi yang Sudah Ada
+ALTER TABLE notifikasi
+    ADD COLUMN IF NOT EXISTS tipe VARCHAR(30) NOT NULL DEFAULT 'order',
+    ADD COLUMN IF NOT EXISTS tautan VARCHAR(255) NULL;
 
--- 6. Trigger Otomatisasi Sinkronisasi Stok Induk Produk dari Stok Varian
-CREATE OR REPLACE FUNCTION fn_sync_stok_produk_dari_varian()
-RETURNS TRIGGER AS $$
-DECLARE
-  v_id_produk INT;
-  v_total_stok INT;
-BEGIN
-  v_id_produk := COALESCE(NEW.id_produk, OLD.id_produk);
-
-  SELECT COALESCE(SUM(stok), 0)
-    INTO v_total_stok
-    FROM varian_produk
-   WHERE id_produk = v_id_produk;
-
-  UPDATE produk
-     SET stok = v_total_stok,
-         status_tersedia = (v_total_stok > 0)
-   WHERE id = v_id_produk;
-
-  RETURN COALESCE(NEW, OLD);
-END;
-$$ LANGUAGE plpgsql;
-
+-- 6. Bersihkan Trigger Lama jika Terlanjur Dibuat dari Versi Sebelumnya
 DROP TRIGGER IF EXISTS trg_sync_stok_varian ON varian_produk;
-CREATE TRIGGER trg_sync_stok_varian
-AFTER INSERT OR UPDATE OF stok OR DELETE ON varian_produk
-FOR EACH ROW
-EXECUTE FUNCTION fn_sync_stok_produk_dari_varian();
+DROP FUNCTION IF EXISTS fn_sync_stok_produk_dari_varian();
 
--- 7. Indeks Optimasi Performa Query (Hasil Evaluasi EXPLAIN ANALYZE)
-CREATE INDEX IF NOT EXISTS idx_transaksi_user_created
-  ON transaksi(id_user, created_at DESC);
+-- 7. Seed Default Pengaturan Sistem
+INSERT INTO pengaturan_sistem (kunci, nilai, deskripsi) VALUES
+    ('biaya_layanan', '0', 'Biaya layanan platform per transaksi (Rupiah)'),
+    ('jam_buka_default', '08:00', 'Jam buka default stand kantin'),
+    ('jam_tutup_default', '15:00', 'Jam tutup default stand kantin')
+ON CONFLICT (kunci) DO NOTHING;
 
-CREATE INDEX IF NOT EXISTS idx_transaksi_status
-  ON transaksi(status_transaksi);
+COMMIT;
 
-CREATE INDEX IF NOT EXISTS idx_detail_transaksi_id_transaksi
-  ON detail_transaksi(id_transaksi);
+BEGIN;
 
-CREATE INDEX IF NOT EXISTS idx_varian_produk_id_produk
-  ON varian_produk(id_produk);
+-- Indeks baru untuk mempercepat pengambilan varian aktif per produk pada katalog & modal varian
+CREATE INDEX IF NOT EXISTS idx_varian_produk_id_aktif
+    ON varian_produk(id_produk, status_aktif);
 
-CREATE INDEX IF NOT EXISTS idx_notifikasi_user_unread
-  ON notifikasi(id_user, status_dibaca, created_at DESC);
+-- Indeks baru untuk mempercepat pencarian tiket & antrean pesanan
+CREATE INDEX IF NOT EXISTS idx_transaksi_nomor_antrian
+    ON transaksi(nomor_antrian)
+    WHERE nomor_antrian IS NOT NULL;
+
+-- Indeks baru untuk mempercepat lookup webhook & sinkronisasi status Midtrans QRIS
+CREATE INDEX IF NOT EXISTS idx_pembayaran_nomor_pesanan_provider
+    ON pembayaran(nomor_pesanan_provider)
+    WHERE nomor_pesanan_provider IS NOT NULL;
+
+COMMIT;
